@@ -1,0 +1,346 @@
+/** Builds tools.halit.org into _site/: static HTML per page and language, sitemap, robots.txt and llms.txt. */
+import { mkdir, writeFile, cp, readFile, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { pages, TOOLS, SITE } from "./content.mjs";
+
+const ORIGIN = "https://tools.halit.org";
+const REPO = "https://github.com/halitsever/tools";
+const OUT = new URL("../_site/", import.meta.url);
+const read = (p) => readFile(new URL(p, import.meta.url), "utf8");
+
+export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** Set before first paint so the letters start hidden; removed once the last letter has been written. */
+const INTRO = `(function(){try{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return}catch(e){}var d=document.documentElement;d.classList.add("sig-intro");document.addEventListener("animationend",function f(e){if(e.target.matches&&e.target.matches(".signature path:last-child")){d.classList.remove("sig-intro");document.removeEventListener("animationend",f)}})})();`;
+const INTRO_HASH = createHash("sha256").update(INTRO).digest("base64");
+
+/** The CSP is the proof behind "nothing you paste leaves your device": the only allowed connection is Cloudflare's page-view beacon. */
+const CSP = [
+  "default-src 'none'",
+  `script-src 'self' 'sha256-${INTRO_HASH}' https://static.cloudflareinsights.com`,
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com",
+  "img-src 'self'",
+  "manifest-src 'self'",
+  "connect-src https://cloudflareinsights.com",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+
+/** Inline style attributes would need 'unsafe-inline', so the letter order moves to nth-child rules in site.css. */
+const signature = (await read("../public/signature.svg"))
+  .trim()
+  .replace(/ style="--i:\d+"/g, "")
+  .replace('<svg xmlns="http://www.w3.org/2000/svg"', '<svg class="signature" aria-hidden="true" focusable="false"');
+
+const ARROW = `<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.25 6h7.5M6.5 2.75 9.75 6 6.5 9.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CHECK = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m2.75 7.25 2.75 2.75 5.75-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+function check(page) {
+  const problems = [];
+  if (page.title.length >= 60) problems.push(`title is ${page.title.length} chars`);
+  if (page.description.length < 120 || page.description.length > 160) problems.push(`description is ${page.description.length} chars`);
+  if (page.h1 && page.h1.trim().toLowerCase() === page.title.trim().toLowerCase()) problems.push("h1 equals title");
+  if (problems.length) throw new Error(`${page.path}: ${problems.join(", ")}`);
+}
+
+function head(page) {
+  const alt = page.alternates
+    ? Object.entries(page.alternates)
+        .map(([lang, path]) => `<link rel="alternate" hreflang="${lang}" href="${ORIGIN}${path}">`)
+        .join("\n") + `\n<link rel="alternate" hreflang="x-default" href="${ORIGIN}${page.alternates.en}">`
+    : "";
+  const ld = (page.jsonLd ?? []).map((o) => {
+    const json = JSON.stringify(o);
+    if (json.includes("</")) throw new Error(`${page.path}: JSON-LD must not contain "</"`);
+    return `<script type="application/ld+json">${json}</script>`;
+  });
+  return `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>${esc(page.title)}</title>
+<meta name="description" content="${esc(page.description)}">
+${page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${ORIGIN}${page.path}">`}
+${alt}
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<meta name="author" content="Halit Sever">
+<script>${INTRO}</script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(SITE[page.lang].name)}">
+<meta property="og:locale" content="${page.lang === "tr" ? "tr_TR" : "en_US"}">
+<meta property="og:title" content="${esc(page.ogTitle ?? page.title)}">
+<meta property="og:description" content="${esc(page.description)}">
+<meta property="og:url" content="${ORIGIN}${page.path}">
+<meta property="og:image" content="${ORIGIN}/og/${page.og}.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(page.ogAlt ?? page.title)}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="/site.css">
+${ld.join("\n")}
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "dd7e54d3f48841c187d72d9dbb92a6b6"}'></script>`;
+}
+
+function topbar(page) {
+  const s = SITE[page.lang];
+  const other = page.alternates?.[page.lang === "tr" ? "en" : "tr"];
+  return `<header class="bar">
+<div class="wrap bar-in">
+<div class="brand"><a class="sig-link" href="https://www.halit.org/" aria-label="Halit Sever">${signature}</a><a class="site-name" href="${s.home}">${esc(s.short)}</a></div>
+<nav aria-label="${esc(s.navLabel)}"><a class="wide" href="https://projects.halit.org/">${esc(s.projects)}</a><a class="wide" href="${REPO}">GitHub</a>${
+    other ? `<a href="${other}" hreflang="${page.lang === "tr" ? "en" : "tr"}" lang="${page.lang === "tr" ? "en" : "tr"}">${esc(s.switchTo)}</a>` : ""
+  }</nav>
+</div>
+</header>`;
+}
+
+function footer(page) {
+  const s = SITE[page.lang];
+  const col = (title, links) =>
+    `<div class="foot-col"><h2>${esc(title)}</h2><ul>${links.map(([t, u, extra = ""]) => `<li><a href="${esc(u)}"${extra}>${esc(t)}</a></li>`).join("")}</ul></div>`;
+  const other = page.alternates?.[page.lang === "tr" ? "en" : "tr"] ?? SITE[page.lang === "tr" ? "en" : "tr"].home;
+  const otherLang = page.lang === "tr" ? "en" : "tr";
+  return `<footer class="foot">
+<div class="wrap foot-in">
+<nav class="foot-cols" aria-label="${esc(s.footLabel)}">
+${col(s.toolsTitle, [[s.allTools, s.home], ...TOOLS.map((t) => [t[page.lang].name, t[page.lang].path])])}
+${col("Halit Sever", [
+  ["halit.org", "https://www.halit.org/"],
+  ["projects.halit.org", "https://projects.halit.org/"],
+  ["GitHub", "https://github.com/halitsever"],
+])}
+${col(s.siteTitle, [
+  [s.source, REPO],
+  ["sitemap.xml", "/sitemap.xml"],
+  ["llms.txt", "/llms.txt"],
+])}
+</nav>
+<div class="foot-base"><p>Copyright &copy; ${new Date().getFullYear()} Halit Sever.</p><a href="${other}" hreflang="${otherLang}" lang="${otherLang}">${esc(s.switchTo)}</a></div>
+</div>
+</footer>`;
+}
+
+function shell(page, body, scripts = "") {
+  check(page);
+  return `<!doctype html>
+<html lang="${page.lang}">
+<head>
+${head(page)}
+${scripts}
+</head>
+<body>
+${topbar(page)}
+<main id="main">
+${body}
+</main>
+${footer(page)}
+</body>
+</html>
+`;
+}
+
+function demo(t) {
+  return `<div class="demo" aria-hidden="true">
+<div class="demo-box demo-rich"><span class="tag">${esc(t.demoBefore)}</span><span class="r1">${esc(t.demoTitle)}</span><br><span class="r2">${esc(t.demoLine1)}</span> <span class="r3">${esc(t.demoLink)}</span> <span class="r4">${esc(t.demoLine2)}</span></div>
+${ARROW}
+<div class="demo-box demo-plain"><span class="tag">${esc(t.demoAfter)}</span>${esc(t.demoTitle)}
+${esc(t.demoLine1)} ${esc(t.demoLink)} ${esc(t.demoLine2)}</div>
+</div>`;
+}
+
+function indexPage(page) {
+  const s = SITE[page.lang];
+  const items = TOOLS.map((tool) => {
+    const t = tool[page.lang];
+    return `<li class="tool-card"><div><h3><a href="${t.path}">${esc(t.name)}</a></h3><p>${esc(t.blurb)}</p><span class="arrow" aria-hidden="true">${esc(s.open)}${ARROW}</span></div>${demo(t)}</li>`;
+  }).join("");
+  return shell(
+    page,
+    `<div class="wrap">
+<section class="hero">
+<h1>${esc(page.h1)}</h1>
+<p class="lede">${esc(page.lede)}</p>
+</section>
+<section aria-labelledby="list-title">
+<div class="list-head"><h2 id="list-title">${esc(s.toolsTitle)}</h2><p>${esc(s.count(TOOLS.length))}</p></div>
+<ul class="tools-list">${items}</ul>
+</section>
+</div>`,
+  );
+}
+
+function toolPage(page) {
+  const u = page.ui;
+  const opts = page.options
+    .map(
+      (o) =>
+        `<label class="opt"><input type="checkbox" data-option="${o.key}"><span>${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ""}</span></label>`,
+    )
+    .join("");
+  const strings = JSON.stringify(u.messages);
+  if (strings.includes("</")) throw new Error("strings must not contain </");
+  const keys = page.shortcuts
+    .map(
+      (r) => `<li class="key-row"><h3>${esc(r.app)}</h3><div><ul>${r.lines.map((l) => `<li>${l}</li>`).join("")}</ul><p class="src">${esc(page.sourceLabel)}: ${r.sources
+        .map(([t, href]) => `<a href="${esc(href)}" rel="noopener">${esc(t)}</a>`)
+        .join(", ")}</p></div></li>`,
+    )
+    .join("");
+  const faq = page.faq.map((f) => `<div class="faq-item"><h3>${esc(f.q)}</h3><p class="answer">${f.a}</p></div>`).join("");
+  return shell(
+    page,
+    `<div class="wrap">
+<section class="hero">
+<h1>${esc(page.h1)}</h1>
+<p class="lede">${esc(page.lede)}</p>
+</section>
+<div class="tool-wrap">
+<section class="tool" aria-label="${esc(u.toolLabel)}">
+<div class="panes">
+<div class="pane">
+<div class="pane-head"><label for="src">${esc(u.input)}</label><div class="pane-actions"><button type="button" class="btn btn-outline" id="paste">${esc(u.paste)}</button><button type="button" class="btn btn-quiet" id="clear">${esc(u.clear)}</button></div></div>
+<textarea id="src" spellcheck="false" autocomplete="off" placeholder="${esc(u.placeholder)}"></textarea>
+</div>
+<div class="pane out">
+<div class="pane-head"><label for="out">${esc(u.output)}</label><button type="button" class="btn btn-primary" id="copy"><span class="idle">${esc(u.copy)}</span><span class="done">${CHECK}${esc(u.copied)}</span></button></div>
+<textarea id="out" readonly spellcheck="false" placeholder="${esc(u.outPlaceholder)}"></textarea>
+</div>
+</div>
+<div class="meta-row"><span id="counts">${esc(u.zero)}</span><span class="status" id="status" role="status" aria-live="polite"></span></div>
+<fieldset class="options">
+<div class="options-head"><legend>${esc(u.options)}</legend><button type="button" class="btn btn-quiet" id="reset">${esc(u.reset)}</button></div>
+<div class="opt-grid">${opts}</div>
+</fieldset>
+</section>
+<noscript><p class="noscript">${esc(u.noscript)}</p></noscript>
+</div>
+<section class="section prose-section" aria-labelledby="why">
+<div class="prose">
+<h2 id="why">${esc(page.why.title)}</h2>
+${page.why.paragraphs.map((p) => `<p>${p}</p>`).join("\n")}
+</div>
+</section>
+<section class="section" aria-labelledby="keys">
+<div class="prose"><h2 id="keys">${esc(page.keysTitle)}</h2><p>${esc(page.keysIntro)}</p></div>
+<ul class="keys">${keys}</ul>
+<p class="checked">${esc(page.checkedNote)}</p>
+</section>
+<section class="section" aria-labelledby="faq">
+<h2 id="faq">${esc(page.faqTitle)}</h2>
+<div class="faq">${faq}</div>
+</section>
+</div>`,
+    `<script type="application/json" id="strings">${strings}</script>
+<script type="module" src="/plain-text.js"></script>`,
+  );
+}
+
+function notFound() {
+  const page = { lang: "en", path: "/404.html", noindex: true, og: "home", ...pages.notFound };
+  return shell(
+    page,
+    `<div class="wrap">
+<section class="lost" aria-labelledby="lost-en"><h1 id="lost-en">${esc(page.h1)}</h1><p>${esc(page.lede)}</p>
+<div class="links"><a class="arrow" href="/">${esc(SITE.en.allTools)}${ARROW}</a>${TOOLS.map((t) => `<a class="arrow" href="${t.en.path}">${esc(t.en.name)}${ARROW}</a>`).join("")}</div></section>
+<section class="lost" lang="tr" aria-labelledby="lost-tr"><h2 id="lost-tr" class="h1">${esc(page.trH1)}</h2><p>${esc(page.trLede)}</p>
+<div class="links"><a class="arrow" href="/tr/" hreflang="tr">${esc(SITE.tr.allTools)}${ARROW}</a>${TOOLS.map((t) => `<a class="arrow" href="${t.tr.path}" hreflang="tr">${esc(t.tr.name)}${ARROW}</a>`).join("")}</div></section>
+</div>`,
+  );
+}
+
+function sitemap(list) {
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = list
+    .filter((p) => !p.noindex)
+    .map((p) => {
+      const alt = p.alternates
+        ? Object.entries(p.alternates)
+            .map(([lang, path]) => `\n    <xhtml:link rel="alternate" hreflang="${lang}" href="${ORIGIN}${path}"/>`)
+            .join("") + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${ORIGIN}${p.alternates.en}"/>`
+        : "";
+      return `  <url>\n    <loc>${ORIGIN}${p.path}</loc>\n    <lastmod>${today}</lastmod>${alt}\n  </url>`;
+    });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls.join("\n")}
+</urlset>
+`;
+}
+
+function llms() {
+  const line = (t) => `- [${t.name}](${ORIGIN}${t.path}): ${t.blurb}`;
+  return `# Halit Sever's tools
+
+> Small tools Halit Sever uses himself, at tools.halit.org. Each one runs in the browser, needs no account and sends nothing the visitor pastes to a server.
+
+## Tools
+
+${TOOLS.map((t) => line(t.en)).join("\n")}
+
+## Türkçe
+
+${TOOLS.map((t) => line(t.tr)).join("\n")}
+
+## Optional
+
+- [Source code](${REPO})
+- [Open source projects](https://projects.halit.org/)
+- [Personal site](https://www.halit.org/)
+`;
+}
+
+function minifyCss(css) {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*([{};,>])\s*/g, "$1")
+    .replace(/:\s+/g, ":")
+    .replace(/;}/g, "}")
+    .trim();
+}
+
+const manifest = {
+  name: "Halit Sever's tools",
+  short_name: "Tools",
+  start_url: "/",
+  display: "browser",
+  background_color: "#ffffff",
+  theme_color: "#ffffff",
+  icons: [
+    { src: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+    { src: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
+    { src: "/icons/icon-maskable-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ],
+};
+
+await rm(OUT, { recursive: true, force: true });
+await mkdir(OUT, { recursive: true });
+await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
+await rm(new URL("signature.svg", OUT));
+await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
+for (const f of ["clean.js", "plain-text.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+
+const built = [];
+for (const page of pages.list) {
+  const html = page.kind === "index" ? indexPage(page) : toolPage(page);
+  const file = new URL(`.${page.path}index.html`, OUT);
+  await mkdir(new URL(".", file), { recursive: true });
+  await writeFile(file, html);
+  built.push(page);
+}
+await writeFile(new URL("404.html", OUT), notFound());
+await writeFile(new URL("sitemap.xml", OUT), sitemap(built));
+await writeFile(new URL("robots.txt", OUT), `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+await writeFile(new URL("llms.txt", OUT), llms());
+await writeFile(new URL("site.webmanifest", OUT), JSON.stringify(manifest, null, 2) + "\n");
+await writeFile(new URL(".nojekyll", OUT), "");
+console.log(`${built.length} pages, ${TOOLS.length} tool(s), 404, sitemap, robots.txt, llms.txt`);

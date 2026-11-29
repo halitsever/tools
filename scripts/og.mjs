@@ -1,0 +1,68 @@
+/**
+ * Renders the 1200x630 social images into public/og/ with headless Chrome. Run it by hand when a title changes:
+ * PLAYWRIGHT_CORE=<path to playwright-core/index.mjs> node scripts/og.mjs
+ */
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+import { TOOLS, pages } from "./content.mjs";
+
+const pw = process.env.PLAYWRIGHT_CORE ?? `${process.env.HOME}/.cache/seo-cdp/node_modules/playwright-core/index.mjs`;
+const { chromium } = await import(pathToFileURL(pw).href);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const signature = (await readFile(new URL("../public/signature.svg", import.meta.url), "utf8")).trim();
+const arrow = `<svg viewBox="0 0 12 12" width="22" height="22" fill="none"><path d="M2.25 6h7.5M6.5 2.75 9.75 6 6.5 9.25" stroke="#71717a" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+const css = `
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1200px;height:630px;background:#fff;color:#09090b;font-family:Geist,sans-serif;-webkit-font-smoothing:antialiased}
+.card{position:relative;display:flex;flex-direction:column;height:100%;padding:64px 72px 56px}
+.top{display:flex;align-items:center;gap:20px}
+.top svg{height:44px;width:auto}
+.top span{padding-left:20px;border-left:1px solid #e4e4e7;font-size:24px;font-weight:600;line-height:32px}
+.body{display:flex;align-items:center;gap:48px;flex:1}
+.text{flex:1}
+h1{font-size:64px;line-height:1.05;font-weight:700;letter-spacing:-0.04em}
+p{margin-top:20px;color:#71717a;font-size:26px;line-height:1.4;max-width:24em}
+.demo{display:grid;gap:14px;width:420px}
+.box{padding:20px 22px;border:1px solid #e4e4e7;border-radius:8px;font-size:18px;line-height:1.5}
+.tag{display:block;margin-bottom:8px;font-family:Geist,sans-serif;white-space:normal;color:#71717a;font-size:15px;font-weight:500}
+.r1{font-family:Georgia,serif;font-size:24px;font-weight:700}
+.r2{font-style:italic}.r3{text-decoration:underline}.r4{background:#e4e4e7;padding:0 4px}
+.plain{font-family:"DejaVu Sans Mono",monospace;font-size:16px;white-space:pre-line}
+.arrow{display:flex;justify-content:center}.arrow svg{transform:rotate(90deg)}
+.foot{display:flex;justify-content:space-between;padding-top:24px;border-top:1px solid #e4e4e7;color:#71717a;font-size:20px;font-weight:500}
+`;
+
+function html({ label, title, sub, url, tool }) {
+  const demo = tool
+    ? `<div class="demo"><div class="box"><span class="tag">${esc(tool.demoBefore)}</span><span class="r1">${esc(tool.demoTitle)}</span><br><span class="r2">${esc(tool.demoLine1)}</span> <span class="r3">${esc(tool.demoLink)}</span> <span class="r4">${esc(tool.demoLine2)}</span></div>
+<div class="arrow">${arrow}</div>
+<div class="box plain"><span class="tag">${esc(tool.demoAfter)}</span>${esc(tool.demoTitle)}
+${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
+    : "";
+  return `<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap"><style>${css}</style></head>
+<body><div class="card"><div class="top">${signature}<span>${esc(label)}</span></div>
+<div class="body"><div class="text"><h1>${esc(title)}</h1><p>${esc(sub)}</p></div>${demo}</div>
+<div class="foot"><span>${esc(url)}</span><span>${esc(tool ? tool.name : "")}</span></div></div></body></html>`;
+}
+
+const [enHome, trHome] = pages.list;
+const t = TOOLS[0];
+const cards = [
+  { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
+  { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
+  { file: "paste-without-formatting", label: "Tools", title: t.en.name, sub: "Strip fonts, colours, sizes and links from copied text.", url: "tools.halit.org/paste-without-formatting", tool: { ...t.en, name: "" } },
+  { file: "duz-metin-olarak-yapistir", label: "Araçlar", title: t.tr.name, sub: "Kopyaladığın metindeki yazı tipi, renk ve bağlantıları temizle.", url: "tools.halit.org/tr/duz-metin-olarak-yapistir", tool: { ...t.tr, name: "" } },
+];
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", headless: true });
+const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+await mkdir(new URL("../public/og/", import.meta.url), { recursive: true });
+for (const c of cards) {
+  await page.setContent(html(c), { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  await writeFile(new URL(`../public/og/${c.file}.png`, import.meta.url), await page.screenshot({ type: "png" }));
+  console.log(`public/og/${c.file}.png`);
+}
+await browser.close();
