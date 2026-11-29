@@ -1,5 +1,5 @@
 /**
- * Local browser check of _site/ at 1440 and 390 px, English and Turkish: paste, copy, options, layout.
+ * Local browser check of _site/ at 1440 and 390 px, English and Turkish: paste, copy, options, language menu, layout, CSP.
  * Needs playwright-core and Chrome, which CI does not have: PLAYWRIGHT_CORE=<path> CHROME=<path> node scripts/browser-check.mjs [shots dir]
  */
 import { createServer } from "node:http";
@@ -36,6 +36,7 @@ const expect = (cond, msg) => {
 };
 
 const TOOL = { en: "/paste-without-formatting/", tr: "/tr/duz-metin-olarak-yapistir/" };
+const HOME = { en: "/", tr: "/tr/" };
 const OTHER = ["/", "/tr/", "/missing-page"];
 
 async function open(width, path, label) {
@@ -45,6 +46,9 @@ async function open(width, path, label) {
   await context.route("https://static.cloudflareinsights.com/**", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
   const page = await context.newPage();
   const errors = [];
+  // Reported through a binding so violations on pages the menu test navigates away from still count.
+  await page.exposeFunction("__cspReport", (v) => errors.push(`CSP ${v}`));
+  await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => window.__cspReport(`${e.violatedDirective} ${e.blockedURI}`)));
   // The 404 page answers with status 404 on purpose, which Chrome logs as a failed resource.
   page.on("console", (m) => m.type() === "error" && !(path === "/missing-page" && /status of 404/.test(m.text())) && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));
@@ -53,6 +57,42 @@ async function open(width, path, label) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow <= 0, `${label}: horizontal scroll ${overflow}px`);
   return { context, page, errors };
+}
+
+function finish(errors, label) {
+  expect(errors.length === 0, `${label}: console errors or CSP violations ${errors.join(" | ")}`);
+}
+
+/** Opens, closes and follows the language menu; `pair` is where each language should lead. */
+async function langMenu(page, label, lang, pair, shot) {
+  const btn = page.locator(".lang-btn");
+  const list = page.locator("#lang-list");
+  expect((await btn.getAttribute("aria-controls")) === "lang-list", `${label}: aria-controls missing`);
+  expect(!(await list.isVisible()), `${label}: menu open on load`);
+  await btn.click();
+  expect((await btn.getAttribute("aria-expanded")) === "true" && (await list.isVisible()), `${label}: menu did not open`);
+  const links = await list.locator("a").evaluateAll((as) => as.map((a) => ({ lang: a.lang, href: a.getAttribute("href"), text: a.textContent, current: a.getAttribute("aria-current"), flag: !!a.querySelector("svg.flag"), tick: !!a.querySelector("svg.tick") })));
+  expect(links.map((l) => l.text).join(",") === "English,Türkçe", `${label}: menu items ${links.map((l) => l.text)}`);
+  for (const l of links) {
+    expect(l.href === pair[l.lang], `${label}: ${l.lang} links to ${l.href}`);
+    expect(l.flag, `${label}: ${l.lang} has no flag`);
+    expect((l.current === "true") === (l.lang === lang) && l.tick === (l.lang === lang), `${label}: current marker wrong on ${l.lang}`);
+  }
+  const box = await list.boundingBox();
+  const vw = page.viewportSize().width;
+  expect(box.x >= 0 && box.x + box.width <= vw, `${label}: menu leaves the viewport`);
+  if (shot) await page.screenshot({ path: shot });
+  await page.mouse.click(5, 400);
+  expect(!(await list.isVisible()) && (await btn.getAttribute("aria-expanded")) === "false", `${label}: outside click did not close`);
+  await btn.click();
+  await page.keyboard.press("Escape");
+  expect(!(await list.isVisible()), `${label}: Escape did not close`);
+  expect(await btn.evaluate((b) => b === document.activeElement), `${label}: Escape did not return focus`);
+  await btn.click();
+  const other = lang === "en" ? "tr" : "en";
+  await Promise.all([page.waitForURL(base + pair[other]), list.locator(`a[lang="${other}"]`).click()]);
+  await page.goBack({ waitUntil: "networkidle" });
+  expect(!(await page.locator("#lang-list").isVisible()), `${label}: menu open after going back`);
 }
 
 const pasteEvent = (types) =>
@@ -103,7 +143,8 @@ for (const lang of ["en", "tr"]) {
     await page.click("#clear");
     await page.keyboard.press("Tab");
     await page.screenshot({ path: `${shots}/${lang}-tool-${width}.png`, fullPage: true });
-    expect(errors.length === 0, `${label}: console errors ${errors.join(" | ")}`);
+    await langMenu(page, label, lang, TOOL, null);
+    finish(errors, label);
     await context.close();
   }
 }
@@ -113,7 +154,9 @@ for (const path of OTHER) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    expect(errors.length === 0, `${label}: console errors ${errors.join(" | ")}`);
+    const lang = path === "/tr/" ? "tr" : "en";
+    await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
+    finish(errors, label);
     await context.close();
   }
 }

@@ -106,7 +106,7 @@ Mobile layouts stack to one column capped at 520-560px and centred.
 
 Sticky, 56px, 1px bottom border. halit.org: `rgba(255,255,255,0.9)` with an 8px backdrop blur; projects: solid background.
 Signature on the left, links on the right: 14px, weight 500, muted, foreground on hover and for `aria-current="page"`.
-The language switch is a plain nav link like the others, no outline. Under 734px a two-bar SVG toggle (44px target) turns into an X and opens a full-height panel with 18px links on hairlines.
+The language switch is a globe icon button (18px SVG with a small chevron). It opens a dropdown below with each language as a 21x14 SVG flag and its name, and a check on the current one. On mobile it is a full menu row labelled "Language" / "Dil" and the list opens in place. Under 734px a two-bar SVG toggle (44px target) turns into an X and opens a full-height panel with 18px links on hairlines.
 
 ### Footer
 

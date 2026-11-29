@@ -2,6 +2,7 @@
 import { mkdir, writeFile, cp, readFile, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { pages, TOOLS, SITE } from "./content.mjs";
+import { FLAGS } from "./flags.mjs";
 
 const ORIGIN = "https://tools.halit.org";
 const REPO = "https://github.com/halitsever/tools";
@@ -34,6 +35,13 @@ const signature = (await read("../public/signature.svg"))
   .replace('<svg xmlns="http://www.w3.org/2000/svg"', '<svg class="signature" aria-hidden="true" focusable="false"');
 
 const ARROW = `<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.25 6h7.5M6.5 2.75 9.75 6 6.5 9.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const GLOBE = `<svg class="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/></svg>`;
+const CHEV = `<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5 9 4.5"/></svg>`;
+const TICK = `<svg class="tick" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>`;
+const LANGS = [
+  ["en", "English"],
+  ["tr", "Türkçe"],
+];
 const CHECK = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m2.75 7.25 2.75 2.75 5.75-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 function check(page) {
@@ -87,18 +95,27 @@ ${alt}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
 <link rel="stylesheet" href="/site.css">
 ${ld.join("\n")}
+<script defer src="/nav.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "dd7e54d3f48841c187d72d9dbb92a6b6"}'></script>`;
+}
+
+/** Each language links to this page's twin; a page without one (the 404) falls back to the home pages. */
+function langMenu(page) {
+  const s = SITE[page.lang];
+  const items = LANGS.map(([code, name]) => {
+    const href = page.alternates?.[code] ?? SITE[code].home;
+    const current = code === page.lang;
+    return `<li><a href="${href}" hreflang="${code}" lang="${code}"${current ? ' aria-current="true"' : ""}>${FLAGS[code]}<span>${esc(name)}</span>${current ? TICK : ""}</a></li>`;
+  }).join("");
+  return `<div class="lang" data-lang-menu><button type="button" class="lang-btn" aria-expanded="false" aria-controls="lang-list" aria-label="${esc(s.language)}">${GLOBE}<span class="lang-label">${esc(s.language)}</span>${CHEV}</button><ul id="lang-list" class="lang-list" hidden>${items}</ul></div>`;
 }
 
 function topbar(page) {
   const s = SITE[page.lang];
-  const other = page.alternates?.[page.lang === "tr" ? "en" : "tr"];
   return `<header class="bar">
 <div class="wrap bar-in">
 <div class="brand"><a class="sig-link" href="https://www.halit.org/" aria-label="Halit Sever">${signature}</a><a class="site-name" href="${s.home}">${esc(s.short)}</a></div>
-<nav aria-label="${esc(s.navLabel)}"><a class="wide" href="https://projects.halit.org/">${esc(s.projects)}</a><a class="wide" href="${REPO}">GitHub</a>${
-    other ? `<a href="${other}" hreflang="${page.lang === "tr" ? "en" : "tr"}" lang="${page.lang === "tr" ? "en" : "tr"}">${esc(s.switchTo)}</a>` : ""
-  }</nav>
+<nav aria-label="${esc(s.navLabel)}"><a class="wide" href="https://projects.halit.org/">${esc(s.projects)}</a><a class="wide" href="${REPO}">GitHub</a>${langMenu(page)}</nav>
 </div>
 </header>`;
 }
@@ -161,7 +178,7 @@ function indexPage(page) {
   const s = SITE[page.lang];
   const items = TOOLS.map((tool) => {
     const t = tool[page.lang];
-    return `<li class="tool-card"><div><h3><a href="${t.path}">${esc(t.name)}</a></h3><p>${esc(t.blurb)}</p><span class="arrow" aria-hidden="true">${esc(s.open)}${ARROW}</span></div>${demo(t)}</li>`;
+    return `<li class="tool-card"><div><h3><a href="${t.path}">${esc(t.name)}</a></h3><p>${esc(t.about.join(" "))}</p><span class="arrow" aria-hidden="true">${esc(s.open)}${ARROW}</span></div>${demo(t)}</li>`;
   }).join("");
   return shell(
     page,
@@ -173,6 +190,12 @@ function indexPage(page) {
 <section aria-labelledby="list-title">
 <div class="list-head"><h2 id="list-title">${esc(s.toolsTitle)}</h2><p>${esc(s.count(TOOLS.length))}</p></div>
 <ul class="tools-list">${items}</ul>
+</section>
+<section class="section how" aria-labelledby="how">
+<div class="prose">
+<h2 id="how">${esc(s.howTitle)}</h2>
+${s.how.map((p) => `<p>${p}</p>`).join("\n")}
+</div>
 </section>
 </div>`,
   );
@@ -327,7 +350,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
 
 const built = [];
 for (const page of pages.list) {

@@ -2,6 +2,7 @@
 
 const k = (...keys) => keys.map((key) => `<kbd>${key}</kbd>`).join("+");
 const a = (href, text) => `<a href="${href}" rel="noopener">${text}</a>`;
+const REPO = "https://github.com/halitsever/tools";
 
 const SRC = {
   blinkKeys: "https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/editing/editing_behavior.cc",
@@ -25,12 +26,19 @@ export const SITE = {
     footLabel: "Footer",
     projects: "Projects",
     switchTo: "Türkçe",
+    language: "Language",
     toolsTitle: "Tools",
     allTools: "All tools",
     siteTitle: "This site",
     source: "Source code",
     open: "Open the tool",
     count: (n) => (n === 1 ? "1 tool so far" : `${n} tools`),
+    howTitle: "How these tools work",
+    how: [
+      "Every tool here is plain JavaScript that runs in the page you have open. What you paste or type is processed in this tab and is never uploaded or saved on a server, and you need no account. Once a page has loaded, its tool keeps working even if your connection drops.",
+      "Each page ships a Content-Security-Policy that makes the browser block connections to every server except Cloudflare Web Analytics, which counts page views and never sees your text. Settings such as the paste options are remembered in your own browser only.",
+      `The code is open source on ${a(REPO, "GitHub")}, so you can read exactly what each tool does or build the site yourself.`,
+    ],
   },
   tr: {
     name: "Halit Sever'in araçları",
@@ -40,12 +48,19 @@ export const SITE = {
     footLabel: "Alt bilgi",
     projects: "Projeler",
     switchTo: "English",
+    language: "Dil",
     toolsTitle: "Araçlar",
     allTools: "Tüm araçlar",
     siteTitle: "Bu site",
     source: "Kaynak kodu",
     open: "Aracı aç",
     count: (n) => (n === 1 ? "Şimdilik 1 araç" : `${n} araç`),
+    howTitle: "Bu araçlar nasıl çalışır?",
+    how: [
+      "Buradaki her araç, açtığın sayfanın içinde çalışan sade bir JavaScript. Yapıştırdığın ya da yazdığın metin bu sekmede işlenir; hiçbir sunucuya yüklenmez, bir yerde saklanmaz. Hesap açman da gerekmez. Sayfa bir kez yüklendikten sonra bağlantın kopsa bile araç çalışmaya devam eder.",
+      "Her sayfa bir Content-Security-Policy ile gelir. Bu kural, Cloudflare Web Analytics dışındaki bütün sunuculara bağlantıyı tarayıcıya engelletir; Cloudflare yalnızca sayfa görüntülemelerini sayar, metnini görmez. Yapıştırma seçenekleri gibi ayarlar sadece senin tarayıcında kalır.",
+      `Kod ${a(REPO, "GitHub'da")} açık kaynak. Her aracın tam olarak ne yaptığını okuyabilir, siteyi kendin de derleyebilirsin.`,
+    ],
   },
 };
 
@@ -56,6 +71,11 @@ export const TOOLS = [
       path: "/paste-without-formatting/",
       name: "Paste without formatting",
       blurb: "Strips the font, colour, size and links from copied text and gives you clean plain text to paste anywhere.",
+      about: [
+        "Paste text copied from a web page, Word, Google Docs or Slack and copy it back as plain text, without the font, colour, size or links.",
+        "Use it when the app you are pasting into has no plain-paste shortcut, or when you also want rid of the non-breaking spaces, zero-width characters and curly quotes that survive a plain paste.",
+        "Options cover line breaks, empty lines and repeated spaces, and the page lists the plain-paste shortcuts for Chrome, Mac apps, Google Docs, Word and Gmail.",
+      ],
       demoBefore: "Copied from a web page",
       demoAfter: "Plain text",
       demoTitle: "Weekly notes",
@@ -67,6 +87,11 @@ export const TOOLS = [
       path: "/tr/duz-metin-olarak-yapistir/",
       name: "Düz metin olarak yapıştır",
       blurb: "Kopyaladığın metindeki yazı tipini, rengi, boyutu ve bağlantıları temizler, her yere yapıştırabileceğin düz metni verir.",
+      about: [
+        "Web sayfasından, Word'den, Google Dokümanlar'dan ya da Slack'ten kopyaladığın metni yapıştır; yazı tipi, renk, boyut ve bağlantılar gider, düz metin olarak geri kopyalarsın.",
+        "Yapıştıracağın uygulamada düz metin kısayolu yoksa ya da düz yapıştırmadan bile sağ çıkan bölünmez boşluklar, sıfır genişlikli karakterler ve akıllı tırnaklar da gitsin istiyorsan işine yarar.",
+        "Satır sonları, boş satırlar ve art arda boşluklar için seçenekleri var; sayfada Chrome, Mac uygulamaları, Google Dokümanlar, Word ve Gmail'in düz yapıştırma kısayolları da duruyor.",
+      ],
       demoBefore: "Web sayfasından kopyalandı",
       demoAfter: "Düz metin",
       demoTitle: "Haftalık notlar",
