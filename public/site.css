@@ -108,6 +108,7 @@ ol {
 
 .bar nav {
   display: flex;
+  align-items: center;
   gap: 24px;
   font-size: 14px;
   font-weight: 500;
@@ -122,6 +123,101 @@ ol {
 .bar nav a:hover,
 .bar nav a[aria-current="page"] {
   color: var(--foreground);
+}
+
+/* language menu */
+.lang {
+  position: relative;
+}
+
+.lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--nav-h);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: color var(--fast) var(--ease);
+}
+
+.lang-btn:hover,
+.lang-btn[aria-expanded="true"] {
+  color: var(--foreground);
+}
+
+.globe,
+.chev {
+  flex: none;
+}
+
+.globe {
+  width: 18px;
+  height: 18px;
+}
+
+.lang-label {
+  display: none;
+}
+
+.chev {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--fast) var(--ease);
+}
+
+.lang-btn[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+
+.lang-list {
+  position: absolute;
+  top: calc(100% - 8px);
+  right: 0;
+  z-index: 20;
+  min-width: 168px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+}
+
+.lang-list[hidden] {
+  display: none;
+}
+
+.bar nav .lang-list a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--foreground);
+  line-height: 1;
+}
+
+.bar nav .lang-list a:hover {
+  background: var(--muted);
+}
+
+/* the hairline keeps the white parts of a flag visible on the white menu */
+.flag {
+  flex: none;
+  width: 21px;
+  height: 14px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+.tick {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
 }
 
 /* buttons */
@@ -559,7 +655,11 @@ kbd {
 .tools-list {
   display: grid;
   gap: 16px;
-  margin: 24px 0 clamp(56px, 7vw, 88px);
+  margin: 24px 0 clamp(40px, 5vw, 56px);
+}
+
+.how {
+  padding-top: clamp(40px, 5vw, 56px);
 }
 
 .tool-card {
@@ -829,6 +929,37 @@ kbd {
 @media (max-width: 520px) {
   .bar nav .wide {
     display: none;
+  }
+
+  /* with the switch alone in the bar it carries its name, and the list opens as full-width rows under the bar */
+  .lang {
+    position: static;
+  }
+
+  .lang-btn {
+    gap: 8px;
+  }
+
+  .lang-label {
+    display: inline;
+  }
+
+  .lang-list {
+    top: 100%;
+    left: 0;
+    right: 0;
+    min-width: 0;
+    padding: 4px var(--gutter) 8px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: 0 8px 16px rgb(0 0 0 / 0.06);
+  }
+
+  .bar nav .lang-list a {
+    height: 44px;
+    padding: 0 8px;
+    font-size: 16px;
   }
 
   .pane-head {
