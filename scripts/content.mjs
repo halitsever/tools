@@ -35,7 +35,7 @@ export const SITE = {
     count: (n) => (n === 1 ? "1 tool so far" : `${n} tools`),
     howTitle: "How these tools work",
     how: [
-      "Every tool here is plain JavaScript that runs in the page you have open. What you paste or type is processed in this tab and is never uploaded or saved on a server, and you need no account. Once a page has loaded, its tool keeps working even if your connection drops.",
+      "Every tool here is plain JavaScript that runs in the page you have open. What you paste or type is processed in this tab and is never uploaded or saved on a server, and you need no account. Once a page has loaded, its tool keeps working even if your connection drops. Nothing runs on a server: the site is static HTML, CSS and JavaScript served by GitHub Pages.",
       "Each page ships a Content-Security-Policy that makes the browser block connections to every server except Cloudflare Web Analytics, which counts page views and never sees your text. Settings such as the paste options are remembered in your own browser only.",
       `The code is open source on ${a(REPO, "GitHub")}, so you can read exactly what each tool does or build the site yourself.`,
     ],
@@ -57,7 +57,7 @@ export const SITE = {
     count: (n) => (n === 1 ? "Şimdilik 1 araç" : `${n} araç`),
     howTitle: "Bu araçlar nasıl çalışır?",
     how: [
-      "Buradaki her araç, açtığın sayfanın içinde çalışan sade bir JavaScript. Yapıştırdığın ya da yazdığın metin bu sekmede işlenir; hiçbir sunucuya yüklenmez, bir yerde saklanmaz. Hesap açman da gerekmez. Sayfa bir kez yüklendikten sonra bağlantın kopsa bile araç çalışmaya devam eder.",
+      "Buradaki her araç, açtığın sayfanın içinde çalışan sade bir JavaScript. Yapıştırdığın ya da yazdığın metin bu sekmede işlenir; hiçbir sunucuya yüklenmez, bir yerde saklanmaz. Hesap açman da gerekmez. Sayfa bir kez yüklendikten sonra bağlantın kopsa bile araç çalışmaya devam eder. Sunucuda çalışan bir kod yok: site, GitHub Pages'in sunduğu statik HTML, CSS ve JavaScript dosyalarından oluşuyor.",
       "Her sayfa bir Content-Security-Policy ile gelir. Bu kural, Cloudflare Web Analytics dışındaki bütün sunuculara bağlantıyı tarayıcıya engelletir; Cloudflare yalnızca sayfa görüntülemelerini sayar, metnini görmez. Yapıştırma seçenekleri gibi ayarlar sadece senin tarayıcında kalır.",
       `Kod ${a(REPO, "GitHub'da")} açık kaynak. Her aracın tam olarak ne yaptığını okuyabilir, siteyi kendin de derleyebilirsin.`,
     ],
