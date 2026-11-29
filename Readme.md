@@ -1,16 +1,16 @@
 <p align="center" class="logo-section">
-<img src="https://i.ibb.co/NrPh9xP/image.png" height="80" width="80"/>
+<img src="public/logo.svg" height="80" width="80" alt="hs monogram, the handwritten initials of Halit Sever"/>
 <br/>
-<img src="https://halitsever-api.vercel.app/api/repo-title?title=repo_name">
+<img src="https://halitsever-api.vercel.app/api/repo-title?title=tools">
 
 <p align="center">
-Coming soon...<br>
+Small tools Halit Sever uses himself, at tools.halit.org. They run in your browser, need no account, and nothing you paste leaves your device.<br>
 <br/>
 <br/>
-<img src="https://img.shields.io/github/sponsors/halitsever"/>
+<img src="https://img.shields.io/github/sponsors/halitsever" alt="GitHub sponsors"/>
 </p>
 <p align="center">
-<a align="center" href="#">Documentation</a>
+<a align="center" href="https://tools.halit.org/">Website</a>
   </p>
 </p>
 
@@ -18,20 +18,31 @@ Coming soon...<br>
 <img src="https://halitsever-api.vercel.app/api/details"/>
 </p>
 
-- [**TODO**](#) - update docs
+- [**Paste without formatting**](https://tools.halit.org/paste-without-formatting/) - paste text copied from a web page, Word, Google Docs or Slack and copy it back as plain text, without the font, colour, size or links. Options for line breaks, empty lines, repeated spaces, smart quotes, zero-width characters and non-breaking spaces. Turkish version: [Düz metin olarak yapıştır](https://tools.halit.org/tr/duz-metin-olarak-yapistir/).
+- **Stays on your device** - every tool is plain JavaScript in the page. A Content Security Policy blocks connections to any server except the Cloudflare Web Analytics page-view beacon, so pasted text cannot be sent anywhere.
+- **English and Turkish** - each page has a Turkish twin written in Turkish, paired with `hreflang`.
 
 <p align="center" >
 <img src="https://halitsever-api.vercel.app/api/installation"/>
 </p>
 
-Todo: update docs
+The site is static HTML written by `scripts/build.mjs`, with no framework and no runtime dependencies. With Node.js 22 or newer:
+
+```sh
+npm test        # unit tests for the cleaning functions (node:test)
+npm run build   # writes the site to _site/
+```
+
+`npm run check` builds and then drives the pages in headless Chrome at 1440 and 390 px. It needs `playwright-core` and Chrome on the machine; set `PLAYWRIGHT_CORE` and `CHROME` if they are not in the default places. `npm run og` renders the social images into `public/og/` the same way.
+
+The Pages workflow tests and builds every pull request and deploys `main` to [tools.halit.org](https://tools.halit.org/).
 
 <p align="center">
-<a href="https://github.com/halitsever/repo_name/issues"><img src="https://halitsever-api.vercel.app/api/issue"/></a>
+<a href="https://github.com/halitsever/tools/issues"><img src="https://halitsever-api.vercel.app/api/issue"/></a>
 </p>
 
 <p align="center">
-Found a bug or have an idea? Open an <a href="https://github.com/halitsever/repo_name/issues">issue</a>.<br/>
+Found a bug or have an idea? Open an <a href="https://github.com/halitsever/tools/issues">issue</a>.<br/>
 Read the <a href=".github/CONTRIBUTING.md">contributing guide</a> before sending a pull request.<br/>
 Sites, docs and images follow the <a href="DESIGN.md">design standard</a>.
 </p>
