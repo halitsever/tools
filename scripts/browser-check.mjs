@@ -1,5 +1,5 @@
 /**
- * Local browser check of _site/ at 1440 and 390 px, English and Turkish: paste, copy, options, language menu, layout, CSP.
+ * Local browser check of _site/ at 1440 and 390 px, English and Turkish: both tools, options, language menu, layout, CSP.
  * Needs playwright-core and Chrome, which CI does not have: PLAYWRIGHT_CORE=<path> CHROME=<path> node scripts/browser-check.mjs [shots dir]
  */
 import { createServer } from "node:http";
@@ -36,6 +36,7 @@ const expect = (cond, msg) => {
 };
 
 const TOOL = { en: "/paste-without-formatting/", tr: "/tr/duz-metin-olarak-yapistir/" };
+const COMPARE = { en: "/text-compare/", tr: "/tr/metin-karsilastirma/" };
 const HOME = { en: "/", tr: "/tr/" };
 const OTHER = ["/", "/tr/", "/missing-page"];
 
@@ -149,11 +150,85 @@ for (const lang of ["en", "tr"]) {
   }
 }
 
+for (const lang of ["en", "tr"]) {
+  for (const width of [1440, 390]) {
+    const label = `${lang} compare ${width}`;
+    const { context, page, errors } = await open(width, COMPARE[lang], label);
+    const settle = () => page.waitForTimeout(250);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "networkidle" });
+    expect((await page.locator("#result[data-state=empty]").count()) === 1, `${label}: no empty state`);
+
+    if (width < 640) expect((await page.getAttribute('button[data-view="inline"]', "aria-pressed")) === "true", `${label}: phone does not start inline`);
+    await page.click('button[data-view="split"]');
+    await page.fill("#a", "Ship the beta on Friday\nand tell the team.\nKeep this line.\nOld last line");
+    await page.fill("#b", "Ship the beta on Monday\nand tell the team.\nKeep this line.\nNew line here");
+    await settle();
+    expect((await page.locator("#result del").allTextContents()).join("|") === "Friday|Old last", `${label}: del ${await page.locator("#result del").allTextContents()}`);
+    expect((await page.locator("#result ins").allTextContents()).join("|") === "Monday|New| here", `${label}: ins ${await page.locator("#result ins").allTextContents()}`);
+    expect((await page.locator("#result tr.change").count()) === 2, `${label}: change rows`);
+    expect(/2/.test(await page.textContent("#summary")), `${label}: summary ${await page.textContent("#summary")}`);
+    expect((await page.locator("#result svg.sign").count()) === 4, `${label}: sign icons`);
+
+    if (width === 1440) await page.screenshot({ path: `${shots}/${lang}-compare-${width}-split.png` });
+    await page.click('button[data-view="inline"]');
+    expect((await page.locator("#result table.inline tr.delete").count()) === 2 && (await page.locator("#result table.inline tr.insert").count()) === 2, `${label}: inline rows`);
+    expect((await page.getAttribute('button[data-view="inline"]', "aria-pressed")) === "true", `${label}: inline not pressed`);
+    await page.click('button[data-view="split"]');
+
+    await page.fill("#a", "İSTANBUL  ILIK\nhello");
+    await page.fill("#b", "istanbul ılık \nHELLO");
+    await settle();
+    await page.check('input[data-option="ignoreCase"]');
+    await page.check('input[data-option="ignoreWhitespace"]');
+    const same = await page.getAttribute("#result", "data-state");
+    // the Turkish locale folds I to ı; the English page folds it to i, so only the second line matches there
+    if (lang === "tr") expect(same === "identical", `${label}: Turkish case folding gave ${same}`);
+    else expect((await page.locator("#result tr.change").count()) === 1, `${label}: English case folding`);
+    await page.reload({ waitUntil: "networkidle" });
+    expect(await page.isChecked('input[data-option="ignoreCase"]'), `${label}: option not remembered`);
+    expect((await page.getAttribute('button[data-view="split"]', "aria-pressed")) === "true", `${label}: view not remembered`);
+
+    const long = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`);
+    const edited = [...long];
+    edited[14] = "line fifteen";
+    await page.fill("#a", long.join("\n"));
+    await page.fill("#b", edited.join("\n"));
+    await page.check('input[data-option="hideUnchanged"]');
+    await settle();
+    const skips = await page.locator("#result tr.skip").allTextContents();
+    expect(skips.length === 2 && skips.every((t) => /11/.test(t) || /12/.test(t)), `${label}: skip rows ${skips}`);
+    await page.uncheck('input[data-option="hideUnchanged"]');
+    await page.click('button[data-view="split"]');
+
+    await page.click("#swap");
+    await settle();
+    expect((await page.inputValue("#a")).includes("line fifteen"), `${label}: swap failed`);
+
+    await page.setInputFiles('input[data-file="b"]', { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("from a file\n") });
+    await settle();
+    expect((await page.inputValue("#b")) === "from a file\n", `${label}: file open gave ${JSON.stringify(await page.inputValue("#b"))}`);
+
+    await page.click('button[data-clear="a"]');
+    await page.click('button[data-clear="b"]');
+    await page.uncheck('input[data-option="ignoreCase"]');
+    await page.uncheck('input[data-option="ignoreWhitespace"]');
+    await page.fill("#a", "The quick brown fox\njumps over\nthe lazy dog.");
+    await page.fill("#b", "The quick red fox\njumps over\nthe lazy dog.\nA new line.");
+    await settle();
+    await page.screenshot({ path: `${shots}/${lang}-compare-${width}.png`, fullPage: true });
+    await langMenu(page, label, lang, COMPARE, null);
+    finish(errors, label);
+    await context.close();
+  }
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 2, `${label}: index does not list both tools`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

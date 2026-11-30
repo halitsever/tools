@@ -29,12 +29,22 @@ p{margin-top:20px;color:#71717a;font-size:26px;line-height:1.4;max-width:24em}
 .r1{font-family:Georgia,serif;font-size:24px;font-weight:700}
 .r2{font-style:italic}.r3{text-decoration:underline}.r4{background:#e4e4e7;padding:0 4px}
 .plain{font-family:"DejaVu Sans Mono",monospace;font-size:16px;white-space:pre-line}
+.diff{font-family:"DejaVu Sans Mono",monospace;font-size:17px}
+del{background:#fecaca;text-decoration:none;padding:0 3px;border-radius:2px}ins{background:#bbf7d0;text-decoration:none;padding:0 3px;border-radius:2px}
 .arrow{display:flex;justify-content:center}.arrow svg{transform:rotate(90deg)}
 .foot{display:flex;justify-content:space-between;padding-top:24px;border-top:1px solid #e4e4e7;color:#71717a;font-size:20px;font-weight:500}
 `;
 
+function diffDemo(t) {
+  return `<div class="demo"><div class="box diff"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoLine1)} <del>${esc(t.demoOld)}</del> ${esc(t.demoLine2)}</div>
+<div class="arrow">${arrow}</div>
+<div class="box diff"><span class="tag">${esc(t.demoAfter)}</span>${esc(t.demoLine1)} <ins>${esc(t.demoNew)}</ins> ${esc(t.demoLine2)}</div></div>`;
+}
+
 function html({ label, title, sub, url, tool }) {
-  const demo = tool
+  const demo = tool?.demo === "diff"
+    ? diffDemo(tool)
+    : tool
     ? `<div class="demo"><div class="box"><span class="tag">${esc(tool.demoBefore)}</span><span class="r1">${esc(tool.demoTitle)}</span><br><span class="r2">${esc(tool.demoLine1)}</span> <span class="r3">${esc(tool.demoLink)}</span> <span class="r4">${esc(tool.demoLine2)}</span></div>
 <div class="arrow">${arrow}</div>
 <div class="box plain"><span class="tag">${esc(tool.demoAfter)}</span>${esc(tool.demoTitle)}
@@ -48,12 +58,14 @@ ${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
 }
 
 const [enHome, trHome] = pages.list;
-const t = TOOLS[0];
+const [t, cmp] = TOOLS;
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
   { file: "paste-without-formatting", label: "Tools", title: t.en.name, sub: "Strip fonts, colours, sizes and links from copied text.", url: "tools.halit.org/paste-without-formatting", tool: { ...t.en, name: "" } },
   { file: "duz-metin-olarak-yapistir", label: "Araçlar", title: t.tr.name, sub: "Kopyaladığın metindeki yazı tipi, renk ve bağlantıları temizle.", url: "tools.halit.org/tr/duz-metin-olarak-yapistir", tool: { ...t.tr, name: "" } },
+  { file: "text-compare", label: "Tools", title: cmp.en.name, sub: "See the added and removed lines and words between two texts.", url: "tools.halit.org/text-compare", tool: { ...cmp.en, name: "" } },
+  { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", headless: true });
