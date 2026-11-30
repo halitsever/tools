@@ -75,7 +75,7 @@ ${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
 }
 
 const [enHome, trHome] = pages.list;
-const [t, cmp, kdv, yas] = TOOLS;
+const [t, cmp, kdv, yas, days] = TOOLS;
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -84,6 +84,7 @@ const cards = [
   { file: "text-compare", label: "Tools", title: cmp.en.name, sub: "See the added and removed lines and words between two texts.", url: "tools.halit.org/text-compare", tool: { ...cmp.en, name: "" } },
   { file: "kdv-hesaplama", label: "Araçlar", title: kdv.tr.name, sub: "KDV dahil ve hariç tutarı %20, %10 ve %1 oranla hesapla.", url: "tools.halit.org/tr/kdv-hesaplama", tool: { ...kdv.tr, name: "" } },
   { file: "yas-hesaplama", label: "Araçlar", title: yas.tr.name, sub: "Yaşını yıl, ay ve gün olarak, doğum gününe kalan günle birlikte gör.", url: "tools.halit.org/tr/yas-hesaplama", tool: { ...yas.tr, name: "" } },
+  { file: "days-between-dates", label: "Tools", title: days.en.name, sub: "Count the days, weeks, months and years between two dates.", url: "tools.halit.org/days-between-dates", tool: { ...days.en, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 

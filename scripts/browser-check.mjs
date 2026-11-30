@@ -39,6 +39,7 @@ const TOOL = { en: "/paste-without-formatting/", tr: "/tr/duz-metin-olarak-yapis
 const COMPARE = { en: "/text-compare/", tr: "/tr/metin-karsilastirma/" };
 const KDV = "/tr/kdv-hesaplama/";
 const YAS = "/tr/yas-hesaplama/";
+const DAYS = "/days-between-dates/";
 const HOME = { en: "/", tr: "/tr/" };
 const OTHER = ["/", "/tr/", "/missing-page"];
 
@@ -332,14 +333,78 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+for (const width of [1440, 390]) {
+  const label = `days ${width}`;
+  const { context, page, errors } = await open(width, DAYS, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+  const setDate = async (p, m, d, y) => {
+    await page.selectOption(`#${p}-m`, m);
+    await page.fill(`#${p}-d`, d);
+    await page.fill(`#${p}-y`, y);
+  };
+  const now = await page.evaluate(() => [new Date().getMonth() + 1, new Date().getDate(), new Date().getFullYear()]);
+
+  expect((await page.inputValue("#end-y")) === String(now[2]) && (await page.inputValue("#end-m")) === String(now[0]), `${label}: end date not prefilled with today`);
+  expect((await val("ymd")) === "-" && (await val("status")) === "Enter the start date too.", `${label}: empty start gave ${await val("ymd")} ${await val("status")}`);
+  await setDate("start", "5", "15", "1990");
+  await setDate("end", "7", "30", "2026");
+  expect((await val("ymd")) === "36 years, 2 months, 15 days", `${label}: ymd gave ${await val("ymd")}`);
+  expect((await val("range")) === "From Tuesday, May 15, 1990 to Thursday, July 30, 2026, end date not counted.", `${label}: range gave ${await val("range")}`);
+  expect((await val("days")) === "13,225 days" && (await val("weeks")) === "1,889 weeks, 2 days" && (await val("months")) === "434 months, 15 days", `${label}: totals gave ${await val("days")} ${await val("weeks")} ${await val("months")}`);
+  expect((await val("weekdays")) === "9,447 days" && (await val("weekend")) === "3,778 days", `${label}: weekdays gave ${await val("weekdays")} ${await val("weekend")}`);
+  expect((await val("formula")).includes("May 15, 1990 + 36 years 2 months = July 15, 2026"), `${label}: formula ${await val("formula")}`);
+
+  await page.fill("#start-d", "2026-12-31");
+  await page.fill("#end-d", "January 1, 2026");
+  expect((await page.inputValue("#start-m")) === "12" && (await page.inputValue("#start-d")) === "31" && (await page.inputValue("#end-y")) === "2026", `${label}: pasted dates not spread`);
+  expect((await val("ymd")) === "0 years, 11 months, 30 days" && (await val("days")) === "364 days" && (await val("status")).includes("swapped"), `${label}: swapped year gave ${await val("ymd")} ${await val("status")}`);
+  await page.check("#include-end");
+  expect((await val("ymd")) === "1 year, 0 months, 0 days" && (await val("days")) === "365 days" && (await val("weekdays")) === "261 days", `${label}: included end gave ${await val("ymd")} ${await val("days")} ${await val("weekdays")}`);
+  expect((await val("formula")).includes("January 1, 2027 (the day after the end date)"), `${label}: formula with end ${await val("formula")}`);
+
+  await setDate("start", "2", "29", "2024");
+  await setDate("end", "2", "28", "2025");
+  expect((await val("ymd")) === "1 year, 0 months, 1 day" && (await val("days")) === "366 days", `${label}: leap day gave ${await val("ymd")} ${await val("days")}`);
+  await page.uncheck("#include-end");
+  expect((await val("ymd")) === "1 year, 0 months, 0 days" && (await val("days")) === "365 days", `${label}: leap day without end gave ${await val("ymd")} ${await val("days")}`);
+  await setDate("start", "2", "29", "2023");
+  expect((await val("status")).includes("has 28 days") && (await val("ymd")) === "-", `${label}: 29 Feb 2023 gave ${await val("status")}`);
+  await setDate("start", "11", "30", "2026");
+  await setDate("end", "11", "30", "2026");
+  expect((await val("ymd")) === "0 years, 0 months, 0 days" && (await val("days")) === "0 days", `${label}: same day gave ${await val("days")}`);
+  await setDate("end", "1", "1", "0001");
+  expect((await val("days")) === "739,949 days", `${label}: year 1 gave ${await val("days")}`);
+  await setDate("end", "12", "31", "9999");
+  await page.check("#include-end");
+  expect((await val("status")).includes("between the years 1 and 9999"), `${label}: past 9999 gave ${await val("status")}`);
+
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await page.isChecked("#include-end"), `${label}: include end not remembered`);
+  expect((await page.inputValue("#start-d")) === "" && (await page.inputValue("#start-y")) === "", `${label}: start date was kept`);
+  await page.uncheck("#include-end");
+  await setDate("start", "1", "1", "2000");
+  await page.click('[data-today="start"]');
+  expect((await page.inputValue("#start-y")) === String(now[2]) && (await val("days")) === "0 days", `${label}: today button gave ${await val("days")}`);
+
+  await setDate("start", "5", "15", "1990");
+  await setDate("end", "7", "30", "2026");
+  await page.screenshot({ path: `${shots}/en-days-${width}.png`, fullPage: true });
+  await langMenu(page, label, "en", { en: DAYS, tr: "/tr/" }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 4, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 5, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);
