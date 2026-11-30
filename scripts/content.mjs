@@ -135,9 +135,47 @@ export const TOOLS = [
       demoLine2: "günü yayınla.",
     },
   },
+  {
+    id: "kdv-hesaplama",
+    en: {
+      path: "/tr/kdv-hesaplama/",
+      lang: "tr",
+      name: "KDV calculator (Turkish VAT)",
+      blurb: "Works out Turkish VAT (KDV) at the 20%, 10% and 1% rates from a net or gross amount, with withholding (tevkifat). In Turkish.",
+      about: [
+        "Works out Turkish VAT (KDV) at the current 20%, 10% and 1% rates, from a net amount, a gross amount or the VAT alone, with the withheld share for tevkifat invoices.",
+        "The rates are checked against the Official Gazette (Resmî Gazete). The page is in Turkish only.",
+      ],
+      demo: "kdv",
+      demoBefore: "Net",
+      demoAfter: "With 20% KDV",
+      demoNet: "1.000,00 TL",
+      demoVatLabel: "KDV",
+      demoVat: "200,00 TL",
+      demoGross: "1.200,00 TL",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/kdv-hesaplama/",
+      name: "KDV hesaplama",
+      blurb: "KDV dahil ya da hariç tutardan %20, %10 ve %1 oranlarıyla KDV'yi, matrahı ve toplamı hesaplar; tevkifatlı faturada alıcının payını da gösterir.",
+      about: [
+        "KDV hariç tutardan, KDV dahil tutardan ya da yalnızca KDV tutarından matrahı, KDV'yi ve toplamı %20, %10 veya %1 oranla hesaplar.",
+        "Tevkifat oranını seçersen alıcının beyan edeceği KDV'yi ve satıcıya ödenecek tutarı da verir. Oranlar Resmî Gazete'den kontrol edildi.",
+      ],
+      demo: "kdv",
+      demoBefore: "KDV hariç",
+      demoAfter: "KDV dahil (%20)",
+      demoNet: "1.000,00 TL",
+      demoVatLabel: "KDV",
+      demoVat: "200,00 TL",
+      demoGross: "1.200,00 TL",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
+
 const pairTool = { en: tool.en.path, tr: tool.tr.path };
 const pair = (t) => ({ en: t.en.path, tr: t.tr.path });
 const pairHome = { en: "/", tr: "/tr/" };
@@ -688,8 +726,173 @@ const trCompare = {
 };
 trCompare.jsonLd = [webApp("tr", trCompare, compare), faqLd(trCompare.faq)];
 
+const kdv = TOOLS[2];
+const KDV_SRC = {
+  karar7346: "https://www.resmigazete.gov.tr/eskiler/2023/07/20230707-11.pdf",
+  karar2007: "https://www.resmigazete.gov.tr/eskiler/2007/12/20071230-4.htm",
+  gibOranlar: "https://cdn.gib.gov.tr/api/gibportal-file/file/getFileResources?objectKey=arsiv%2Fyardim-kaynaklar%2Fyararli-bilgiler%2Fkdv-oranlari.pdf",
+  kanun: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=3065&MevzuatTur=1&MevzuatTertip=5",
+  teblig: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=19631&MevzuatTur=9&MevzuatTertip=5",
+};
+const tebligLink = ["KDV Genel Uygulama Tebliği", KDV_SRC.teblig];
+
+const trKdv = {
+  kind: "tool",
+  tool: "kdv",
+  script: "kdv-hesaplama.js",
+  lang: "tr",
+  path: kdv.tr.path,
+  og: "kdv-hesaplama",
+  title: "KDV hesaplama: KDV dahil ve hariç tutar hesapla",
+  ogTitle: "KDV hesaplama",
+  description: "KDV dahil ya da hariç tutarı yaz, %20, %10 veya %1 oranla KDV'yi, matrahı ve toplamı gör. Tevkifat oranı da seçilebilir. Oranlar Resmî Gazete'den alındı.",
+  h1: "KDV dahil, KDV hariç ve tevkifat hesaplama",
+  lede: "Tutarı yaz, KDV dahil mi hariç mi olduğunu ve oranı seç; matrah, KDV ve toplam hemen çıkar. Tevkifatlı faturada alıcının beyan edeceği KDV'yi de gösterir. Hesap bu sekmede yapılır, yazdığın tutar hiçbir yere gönderilmez.",
+  ui: {
+    toolLabel: "KDV hesaplama",
+    mode: "Elindeki tutar",
+    modes: [
+      ["exclusive", "KDV hariç"],
+      ["inclusive", "KDV dahil"],
+      ["vat", "Sadece KDV"],
+    ],
+    amount: "Tutar (TL)",
+    placeholder: "Örneğin 1.250,50",
+    rate: "KDV oranı",
+    other: "Diğer",
+    customRate: "Oran (%)",
+    customPlaceholder: "Örneğin 18",
+    withholding: "Tevkifat",
+    noWithholding: "Tevkifat yok",
+    fullWithholding: "Tam tevkifat (10/10)",
+    net: "KDV hariç tutar (matrah)",
+    gross: "KDV dahil toplam",
+    withheld: "Tevkif edilen KDV (alıcı beyan eder)",
+    toSeller: "Satıcıya ödenecek KDV",
+    payable: "Satıcıya ödenecek toplam",
+    formula: "Hesap",
+    noscript: "Bu hesaplayıcı JavaScript ister. Elle hesaplamak için: KDV hariç tutarı oranla çarp (1.000 × 0,20 = 200), KDV dahil tutarı 1 artı oranla böl (1.200 ÷ 1,20 = 1.000).",
+    messages: {
+      vatLabel: "KDV ({rate})",
+      amountHint: {
+        exclusive: "KDV eklenmemiş tutar",
+        inclusive: "KDV'si içinde olan tutar",
+        vat: "Faturadaki KDV tutarı",
+      },
+      badAmount: "Tutarı 1.250,50 gibi yaz: binlikler için nokta, kuruş için virgül.",
+      badRate: "Oranı 0 ile 100 arasında bir sayı olarak yaz, örneğin 18 ya da 0,5.",
+      zeroRate: "Oran 0 iken KDV tutarından matrah bulunamaz.",
+      formula: {
+        exclusive: "{amount} × {fraction} = {vat} KDV, {amount} + {vat} = {gross}",
+        inclusive: "{amount} ÷ {factor} = {net} matrah, {amount} - {net} = {vat} KDV",
+        vat: "{vat} ÷ {fraction} = {net} matrah, {net} + {vat} = {gross}",
+      },
+      formulaWithheld: "{vat} × {share} = {withheld} tevkifat",
+    },
+  },
+  sourceLabel: "Kaynak",
+  sections: [
+    {
+      id: "oranlar",
+      title: "Güncel KDV oranları",
+      paragraphs: [
+        `Türkiye'de üç KDV oranı var: genel oran %20, indirimli oranlar %10 ve %1. Bir mal ya da hizmetin hangi orana girdiği 2007/13033 sayılı Kararın eki listelerden bulunur: (I) sayılı listedekiler %1, (II) sayılı listedekiler %10, listelerde olmayan her şey %20. Oranları ${a(KDV_SRC.kanun, "KDV Kanunu'nun 28. maddesi")} uyarınca Cumhurbaşkanı belirler.`,
+      ],
+      rows: [
+        {
+          app: "%20 genel oran",
+          lines: ["Listelerde sayılmayan bütün mal ve hizmetler. 10 Temmuz 2023'ten önce bu oran %18'di."],
+          sources: [
+            ["7346 sayılı Cumhurbaşkanı Kararı, Resmî Gazete 7 Temmuz 2023, sayı 32241", KDV_SRC.karar7346],
+            ["2007/13033 sayılı Karar", KDV_SRC.karar2007],
+          ],
+        },
+        {
+          app: "%10, (II) sayılı liste",
+          lines: ["Örneğin giyim eşyası ve ev tekstili, ayakkabı ve çanta, basılı kitap ve okul defteri, sinema, tiyatro ve müze girişi, diş fırçası ve macunu. 10 Temmuz 2023'ten önce bu oran %8'di."],
+          sources: [
+            ["7346 sayılı Cumhurbaşkanı Kararı", KDV_SRC.karar7346],
+            ["GİB, güncel KDV oranları ve listeler", KDV_SRC.gibOranlar],
+          ],
+        },
+        {
+          app: "%1, (I) sayılı liste",
+          lines: ["Örneğin buğday, bulgur, pirinç, kuru fasulye, nohut, mercimek, zeytinyağı, tavuk yumurtası ve listenin gıda bölümündeki ürünler. Bu gıdalardan özel tüketim vergisine tabi olanlara %10 uygulanır."],
+          sources: [["GİB, güncel KDV oranları ve listeler", KDV_SRC.gibOranlar]],
+        },
+      ],
+      note: "Oranlar 30 Kasım 2026'da kontrol edildi. 7346 sayılı Karar 10 Temmuz 2023'te yürürlüğe girdi; o günden bu yana Resmî Gazete'de oranları değiştiren bir karar çıkmadı, yalnızca listelerdeki bazı maddeler değişti.",
+    },
+    {
+      id: "nasil",
+      title: "KDV nasıl hesaplanır?",
+      paragraphs: [
+        "KDV hariç tutardan başlıyorsan tutarı oranla çarparsın. 1.000 TL'lik bir hizmette %20 KDV 1.000 × 0,20 = 200 TL eder, KDV dahil toplam 1.200 TL olur.",
+        "KDV dahil bir tutardan KDV'yi ayırmak için tutarı 1 artı oranla bölersin. 1.200 TL'nin içindeki matrah 1.200 ÷ 1,20 = 1.000 TL, KDV de 1.200 - 1.000 = 200 TL'dir. KDV dahil tutarı doğrudan %20 ile çarpmak (1.200 × 0,20 = 240) yanlış sonuç verir, çünkü o tutarın içinde KDV zaten var.",
+        "Elinde yalnızca KDV tutarı varsa matrahı KDV'yi orana bölerek bulursun: %20 oranla 200 TL KDV, 200 ÷ 0,20 = 1.000 TL matraha karşılık gelir.",
+        "Hesaplayıcı sonuçları kuruşa yuvarlar, yarım kuruşu yukarı alır. KDV dahil tutardan hesap yaparken matrah ile KDV'nin toplamı her zaman yazdığın tutara eşit çıkar. Faturada kalemler tek tek yuvarlanmışsa toplamda bir iki kuruşluk fark görebilirsin.",
+      ],
+    },
+    {
+      id: "tevkifat",
+      title: "KDV tevkifatı nasıl hesaplanır?",
+      paragraphs: [
+        `Tevkifatta faturadaki KDV'nin bir kısmını satıcı yerine alıcı beyan edip öder. Hangi işlemde, hangi alıcının, hangi oranda tevkifat yapacağı ${a(KDV_SRC.teblig, "KDV Genel Uygulama Tebliği")}'nin (I/C-2.1.3) bölümünde tek tek sayılır. Orada sayılmayan bir işlemde kısmi tevkifat yapılmaz.`,
+        "Örnek: KDV mükellefi bir şirket 10.000 TL + %20 KDV'ye temizlik hizmeti alıyor. Tebliğe göre bu hizmette tevkifat oranı 9/10. KDV 2.000 TL; bunun 2.000 × 9/10 = 1.800 TL'sini alıcı 2 No.lu KDV beyannamesiyle beyan edip öder. Satıcıya kalan 200 TL KDV ile birlikte 10.200 TL ödenir.",
+        "İşlemin KDV dahil bedeli, o yıl için Vergi Usul Kanunu'nun 232. maddesine göre belirlenen fatura düzenleme sınırını aşmıyorsa tevkifat uygulanmaz. Sınır aşılırsa tevkifat bedelin tamamı üzerinden yapılır ve bedel sınırın altında kalsın diye parçalara bölünemez.",
+        "Aşağıdaki özet Tebliğdeki oranları gösterir. Bazı işlemlerde tevkifatı yalnızca kamu kurumları gibi belirlenmiş alıcılar yapar, bazılarında KDV mükellefleri de yapar. Bunu ve kapsamın ayrıntısını Tebliğin ilgili bölümünden kontrol et.",
+      ],
+      rows: [
+        { app: "2/10", lines: ["Karayoluyla yük taşımacılığı hizmeti (I/C-2.1.3.2.11), Devlet Malzeme Ofisine yapılan diğer teslimler (I/C-2.1.3.3.7)"], sources: [tebligLink] },
+        { app: "3/10", lines: ["Ticari reklam hizmetleri (I/C-2.1.3.2.15)"], sources: [tebligLink] },
+        { app: "4/10", lines: ["Yapım işleri ile bu işlerle birlikte ifa edilen mühendislik-mimarlık ve etüt-proje hizmetleri (I/C-2.1.3.2.1)"], sources: [tebligLink] },
+        {
+          app: "5/10",
+          lines: ["Yemek servis ve organizasyon hizmetleri (I/C-2.1.3.2.4), servis taşımacılığı (I/C-2.1.3.2.11), Tebliğde ayrıca sayılmayan ve kamu kurumları, bankalar, sigorta şirketleri gibi alıcılara verilen diğer hizmetler (I/C-2.1.3.2.13), ağaç ve orman ürünleri (I/C-2.1.3.3.6), demir-çelik ürünleri (I/C-2.1.3.3.8)"],
+          sources: [tebligLink],
+        },
+        {
+          app: "7/10",
+          lines: ["Makine, teçhizat, demirbaş ve taşıtların tadil, bakım ve onarımı (I/C-2.1.3.2.3), fason tekstil, konfeksiyon, çanta ve ayakkabı dikimi (I/C-2.1.3.2.7), baskı ve basım hizmetleri (I/C-2.1.3.2.12), külçe metal (I/C-2.1.3.3.1), bakır, çinko, alüminyum ve kurşun ürünleri (I/C-2.1.3.3.2), istisnadan vazgeçilerek yapılan hurda ve atık teslimi (I/C-2.1.3.3.3)"],
+          sources: [tebligLink],
+        },
+        {
+          app: "9/10",
+          lines: ["Etüt, plan-proje, danışmanlık, denetim ve benzeri hizmetler (I/C-2.1.3.2.2), işgücü temini (I/C-2.1.3.2.5), yapı denetimi (I/C-2.1.3.2.6), turistik mağazalara müşteri bulma ve götürme (I/C-2.1.3.2.8), spor kulüplerinin yayın, reklam ve isim hakkı gelirleri (I/C-2.1.3.2.9), temizlik, çevre ve bahçe bakımı (I/C-2.1.3.2.10), hurda ve atıktan elde edilen hammadde (I/C-2.1.3.3.4), pamuk, tiftik, yün, yapağı, ham post ve deri (I/C-2.1.3.3.5)"],
+          sources: [tebligLink],
+        },
+      ],
+      note: "Tevkifat oranları 30 Kasım 2026'da Tebliğin mevzuat.gov.tr'deki güncel metninden alındı. Metindeki son değişiklik 16 Haziran 2026 tarihli Resmî Gazete'de yayımlandı (Seri No: 58).",
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "KDV dahil fiyattan KDV nasıl ayrılır?",
+      a: "Fiyatı 1 artı KDV oranına böl. %20 için 1,20'ye, %10 için 1,10'a, %1 için 1,01'e bölersin; çıkan sonuç matrahtır, fiyattan matrahı çıkarınca KDV kalır. Örneğin 600 TL'lik bir üründe %20 KDV için 600 ÷ 1,20 = 500 TL matrah, 100 TL KDV.",
+    },
+    {
+      q: "KDV oranı şu an yüzde kaç?",
+      a: `Genel oran %20, indirimli oranlar %10 ve %1. Bu oranlar ${a(KDV_SRC.karar7346, "7346 sayılı Cumhurbaşkanı Kararı")} ile 10 Temmuz 2023'ten beri uygulanıyor.`,
+    },
+    {
+      q: "Eski faturalarda neden %18 ve %8 yazıyor?",
+      a: "10 Temmuz 2023'ten önce genel oran %18, indirimli oranlardan biri %8'di. O tarihten önceki bir faturayı kontrol ediyorsan oran olarak Diğer'i seç ve 18 ya da 8 yaz.",
+    },
+    {
+      q: "Tevkifatlı faturada alıcı satıcıya ne kadar öder?",
+      a: "Matrahı ve KDV'nin tevkif edilmeyen kısmını öder. Tevkif edilen kısmı satıcıya vermez, kendi 2 No.lu KDV beyannamesiyle vergi dairesine beyan edip öder. Tevkifat oranını seçince hesaplayıcı bu iki tutarı ayrı ayrı gösterir.",
+    },
+    {
+      q: "Yazdığım tutarlar bir yere kaydediliyor mu?",
+      a: "Hayır. Hesap bu sekmedeki JavaScript ile yapılır, tutarlar hiçbir yere gönderilmez ve saklanmaz. Sayfa yalnızca seçtiğin oranı ve tevkifat ayarını bu tarayıcıda hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, yazdığın tutarları görmez.",
+    },
+  ],
+};
+trKdv.jsonLd = [webApp("tr", trKdv, kdv), faqLd(trKdv.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

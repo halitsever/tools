@@ -103,7 +103,7 @@ ${ld.join("\n")}
 function langMenu(page) {
   const s = SITE[page.lang];
   const items = LANGS.map(([code, name]) => {
-    const href = page.alternates?.[code] ?? SITE[code].home;
+    const href = page.alternates?.[code] ?? (code === page.lang && !page.noindex ? page.path : SITE[code].home);
     const current = code === page.lang;
     return `<li><a href="${href}" hreflang="${code}" lang="${code}"${current ? ' aria-current="true"' : ""}>${FLAGS[code]}<span>${esc(name)}</span>${current ? TICK : ""}</a></li>`;
   }).join("");
@@ -129,7 +129,7 @@ function footer(page) {
   return `<footer class="foot">
 <div class="wrap foot-in">
 <nav class="foot-cols" aria-label="${esc(s.footLabel)}">
-${col(s.toolsTitle, [[s.allTools, s.home], ...TOOLS.map((t) => [t[page.lang].name, t[page.lang].path])])}
+${col(s.toolsTitle, [[s.allTools, s.home], ...TOOLS.map((t) => [t[page.lang].name, t[page.lang].path, t[page.lang].lang && t[page.lang].lang !== page.lang ? ` hreflang="${t[page.lang].lang}"` : ""])])}
 ${col("Halit Sever", [
   ["halit.org", "https://www.halit.org/"],
   ["projects.halit.org", "https://projects.halit.org/"],
@@ -166,6 +166,13 @@ ${footer(page)}
 }
 
 function demo(t) {
+  if (t.demo === "kdv") {
+    return `<div class="demo" aria-hidden="true">
+<div class="demo-box demo-kdv"><span class="tag">${esc(t.demoBefore)}</span><strong>${esc(t.demoNet)}</strong></div>
+${ARROW}
+<div class="demo-box demo-kdv"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoGross)}</strong><span class="sub">${esc(t.demoVatLabel)} ${esc(t.demoVat)}</span></div>
+</div>`;
+  }
   if (t.demo === "diff") {
     return `<div class="demo" aria-hidden="true">
 <div class="demo-box demo-diff"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoLine1)} <del>${esc(t.demoOld)}</del> ${esc(t.demoLine2)}</div>
@@ -185,7 +192,9 @@ function indexPage(page) {
   const s = SITE[page.lang];
   const items = TOOLS.map((tool) => {
     const t = tool[page.lang];
-    return `<li class="tool-card"><div><h3><a href="${t.path}">${esc(t.name)}</a></h3><p>${esc(t.about.join(" "))}</p><span class="arrow" aria-hidden="true">${esc(s.open)}${ARROW}</span></div>${demo(t)}</li>`;
+    const other = t.lang && t.lang !== page.lang ? ` hreflang="${t.lang}"` : "";
+    const badge = t.badge ? ` <span class="badge">${esc(t.badge)}</span>` : "";
+    return `<li class="tool-card"><div><h3><a href="${t.path}"${other}>${esc(t.name)}</a>${badge}</h3><p>${esc(t.about.join(" "))}</p><span class="arrow" aria-hidden="true">${esc(s.open)}${ARROW}</span></div>${demo(t)}</li>`;
   }).join("");
   return shell(
     page,
@@ -268,19 +277,71 @@ ${comparePane("b", u.changed, u.placeholderB, u)}
 <template id="icon-insert">${PLUS}</template>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, compare: compareTool };
+const radio = (name, value, label, checked) =>
+  `<label><input type="radio" class="sr-only" name="${name}" value="${value}"${checked ? " checked" : ""}><span>${esc(label)}</span></label>`;
+
+function kdvTool(page) {
+  const u = page.ui;
+  const shares = [2, 3, 4, 5, 7, 9].map((n) => `<option value="${n}">${n}/10</option>`).join("");
+  const row = (id, label, cls = "") => `<div class="kdv-row${cls}"><dt${id === "vat" ? ' id="vat-label"' : ""}>${esc(label)}</dt><dd id="${id}">-</dd></div>`;
+  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
+<div class="kdv">
+<div class="kdv-in">
+<fieldset class="field"><legend>${esc(u.mode)}</legend><div class="seg seg-radio">${u.modes.map(([v, l], i) => radio("mode", v, l, i === 0)).join("")}</div></fieldset>
+<div class="field"><label for="amount">${esc(u.amount)}</label><input id="amount" class="input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="${esc(u.placeholder)}" aria-describedby="amount-hint"><small id="amount-hint"></small></div>
+<fieldset class="field"><legend>${esc(u.rate)}</legend><div class="seg seg-radio">${radio("rate", "20", "%20", true)}${radio("rate", "10", "%10")}${radio("rate", "1", "%1")}${radio("rate", "other", u.other)}</div>
+<div class="field custom" id="custom-rate" hidden><label for="rate">${esc(u.customRate)}</label><input id="rate" class="input" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(u.customPlaceholder)}"></div></fieldset>
+<div class="field"><label for="withholding">${esc(u.withholding)}</label><select id="withholding" class="input"><option value="0">${esc(u.noWithholding)}</option>${shares}<option value="10">${esc(u.fullWithholding)}</option></select></div>
+</div>
+<div class="kdv-out">
+<dl>
+${row("net", u.net)}
+${row("vat", u.messages.vatLabel.replace("{rate}", "%20"))}
+${row("gross", u.gross, " total")}
+<div class="kdv-withheld" hidden>
+${row("withheld", u.withheld)}
+${row("to-seller", u.toSeller)}
+${row("payable", u.payable, " total")}
+</div>
+</dl>
+<p class="formula" id="formula" aria-label="${esc(u.formula)}"></p>
+<p class="status kdv-status" id="status" role="status" aria-live="polite"></p>
+</div>
+</div>
+</section>`;
+}
+
+const TOOL_BODY = { paste: pasteTool, compare: compareTool, kdv: kdvTool };
+
+/** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
+function infoSection(page, sec) {
+  const rows = sec.rows
+    ? `<ul class="keys">${sec.rows
+        .map(
+          (r) => `<li class="key-row"><h3>${esc(r.app)}</h3><div><ul>${r.lines.map((l) => `<li>${l}</li>`).join("")}</ul><p class="src">${esc(page.sourceLabel)}: ${r.sources
+            .map(([t, href]) => `<a href="${esc(href)}" rel="noopener">${esc(t)}</a>`)
+            .join(", ")}</p></div></li>`,
+        )
+        .join("")}</ul>`
+    : "";
+  return `<section class="section" aria-labelledby="${sec.id}">
+<div class="prose">
+<h2 id="${sec.id}">${esc(sec.title)}</h2>
+${(sec.paragraphs ?? []).map((p) => `<p>${p}</p>`).join("\n")}
+</div>
+${rows}
+${sec.note ? `<p class="checked">${esc(sec.note)}</p>` : ""}
+</section>`;
+}
 
 function toolPage(page) {
   const u = page.ui;
   const strings = JSON.stringify(u.messages);
   if (strings.includes("</")) throw new Error("strings must not contain </");
-  const keys = page.shortcuts
-    .map(
-      (r) => `<li class="key-row"><h3>${esc(r.app)}</h3><div><ul>${r.lines.map((l) => `<li>${l}</li>`).join("")}</ul><p class="src">${esc(page.sourceLabel)}: ${r.sources
-        .map(([t, href]) => `<a href="${esc(href)}" rel="noopener">${esc(t)}</a>`)
-        .join(", ")}</p></div></li>`,
-    )
-    .join("");
+  const sections = page.sections ?? [
+    { id: "why", title: page.why.title, paragraphs: page.why.paragraphs },
+    { id: "keys", title: page.keysTitle, paragraphs: [esc(page.keysIntro)], rows: page.shortcuts, note: page.checkedNote },
+  ];
   const faq = page.faq.map((f) => `<div class="faq-item"><h3>${esc(f.q)}</h3><p class="answer">${f.a}</p></div>`).join("");
   return shell(
     page,
@@ -293,17 +354,7 @@ function toolPage(page) {
 ${TOOL_BODY[page.tool](page)}
 <noscript><p class="noscript">${esc(u.noscript)}</p></noscript>
 </div>
-<section class="section prose-section" aria-labelledby="why">
-<div class="prose">
-<h2 id="why">${esc(page.why.title)}</h2>
-${page.why.paragraphs.map((p) => `<p>${p}</p>`).join("\n")}
-</div>
-</section>
-<section class="section" aria-labelledby="keys">
-<div class="prose"><h2 id="keys">${esc(page.keysTitle)}</h2><p>${esc(page.keysIntro)}</p></div>
-<ul class="keys">${keys}</ul>
-<p class="checked">${esc(page.checkedNote)}</p>
-</section>
+${sections.map((sec) => infoSection(page, sec)).join("\n")}
 <section class="section" aria-labelledby="faq">
 <h2 id="faq">${esc(page.faqTitle)}</h2>
 <div class="faq">${faq}</div>
@@ -320,7 +371,7 @@ function notFound() {
     page,
     `<div class="wrap">
 <section class="lost" aria-labelledby="lost-en"><h1 id="lost-en">${esc(page.h1)}</h1><p>${esc(page.lede)}</p>
-<div class="links"><a class="arrow" href="/">${esc(SITE.en.allTools)}${ARROW}</a>${TOOLS.map((t) => `<a class="arrow" href="${t.en.path}">${esc(t.en.name)}${ARROW}</a>`).join("")}</div></section>
+<div class="links"><a class="arrow" href="/">${esc(SITE.en.allTools)}${ARROW}</a>${TOOLS.map((t) => `<a class="arrow" href="${t.en.path}"${t.en.lang ? ` hreflang="${t.en.lang}"` : ""}>${esc(t.en.name)}${ARROW}</a>`).join("")}</div></section>
 <section class="lost" lang="tr" aria-labelledby="lost-tr"><h2 id="lost-tr" class="h1">${esc(page.trH1)}</h2><p>${esc(page.trLede)}</p>
 <div class="links"><a class="arrow" href="/tr/" hreflang="tr">${esc(SITE.tr.allTools)}${ARROW}</a>${TOOLS.map((t) => `<a class="arrow" href="${t.tr.path}" hreflang="tr">${esc(t.tr.name)}${ARROW}</a>`).join("")}</div></section>
 </div>`,
@@ -397,7 +448,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
 
 const built = [];
 for (const page of pages.list) {

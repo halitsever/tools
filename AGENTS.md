@@ -13,7 +13,7 @@ Source of [tools.halit.org](https://tools.halit.org/): small browser tools Halit
 
 1. Write the logic as pure functions in `src/<tool>.js` with tests in `test/`.
 2. Pick the English and Turkish slugs, titles and descriptions from Semrush data and record the numbers in the PR.
-3. Add the tool to `TOOLS` and its two pages to `pages.list` in `scripts/content.mjs`, with `alternates` pairing them. The build fails on a title of 60 characters or more, a description outside 120-160 characters, or an H1 equal to the title.
+3. Add the tool to `TOOLS` and its two pages to `pages.list` in `scripts/content.mjs`, with `alternates` pairing them. A tool with demand in one language only gets one page and no `alternates`; its entry for the other language points to that page with `lang` and a `badge`, so both index pages still list it. The build fails on a title of 60 characters or more, a description outside 120-160 characters, or an H1 equal to the title.
 4. Add its page script, render the social images (`npm run og`) and look at them, then run `npm run check` and look at the screenshots.
 
 ## Verify a change

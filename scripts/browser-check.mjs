@@ -37,6 +37,7 @@ const expect = (cond, msg) => {
 
 const TOOL = { en: "/paste-without-formatting/", tr: "/tr/duz-metin-olarak-yapistir/" };
 const COMPARE = { en: "/text-compare/", tr: "/tr/metin-karsilastirma/" };
+const KDV = "/tr/kdv-hesaplama/";
 const HOME = { en: "/", tr: "/tr/" };
 const OTHER = ["/", "/tr/", "/missing-page"];
 
@@ -223,12 +224,62 @@ for (const lang of ["en", "tr"]) {
   }
 }
 
+for (const width of [1440, 390]) {
+  const label = `kdv ${width}`;
+  const { context, page, errors } = await open(width, KDV, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+  const pick = (name, value) => page.locator(`input[name="${name}"][value="${value}"]`).check({ force: true });
+
+  await page.fill("#amount", "1.000");
+  expect((await val("vat")) === "200,00 TL" && (await val("gross")) === "1.200,00 TL", `${label}: hariç gave ${await val("vat")} ${await val("gross")}`);
+  await pick("mode", "inclusive");
+  await page.fill("#amount", "1.200,00");
+  expect((await val("net")) === "1.000,00 TL" && (await val("vat")) === "200,00 TL", `${label}: dahil gave ${await val("net")}`);
+  await pick("rate", "10");
+  expect((await val("net")) === "1.090,91 TL" && (await val("vat-label")) === "KDV (%10)", `${label}: %10 gave ${await val("net")}`);
+  await pick("rate", "1");
+  expect((await val("net")) === "1.188,12 TL", `${label}: %1 gave ${await val("net")}`);
+  await pick("mode", "vat");
+  await pick("rate", "20");
+  await page.fill("#amount", "200");
+  expect((await val("net")) === "1.000,00 TL", `${label}: vat mode gave ${await val("net")}`);
+
+  await pick("mode", "exclusive");
+  await page.fill("#amount", "10.000");
+  await page.selectOption("#withholding", "9");
+  expect(await page.isVisible(".kdv-withheld"), `${label}: withholding rows hidden`);
+  expect((await val("withheld")) === "1.800,00 TL" && (await val("to-seller")) === "200,00 TL" && (await val("payable")) === "10.200,00 TL", `${label}: tevkifat gave ${await val("withheld")} ${await val("payable")}`);
+  expect((await page.textContent("#formula")).includes("9/10"), `${label}: formula missing tevkifat`);
+
+  await pick("rate", "other");
+  expect(await page.isVisible("#rate"), `${label}: custom rate hidden`);
+  await page.fill("#rate", "18");
+  expect((await val("vat")) === "1.800,00 TL", `${label}: custom 18 gave ${await val("vat")}`);
+  await page.fill("#amount", "12,345");
+  expect((await page.textContent("#status")).length > 10 && (await val("vat")) === "-", `${label}: bad amount not reported`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await page.isChecked('input[name="rate"][value="other"]'), `${label}: rate not remembered`);
+  expect((await page.inputValue("#withholding")) === "9", `${label}: withholding not remembered`);
+  expect((await page.inputValue("#amount")) === "", `${label}: amount was kept`);
+
+  await pick("rate", "20");
+  await page.selectOption("#withholding", "0");
+  await page.fill("#amount", "1.250,50");
+  await page.screenshot({ path: `${shots}/tr-kdv-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: "/", tr: KDV }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 2, `${label}: index does not list both tools`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 3, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);
