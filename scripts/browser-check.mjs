@@ -1,5 +1,5 @@
 /**
- * Local browser check of _site/ at 1440 and 390 px, English and Turkish: both tools, options, language menu, layout, CSP.
+ * Local browser check of _site/ at 1440 and 390 px, English and Turkish: every tool, options, language menu, layout, CSP.
  * Needs playwright-core and Chrome, which CI does not have: PLAYWRIGHT_CORE=<path> CHROME=<path> node scripts/browser-check.mjs [shots dir]
  */
 import { createServer } from "node:http";
@@ -38,6 +38,7 @@ const expect = (cond, msg) => {
 const TOOL = { en: "/paste-without-formatting/", tr: "/tr/duz-metin-olarak-yapistir/" };
 const COMPARE = { en: "/text-compare/", tr: "/tr/metin-karsilastirma/" };
 const KDV = "/tr/kdv-hesaplama/";
+const YAS = "/tr/yas-hesaplama/";
 const HOME = { en: "/", tr: "/tr/" };
 const OTHER = ["/", "/tr/", "/missing-page"];
 
@@ -273,13 +274,72 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+for (const width of [1440, 390]) {
+  const label = `yas ${width}`;
+  const { context, page, errors } = await open(width, YAS, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+  const pick = (name, value) => page.locator(`input[name="${name}"][value="${value}"]`).check({ force: true });
+  const setDate = async (p, d, m, y) => {
+    await page.fill(`#${p}-d`, d);
+    await page.selectOption(`#${p}-m`, m);
+    await page.fill(`#${p}-y`, y);
+  };
+
+  expect(!(await page.isVisible("#target-fields")) && !(await page.isVisible("#rule-field")), `${label}: optional fields shown on load`);
+  expect((await page.textContent("#today-hint")).startsWith("Bugün: "), `${label}: no today hint`);
+  await setDate("birth", "15", "5", "1990");
+  await pick("on", "other");
+  expect(await page.isVisible("#target-fields"), `${label}: target fields hidden`);
+  expect((await page.inputValue("#target-y")).length === 4, `${label}: target not prefilled with today`);
+  await setDate("target", "30", "7", "2026");
+  expect((await val("age")) === "36 yıl 2 ay 15 gün", `${label}: age gave ${await val("age")}`);
+  expect((await val("age-sub")) === "37 yaşından gün alıyor.", `${label}: sub gave ${await val("age-sub")}`);
+  expect((await val("born")) === "Salı", `${label}: weekday gave ${await val("born")}`);
+  expect((await val("next")) === "15 Mayıs 2027, Cumartesi (37 yaş)", `${label}: next gave ${await val("next")}`);
+  expect((await val("left")) === "289 gün", `${label}: left gave ${await val("left")}`);
+  expect((await val("days")) === "13.225 gün" && (await val("weeks")) === "1.889 hafta 2 gün" && (await val("months")) === "434 ay 15 gün", `${label}: totals gave ${await val("days")} ${await val("weeks")} ${await val("months")}`);
+  expect((await val("day10000")) === "30 Eylül 2017, Cumartesi", `${label}: 10.000 gave ${await val("day10000")}`);
+  expect((await val("milestone-label")) === "14.000. gün", `${label}: milestone label ${await val("milestone-label")}`);
+  expect((await val("formula")).includes("15 Mayıs 1990 + 36 yıl 2 ay = 15 Temmuz 2026"), `${label}: formula ${await val("formula")}`);
+  expect(!(await page.isVisible("#rule-field")), `${label}: rule shown for a normal birthday`);
+
+  await page.fill("#birth-d", "29.02.2000");
+  expect((await page.inputValue("#birth-d")) === "29" && (await page.inputValue("#birth-m")) === "2" && (await page.inputValue("#birth-y")) === "2000", `${label}: pasted date not spread`);
+  await page.fill("#target-d", "28.02.2027");
+  expect(await page.isVisible("#rule-field"), `${label}: rule hidden for 29 February`);
+  expect((await val("age")) === "27 yıl 0 ay 0 gün" && (await val("age-sub")).startsWith("Doğum günü"), `${label}: 29 Feb end gave ${await val("age")}`);
+  await pick("rule", "next");
+  expect((await val("age")) === "26 yıl 11 ay 30 gün" && (await val("left")) === "1 gün", `${label}: 29 Feb next gave ${await val("age")} ${await val("left")}`);
+
+  await setDate("birth", "31", "2", "2023");
+  expect((await val("status")).includes("28 gün") && (await val("age")) === "-", `${label}: 31 Feb gave ${await val("status")}`);
+  await setDate("birth", "1", "1", "2030");
+  expect((await val("status")).includes("önce olamaz"), `${label}: future birth gave ${await val("status")}`);
+
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await page.isChecked('input[name="rule"][value="next"]'), `${label}: rule not remembered`);
+  expect((await page.inputValue("#birth-d")) === "" && (await page.inputValue("#birth-y")) === "", `${label}: birth date was kept`);
+  const now = await page.evaluate(() => [new Date().getDate(), new Date().getMonth() + 1, new Date().getFullYear()]);
+  await setDate("birth", String(now[0]), String(now[1]), String(now[2] - 30));
+  expect((await val("age")) === "30 yıl 0 ay 0 gün" && (await val("age-sub")) === "Doğum günü: 30 yaşını tam dolduruyor.", `${label}: birthday today gave ${await val("age")} ${await val("age-sub")}`);
+
+  await setDate("birth", "15", "5", "1990");
+  await page.screenshot({ path: `${shots}/tr-yas-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: "/", tr: YAS }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 3, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 4, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

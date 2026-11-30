@@ -48,8 +48,16 @@ function kdvDemo(t) {
 <div class="box kdvbox"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoGross)}</strong><span class="sub">${esc(t.demoVatLabel)} ${esc(t.demoVat)}</span></div></div>`;
 }
 
+function yasDemo(t) {
+  return `<div class="demo"><div class="box kdvbox"><span class="tag">${esc(t.demoBefore)}</span><strong>${esc(t.demoBirth)}</strong></div>
+<div class="arrow">${arrow}</div>
+<div class="box kdvbox"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoAge)}</strong></div></div>`;
+}
+
 function html({ label, title, sub, url, tool }) {
-  const demo = tool?.demo === "kdv"
+  const demo = tool?.demo === "yas"
+    ? yasDemo(tool)
+    : tool?.demo === "kdv"
     ? kdvDemo(tool)
     : tool?.demo === "diff"
     ? diffDemo(tool)
@@ -67,7 +75,7 @@ ${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
 }
 
 const [enHome, trHome] = pages.list;
-const [t, cmp, kdv] = TOOLS;
+const [t, cmp, kdv, yas] = TOOLS;
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -75,6 +83,7 @@ const cards = [
   { file: "duz-metin-olarak-yapistir", label: "Araçlar", title: t.tr.name, sub: "Kopyaladığın metindeki yazı tipi, renk ve bağlantıları temizle.", url: "tools.halit.org/tr/duz-metin-olarak-yapistir", tool: { ...t.tr, name: "" } },
   { file: "text-compare", label: "Tools", title: cmp.en.name, sub: "See the added and removed lines and words between two texts.", url: "tools.halit.org/text-compare", tool: { ...cmp.en, name: "" } },
   { file: "kdv-hesaplama", label: "Araçlar", title: kdv.tr.name, sub: "KDV dahil ve hariç tutarı %20, %10 ve %1 oranla hesapla.", url: "tools.halit.org/tr/kdv-hesaplama", tool: { ...kdv.tr, name: "" } },
+  { file: "yas-hesaplama", label: "Araçlar", title: yas.tr.name, sub: "Yaşını yıl, ay ve gün olarak, doğum gününe kalan günle birlikte gör.", url: "tools.halit.org/tr/yas-hesaplama", tool: { ...yas.tr, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 
