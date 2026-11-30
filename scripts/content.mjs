@@ -100,20 +100,56 @@ export const TOOLS = [
       demoLine2: "yayınla, ekibe haber ver.",
     },
   },
+  {
+    id: "text-compare",
+    en: {
+      path: "/text-compare/",
+      name: "Text compare",
+      blurb: "Compares two texts side by side and marks the added and removed lines and words, with options to ignore case and whitespace.",
+      about: [
+        "Paste two versions of a text and see which lines and words were added, removed or changed, side by side or in one column.",
+        "When only the wording matters, turn on ignore case and ignore whitespace. In a long file you can fold the parts that did not change.",
+      ],
+      demo: "diff",
+      demoBefore: "Original",
+      demoAfter: "Changed",
+      demoLine1: "Ship the beta on",
+      demoOld: "Friday",
+      demoNew: "Monday",
+      demoLine2: "and tell the team.",
+    },
+    tr: {
+      path: "/tr/metin-karsilastirma/",
+      name: "Metin karşılaştırma",
+      blurb: "İki metni yan yana karşılaştırır, eklenen ve silinen satırları ve kelimeleri işaretler; büyük/küçük harf ve boşluk farkını yok sayabilir.",
+      about: [
+        "Bir metnin iki sürümünü yapıştır; hangi satırların ve kelimelerin eklendiğini, silindiğini ya da değiştiğini yan yana veya tek sütunda gör.",
+        "Sadece kelimeler önemliyse büyük/küçük harf ve boşluk farklarını yok saydırabilirsin. Uzun bir dosyada değişmeyen kısımları katlamak da mümkün.",
+      ],
+      demo: "diff",
+      demoBefore: "Eski metin",
+      demoAfter: "Yeni metin",
+      demoLine1: "Betayı",
+      demoOld: "cuma",
+      demoNew: "pazartesi",
+      demoLine2: "günü yayınla.",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
 const pairTool = { en: tool.en.path, tr: tool.tr.path };
+const pair = (t) => ({ en: t.en.path, tr: t.tr.path });
 const pairHome = { en: "/", tr: "/tr/" };
 
 const person = { "@type": "Person", name: "Halit Sever", url: "https://www.halit.org/", sameAs: ["https://github.com/halitsever"] };
 
-function webApp(lang, page) {
+function webApp(lang, page, t = tool) {
   return {
     "@context": "https://schema.org",
     "@type": "WebApplication",
     name: page.h1,
-    alternateName: tool[lang].name,
+    alternateName: t[lang].name,
     url: `https://tools.halit.org${page.path}`,
     description: page.description,
     inLanguage: lang,
@@ -182,6 +218,8 @@ trHome.jsonLd = [collection("tr", trHome)];
 
 const enTool = {
   kind: "tool",
+  tool: "paste",
+  script: "plain-text.js",
   lang: "en",
   path: tool.en.path,
   alternates: pairTool,
@@ -293,6 +331,8 @@ enTool.jsonLd = [webApp("en", enTool), faqLd(enTool.faq)];
 
 const trTool = {
   kind: "tool",
+  tool: "paste",
+  script: "plain-text.js",
   lang: "tr",
   path: tool.tr.path,
   alternates: pairTool,
@@ -402,8 +442,254 @@ const trTool = {
 };
 trTool.jsonLd = [webApp("tr", trTool), faqLd(trTool.faq)];
 
+const compare = TOOLS[1];
+const c = (code) => `<code>${code}</code>`;
+const DIFF_SRC = {
+  myers: "https://doi.org/10.1007/BF01840446",
+  gitDiff: "https://git-scm.com/docs/git-diff",
+  vscode: "https://code.visualstudio.com/docs/configure/command-line",
+  word: { en: "https://support.microsoft.com/en-us/word/compare-and-merge-two-versions-of-a-document", tr: "https://support.microsoft.com/tr-tr/word/compare-and-merge-two-versions-of-a-document" },
+  docs: { en: "https://support.google.com/docs/answer/18512262?hl=en", tr: "https://support.google.com/docs/answer/18512262?hl=tr" },
+};
+
+const enCompare = {
+  kind: "tool",
+  tool: "compare",
+  script: "text-compare.js",
+  lang: "en",
+  path: compare.en.path,
+  alternates: pair(compare),
+  og: "text-compare",
+  title: "Text compare: find the difference between two texts",
+  ogTitle: "Text compare",
+  description: "Paste two texts and see the added and removed lines and words side by side. You can ignore case and whitespace. It runs in your browser and uploads nothing.",
+  h1: "Compare two texts and see what changed",
+  lede: "Paste the original on the left and the new version on the right. Added and removed lines show up as you type, with the changed words marked inside each line. The comparison runs in this tab and nothing is uploaded.",
+  ui: {
+    toolLabel: "Text compare",
+    original: "Original text",
+    changed: "Changed text",
+    placeholderA: "Paste the original text here.",
+    placeholderB: "Paste the changed text here.",
+    open: "Open file",
+    clear: "Clear",
+    swap: "Swap texts",
+    options: "Options",
+    view: "View",
+    split: "Side by side",
+    inline: "Inline",
+    result: "Differences",
+    noscript: "This tool needs JavaScript. Without it, git diff --no-index --word-diff old.txt new.txt compares two files on the command line.",
+    messages: {
+      original: "Original",
+      changed: "Changed",
+      text: "Text",
+      lineA: "Old line number",
+      lineB: "New line number",
+      removed: "removed",
+      added: "added",
+      empty: "Paste two texts to compare them.",
+      emptyHint: "The differences show up here as soon as both boxes have text.",
+      identical: "The two texts are identical.",
+      identicalIgnoring: "The two texts are identical with the chosen options.",
+      changedLines: ["line changed", "lines changed"],
+      addedLines: ["line added", "lines added"],
+      removedLines: ["line removed", "lines removed"],
+      wordsAdded: ["word added", "words added"],
+      wordsRemoved: ["word removed", "words removed"],
+      skipOne: "1 unchanged line",
+      skipMany: "{n} unchanged lines",
+      swapped: "Texts swapped.",
+      cleared: "Cleared.",
+      loaded: "Loaded {name}.",
+      fileFailed: "That file could not be read as text. Try a plain text file under 5 MB.",
+    },
+  },
+  options: [
+    { key: "ignoreCase", label: "Ignore case", hint: "A and a count as the same letter." },
+    { key: "ignoreWhitespace", label: "Ignore whitespace", hint: "Extra spaces, tabs and spaces at line ends." },
+    { key: "hideUnchanged", label: "Hide unchanged lines", hint: "Keeps three lines around each change." },
+  ],
+  why: {
+    title: "How the comparison works",
+    paragraphs: [
+      `The tool first lines the two texts up line by line. It finds the longest run of lines that both texts share in the same order, and counts every other line as removed from the original or added in the new version. It uses the algorithm Eugene Myers ${a(DIFF_SRC.myers, "published in 1986")}, which is also the default in ${a(DIFF_SRC.gitDiff, "git diff")}.`,
+      "Where a line was removed and another added in the same place, the page shows them as one changed line and compares that pair again word by word. A single edited word is then marked instead of the whole line. Punctuation counts on its own, so a changed comma does not mark the word next to it.",
+      "Ignore case treats capital and small letters as equal. Ignore whitespace treats any run of spaces and tabs as one space and skips spaces at the start and end of a line, the same rule as git diff -b. Hide unchanged lines folds long stretches that did not change and keeps three lines of context around each change.",
+    ],
+  },
+  keysTitle: "Other ways to compare text",
+  keysIntro: "If the two versions are already files in another app, it may have a comparison built in.",
+  sourceLabel: "Source",
+  checkedNote: "Each step was checked against the vendor's own documentation on 30 November 2026.",
+  shortcuts: [
+    {
+      app: "Microsoft Word",
+      lines: ["Review &gt; Compare &gt; Compare Documents, then pick the original and the revised document. Word opens a new document that shows the differences as revision marks."],
+      sources: [["Microsoft Support", DIFF_SRC.word.en]],
+    },
+    {
+      app: "Google Docs",
+      lines: ["Tools &gt; Compare documents, then choose the document to compare against. Docs creates a third document with the differences as suggested edits."],
+      sources: [["Google Docs Editors Help", DIFF_SRC.docs.en]],
+    },
+    {
+      app: "Visual Studio Code",
+      lines: [`${c("code --diff old.txt new.txt")} opens the two files in a diff editor.`],
+      sources: [["VS Code command line docs", DIFF_SRC.vscode]],
+    },
+    {
+      app: "Command line (Git)",
+      lines: [`${c("git diff --no-index --word-diff old.txt new.txt")} compares two files, even outside a repository, and marks the changed words.`],
+      sources: [["git-diff documentation", DIFF_SRC.gitDiff]],
+    },
+  ],
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "How do I compare two texts?",
+      a: "Paste the first version into Original text and the second into Changed text. The differences appear below as you type: removed text is marked with a minus sign, added text with a plus sign. The buttons above the result switch between the side-by-side and inline views.",
+    },
+    {
+      q: "Can I compare two files?",
+      a: "Yes, if they are plain text: .txt, .md, .csv, .json, source code and the like. Use Open file above each box. Your browser reads the file on your device and does not upload it. For a Word or PDF document, copy its text into the box, or use Word's own Compare Documents if the formatting matters.",
+    },
+    {
+      q: "Why is a whole word marked when I changed one letter?",
+      a: "The tool compares whole words, not single letters, so fixing a typo marks the word that holds it. That keeps the result readable when a line has many small edits.",
+    },
+    {
+      q: "Can I use it to compare code?",
+      a: "Yes. Lines are compared exactly, indentation included. Turn on Ignore whitespace when only the indentation or trailing spaces changed and you want to see the real edits.",
+    },
+    {
+      q: "Is the text I paste uploaded or saved?",
+      a: "No. The comparison runs in JavaScript inside this tab, and the page never sends or stores your texts. It only remembers your options and the chosen view, in this browser. Page views are counted with Cloudflare Web Analytics, which never sees what you paste.",
+    },
+  ],
+};
+enCompare.jsonLd = [webApp("en", enCompare, compare), faqLd(enCompare.faq)];
+
+const trCompare = {
+  kind: "tool",
+  tool: "compare",
+  script: "text-compare.js",
+  lang: "tr",
+  path: compare.tr.path,
+  alternates: pair(compare),
+  og: "metin-karsilastirma",
+  title: "Metin karşılaştırma: iki metin arasındaki farkı bul",
+  ogTitle: "Metin karşılaştırma",
+  description: "İki metni yapıştır, eklenen ve silinen satırları ve kelimeleri yan yana gör. Büyük/küçük harf ve boşluk farkı yok sayılabilir. Metinlerin hiçbir yere yüklenmez.",
+  h1: "İki metni karşılaştır, neyin değiştiğini gör",
+  lede: "Eski metni sola, yeni metni sağa yapıştır. Eklenen ve silinen satırlar sen yazarken belirir; değişen satırlarda hangi kelimenin değiştiği de işaretlenir. Karşılaştırma bu sekmede yapılır, metinlerin hiçbir yere gitmez.",
+  ui: {
+    toolLabel: "Metin karşılaştırma",
+    original: "Eski metin",
+    changed: "Yeni metin",
+    placeholderA: "İlk metni buraya yapıştır.",
+    placeholderB: "Değişmiş metni buraya yapıştır.",
+    open: "Dosya aç",
+    clear: "Temizle",
+    swap: "Yer değiştir",
+    options: "Seçenekler",
+    view: "Görünüm",
+    split: "Yan yana",
+    inline: "Tek sütun",
+    result: "Farklar",
+    noscript: "Bu araç JavaScript ister. JavaScript yoksa komut satırında git diff --no-index --word-diff eski.txt yeni.txt iki dosyayı karşılaştırır.",
+    messages: {
+      original: "Eski metin",
+      changed: "Yeni metin",
+      text: "Metin",
+      lineA: "Eski satır numarası",
+      lineB: "Yeni satır numarası",
+      removed: "silindi",
+      added: "eklendi",
+      empty: "Karşılaştırmak için iki metin yapıştır.",
+      emptyHint: "İki kutuda da metin olunca farklar burada görünür.",
+      identical: "İki metin birebir aynı.",
+      identicalIgnoring: "Seçtiğin ayarlarla iki metin aynı.",
+      changedLines: ["satır değişti", "satır değişti"],
+      addedLines: ["satır eklendi", "satır eklendi"],
+      removedLines: ["satır silindi", "satır silindi"],
+      wordsAdded: ["kelime eklendi", "kelime eklendi"],
+      wordsRemoved: ["kelime silindi", "kelime silindi"],
+      skipOne: "Değişmeyen 1 satır",
+      skipMany: "Değişmeyen {n} satır",
+      swapped: "Metinlerin yeri değişti.",
+      cleared: "Temizlendi.",
+      loaded: "{name} açıldı.",
+      fileFailed: "Bu dosya metin olarak okunamadı. 5 MB'tan küçük bir düz metin dosyası dene.",
+    },
+  },
+  options: [
+    { key: "ignoreCase", label: "Büyük/küçük harfi yok say", hint: "Türkçe kurala göre: I ile ı, İ ile i eşleşir." },
+    { key: "ignoreWhitespace", label: "Boşlukları yok say", hint: "Fazladan boşluk, sekme ve satır sonundaki boşluklar." },
+    { key: "hideUnchanged", label: "Değişmeyen satırları gizle", hint: "Her değişikliğin çevresinde üç satır kalır." },
+  ],
+  why: {
+    title: "Karşılaştırma nasıl yapılıyor?",
+    paragraphs: [
+      `Araç önce iki metni satır satır hizalar. İki metinde aynı sırayla geçen en uzun satır dizisini bulur; geri kalan her satır ya eski metinden silinmiş ya da yeni metne eklenmiş sayılır. Bunun için Eugene Myers'ın ${a(DIFF_SRC.myers, "1986'da yayımladığı algoritma")} kullanılıyor. ${a(DIFF_SRC.gitDiff, "git diff")} de varsayılan olarak aynı algoritmayla çalışır.`,
+      "Aynı yerde bir satır silinip yerine başka bir satır gelmişse ikisi tek bir değişen satır olarak gösterilir ve kelime kelime bir daha karşılaştırılır. Tek kelimeyi düzelttiğinde bütün satır değil, yalnızca o kelime işaretlenir. Noktalama işaretleri ayrı sayıldığı için değişen bir virgül yanındaki kelimeyi boyamaz.",
+      "Büyük/küçük harfi yok say seçeneği Türkçenin kuralını uygular: I küçülünce ı, İ küçülünce i olur. Bu yüzden İSTANBUL ile istanbul aynı, ILIK ile ılık da aynı sayılır. Boşlukları yok say açıkken art arda gelen boşluklar ve sekmeler tek boşluk gibi değerlendirilir, satır başı ve sonundaki boşluklara bakılmaz; git diff -b de böyle yapar. Değişmeyen satırları gizle seçeneği uzun metinlerde aynı kalan bölümleri katlar, her değişikliğin çevresinde üç satır bırakır.",
+    ],
+  },
+  keysTitle: "Başka nasıl karşılaştırılır?",
+  keysIntro: "İki sürüm zaten bir uygulamada dosya olarak duruyorsa uygulamanın kendi karşılaştırma özelliği de işini görebilir.",
+  sourceLabel: "Kaynak",
+  checkedNote: "Adımlar 30 Kasım 2026'da üreticilerin kendi belgelerinden kontrol edildi.",
+  shortcuts: [
+    {
+      app: "Microsoft Word",
+      lines: ["Gözden Geçir sekmesinde Karşılaştır &gt; Belgeleri Karşılaştır'ı seç, özgün ve düzeltilmiş belgeyi göster. Word farkları düzeltme işaretleriyle yeni bir belgede açar."],
+      sources: [["Microsoft Destek", DIFF_SRC.word.tr]],
+    },
+    {
+      app: "Google Dokümanlar",
+      lines: ["Araçlar &gt; Dokümanları karşılaştır'ı aç, karşılaştırılacak dokümanı seç. Farklar, önerilen düzenleme olarak üçüncü bir dokümanda gösterilir."],
+      sources: [["Google Dokümanlar Düzenleyicileri Yardım", DIFF_SRC.docs.tr]],
+    },
+    {
+      app: "Visual Studio Code",
+      lines: [`${c("code --diff eski.txt yeni.txt")} komutu iki dosyayı fark düzenleyicisinde açar.`],
+      sources: [["VS Code komut satırı belgeleri", DIFF_SRC.vscode]],
+    },
+    {
+      app: "Komut satırı (Git)",
+      lines: [`${c("git diff --no-index --word-diff eski.txt yeni.txt")} iki dosyayı bir deponun dışında da karşılaştırır, değişen kelimeleri işaretler.`],
+      sources: [["git-diff belgeleri", DIFF_SRC.gitDiff]],
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "İki metin arasındaki fark nasıl bulunur?",
+      a: "İlk sürümü Eski metin kutusuna, ikincisini Yeni metin kutusuna yapıştır. Farklar sen yazdıkça aşağıda belirir: silinen kısımların başında eksi, eklenenlerin başında artı işareti olur. Sonucun üstündeki düğmelerle yan yana ya da tek sütun görünümüne geçebilirsin.",
+    },
+    {
+      q: "Word ya da PDF dosyalarını karşılaştırabilir miyim?",
+      a: "Dosya aç düğmesi .txt, .md, .csv, .json ve kod dosyaları gibi düz metinleri okur; dosya cihazında okunur, yüklenmez. Word ya da PDF belgesinin metnini kopyalayıp kutuya yapıştırabilirsin. Biçimlendirme farkları da önemliyse Word'ün kendi Belgeleri Karşılaştır özelliği daha uygun.",
+    },
+    {
+      q: "Tek harf değiştirdim, neden bütün kelime işaretlendi?",
+      a: "Araç harfleri değil kelimeleri karşılaştırır, bu yüzden bir yazım hatasını düzeltince o kelimenin tamamı işaretlenir. Bir satırda çok sayıda küçük değişiklik olduğunda sonuç böyle daha kolay okunur.",
+    },
+    {
+      q: "Kod karşılaştırma için kullanılabilir mi?",
+      a: "Evet. Satırlar girintiyle birlikte birebir karşılaştırılır. Yalnızca girinti ya da satır sonu boşlukları değiştiyse Boşlukları yok say'ı aç, asıl değişiklikler öne çıksın.",
+    },
+    {
+      q: "Yapıştırdığım metinler bir yere yükleniyor mu?",
+      a: "Hayır. Karşılaştırma bu sekmedeki JavaScript ile yapılır; sayfa metinlerini hiçbir yere göndermez, saklamaz. Hatırladığı tek şey seçeneklerin ve görünüm tercihin, onlar da bu tarayıcıda durur. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, yapıştırdığın metni görmez.",
+    },
+  ],
+};
+trCompare.jsonLd = [webApp("tr", trCompare, compare), faqLd(trCompare.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

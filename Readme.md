@@ -19,6 +19,7 @@ Small tools Halit Sever uses himself, at tools.halit.org. They run in your brows
 </p>
 
 - [**Paste without formatting**](https://tools.halit.org/paste-without-formatting/) - paste text copied from a web page, Word, Google Docs or Slack and copy it back as plain text, without the font, colour, size or links. Options for line breaks, empty lines, repeated spaces, smart quotes, zero-width characters and non-breaking spaces. Turkish version: [Düz metin olarak yapıştır](https://tools.halit.org/tr/duz-metin-olarak-yapistir/).
+- [**Text compare**](https://tools.halit.org/text-compare/) - paste two texts and see the added, removed and changed lines side by side or inline, with the changed words marked. Options to ignore case and whitespace and to hide unchanged lines; plain text files open from your device. Turkish version: [Metin karşılaştırma](https://tools.halit.org/tr/metin-karsilastirma/).
 - **Stays on your device** - every tool is plain JavaScript in the page. A Content Security Policy blocks connections to any server except the Cloudflare Web Analytics page-view beacon, so pasted text cannot be sent anywhere.
 - **English and Turkish** - each page has a Turkish twin written in Turkish, paired with `hreflang`.
 

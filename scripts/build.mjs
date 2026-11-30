@@ -166,6 +166,13 @@ ${footer(page)}
 }
 
 function demo(t) {
+  if (t.demo === "diff") {
+    return `<div class="demo" aria-hidden="true">
+<div class="demo-box demo-diff"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoLine1)} <del>${esc(t.demoOld)}</del> ${esc(t.demoLine2)}</div>
+${ARROW}
+<div class="demo-box demo-diff"><span class="tag">${esc(t.demoAfter)}</span>${esc(t.demoLine1)} <ins>${esc(t.demoNew)}</ins> ${esc(t.demoLine2)}</div>
+</div>`;
+  }
   return `<div class="demo" aria-hidden="true">
 <div class="demo-box demo-rich"><span class="tag">${esc(t.demoBefore)}</span><span class="r1">${esc(t.demoTitle)}</span><br><span class="r2">${esc(t.demoLine1)}</span> <span class="r3">${esc(t.demoLink)}</span> <span class="r4">${esc(t.demoLine2)}</span></div>
 ${ARROW}
@@ -201,14 +208,70 @@ ${s.how.map((p) => `<p>${p}</p>`).join("\n")}
   );
 }
 
+const checkbox = (o) =>
+  `<label class="opt"><input type="checkbox" data-option="${o.key}"><span>${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ""}</span></label>`;
+
+function pasteTool(page) {
+  const u = page.ui;
+  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
+<div class="panes">
+<div class="pane">
+<div class="pane-head"><label for="src">${esc(u.input)}</label><div class="pane-actions"><button type="button" class="btn btn-outline" id="paste">${esc(u.paste)}</button><button type="button" class="btn btn-quiet" id="clear">${esc(u.clear)}</button></div></div>
+<textarea id="src" spellcheck="false" autocomplete="off" placeholder="${esc(u.placeholder)}"></textarea>
+</div>
+<div class="pane out">
+<div class="pane-head"><label for="out">${esc(u.output)}</label><button type="button" class="btn btn-primary" id="copy"><span class="idle">${esc(u.copy)}</span><span class="done">${CHECK}${esc(u.copied)}</span></button></div>
+<textarea id="out" readonly spellcheck="false" placeholder="${esc(u.outPlaceholder)}"></textarea>
+</div>
+</div>
+<div class="meta-row"><span id="counts">${esc(u.zero)}</span><span class="status" id="status" role="status" aria-live="polite"></span></div>
+<fieldset class="options">
+<div class="options-head"><legend>${esc(u.options)}</legend><button type="button" class="btn btn-quiet" id="reset">${esc(u.reset)}</button></div>
+<div class="opt-grid">${page.options.map(checkbox).join("")}</div>
+</fieldset>
+</section>`;
+}
+
+const SWAP = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13"/></svg>`;
+const OPEN = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 2.5H4.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V6M9 2.5 12.5 6M9 2.5V6h3.5"/></svg>`;
+const MINUS = `<svg class="sign" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3 6h6"/></svg>`;
+const PLUS = `<svg class="sign" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3 6h6M6 3v6"/></svg>`;
+
+function comparePane(id, label, placeholder, u) {
+  return `<div class="pane">
+<div class="pane-head"><label for="${id}">${esc(label)}</label><div class="pane-actions"><label class="btn btn-outline file-btn">${OPEN}<span>${esc(u.open)}</span><input type="file" class="sr-only" data-file="${id}" accept=".txt,.md,.csv,.tsv,.json,.xml,.html,.css,.js,.ts,.yml,.yaml,.log,.ini,.sql,.srt,text/*"></label><button type="button" class="btn btn-quiet" data-clear="${id}">${esc(u.clear)}</button></div></div>
+<textarea id="${id}" spellcheck="false" autocomplete="off" placeholder="${esc(placeholder)}"></textarea>
+</div>`;
+}
+
+function compareTool(page) {
+  const u = page.ui;
+  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
+<div class="panes">
+${comparePane("a", u.original, u.placeholderA, u)}
+${comparePane("b", u.changed, u.placeholderB, u)}
+</div>
+<fieldset class="options cmp-options">
+<legend class="sr-only">${esc(u.options)}</legend>
+<div class="cmp-row">
+<div class="opt-row">${page.options.map(checkbox).join("")}</div>
+<div class="cmp-actions">
+<div class="seg" role="group" aria-label="${esc(u.view)}"><button type="button" class="btn" data-view="split" aria-pressed="true">${esc(u.split)}</button><button type="button" class="btn" data-view="inline" aria-pressed="false">${esc(u.inline)}</button></div>
+<button type="button" class="btn btn-outline" id="swap">${SWAP}${esc(u.swap)}</button>
+</div>
+</div>
+</fieldset>
+<div class="meta-row"><span id="summary"></span><span class="status" id="status" role="status" aria-live="polite"></span></div>
+<div class="diff" id="result" role="region" aria-label="${esc(u.result)}" aria-live="off"></div>
+</section>
+<template id="icon-delete">${MINUS}</template>
+<template id="icon-insert">${PLUS}</template>`;
+}
+
+const TOOL_BODY = { paste: pasteTool, compare: compareTool };
+
 function toolPage(page) {
   const u = page.ui;
-  const opts = page.options
-    .map(
-      (o) =>
-        `<label class="opt"><input type="checkbox" data-option="${o.key}"><span>${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ""}</span></label>`,
-    )
-    .join("");
   const strings = JSON.stringify(u.messages);
   if (strings.includes("</")) throw new Error("strings must not contain </");
   const keys = page.shortcuts
@@ -227,23 +290,7 @@ function toolPage(page) {
 <p class="lede">${esc(page.lede)}</p>
 </section>
 <div class="tool-wrap">
-<section class="tool" aria-label="${esc(u.toolLabel)}">
-<div class="panes">
-<div class="pane">
-<div class="pane-head"><label for="src">${esc(u.input)}</label><div class="pane-actions"><button type="button" class="btn btn-outline" id="paste">${esc(u.paste)}</button><button type="button" class="btn btn-quiet" id="clear">${esc(u.clear)}</button></div></div>
-<textarea id="src" spellcheck="false" autocomplete="off" placeholder="${esc(u.placeholder)}"></textarea>
-</div>
-<div class="pane out">
-<div class="pane-head"><label for="out">${esc(u.output)}</label><button type="button" class="btn btn-primary" id="copy"><span class="idle">${esc(u.copy)}</span><span class="done">${CHECK}${esc(u.copied)}</span></button></div>
-<textarea id="out" readonly spellcheck="false" placeholder="${esc(u.outPlaceholder)}"></textarea>
-</div>
-</div>
-<div class="meta-row"><span id="counts">${esc(u.zero)}</span><span class="status" id="status" role="status" aria-live="polite"></span></div>
-<fieldset class="options">
-<div class="options-head"><legend>${esc(u.options)}</legend><button type="button" class="btn btn-quiet" id="reset">${esc(u.reset)}</button></div>
-<div class="opt-grid">${opts}</div>
-</fieldset>
-</section>
+${TOOL_BODY[page.tool](page)}
 <noscript><p class="noscript">${esc(u.noscript)}</p></noscript>
 </div>
 <section class="section prose-section" aria-labelledby="why">
@@ -263,7 +310,7 @@ ${page.why.paragraphs.map((p) => `<p>${p}</p>`).join("\n")}
 </section>
 </div>`,
     `<script type="application/json" id="strings">${strings}</script>
-<script type="module" src="/plain-text.js"></script>`,
+<script type="module" src="/${page.script}"></script>`,
   );
 }
 
@@ -350,7 +397,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
 
 const built = [];
 for (const page of pages.list) {
