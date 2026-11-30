@@ -205,6 +205,39 @@ export const TOOLS = [
       demoAge: "36 yıl 7 ay 17 gün",
     },
   },
+  {
+    id: "days-between-dates",
+    en: {
+      path: "/days-between-dates/",
+      name: "Days between dates",
+      blurb: "Counts the days between two dates and gives the exact years, months and days, with weeks, weekdays and an option to include the end date.",
+      about: [
+        "Pick two dates and see the time between them in years, months and days, along with the total days, weeks and weekdays.",
+        "It works as an age calculator between two dates too: enter a date of birth, or two of them for an age difference.",
+      ],
+      demo: "yas",
+      demoBefore: "From",
+      demoBirth: "May 15, 1990",
+      demoAfter: "To July 30, 2026",
+      demoAge: "13,225 days",
+    },
+    tr: {
+      path: "/days-between-dates/",
+      lang: "en",
+      name: "Tarihler arası gün sayısı (İngilizce)",
+      blurb: "İki tarih arasındaki günü, haftayı, ayı ve yılı hesaplar; hafta içi günleri ayrıca sayar. Sayfa İngilizce.",
+      about: [
+        "İki tarih seç; aradaki süreyi yıl, ay ve gün olarak, toplam gün, hafta ve hafta içi gün sayısıyla birlikte gör.",
+        "Bitiş gününü sayıma katma seçeneği de var. Sayfa yalnızca İngilizce; tarihler ay, gün, yıl sırasıyla girilir.",
+      ],
+      demo: "yas",
+      demoBefore: "Başlangıç",
+      demoBirth: "15 Mayıs 1990",
+      demoAfter: "Bitiş: 30 Temmuz 2026",
+      demoAge: "13.225 gün",
+      badge: "İngilizce",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -1049,8 +1082,120 @@ const trYas = {
 };
 trYas.jsonLd = [webApp("tr", trYas, yas), faqLd(trYas.faq)];
 
+const days = TOOLS[4];
+
+const enDays = {
+  kind: "tool",
+  tool: "dates",
+  script: "days-between-dates.js",
+  lang: "en",
+  path: days.en.path,
+  og: "days-between-dates",
+  title: "Days Between Dates Calculator: Years, Months and Days",
+  ogTitle: "Days between dates",
+  description: "Count the days between two dates, or get the exact years, months and days, like an age calculator between two dates. Weeks and weekdays included.",
+  h1: "How many days are between two dates?",
+  lede: "Pick a start date and an end date to see the time between them in years, months and days, with the total days, weeks and weekdays. The dates stay in this tab and are never sent anywhere.",
+  ui: {
+    toolLabel: "Days between dates calculator",
+    start: "Start date",
+    end: "End date",
+    day: "Day",
+    month: "Month",
+    year: "Year",
+    dayPh: "DD",
+    monthPh: "Month",
+    yearPh: "YYYY",
+    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    today: "Today",
+    includeEnd: "Include the end date",
+    includeEndHint: "Adds one day, for periods where the last day counts too.",
+    resultLabel: "Time between the dates",
+    totalDays: "Total days",
+    totalWeeks: "Weeks",
+    totalMonths: "Months",
+    weekdays: "Weekdays (Mon to Fri)",
+    weekend: "Weekend days",
+    formula: "How it was counted",
+    noscript: "This calculator needs JavaScript. To count by hand, take the days left in the start month, add the days of each full month in between, then add the day of the end month.",
+    messages: {
+      range: "From {from} to {to}, end date not counted.",
+      rangeIncl: "From {from} to {to}, end date included.",
+      formulaMonths: "{from} + {span} = {anchor}",
+      formulaDays: "{anchor} + {span} = {until}",
+      dayAfter: "{date} (the day after the end date)",
+      formulaWeeks: "{days} = {weeks}, {rest}",
+      badStart: "Enter the start date as a month, a day and a four-digit year, for example May 15, 1990.",
+      badEnd: "Enter the end date as a month, a day and a four-digit year.",
+      needStart: "Enter the start date too.",
+      needEnd: "Enter the end date too.",
+      noSuchDay: "{month} {year} has {days} days, so that date does not exist.",
+      outOfRange: "Both dates need to fall between the years 1 and 9999.",
+      swapped: "The end date was before the start date, so the calculator swapped them.",
+    },
+  },
+  sections: [
+    {
+      id: "how",
+      title: "How the days between two dates are counted",
+      paragraphs: [
+        "The total is the number of days you move forward on the calendar to get from the start date to the end date. Monday to Friday of the same week is 4 days, and January 1 to December 31, 2026 is 364 days. An age is counted the same way: a baby is 0 days old on the day it is born and 1 day old the next morning.",
+        "When both dates belong to the period, such as the first and last day of a trip or a contract, tick Include the end date. January 1 to December 31, 2026 then comes to 365 days, which is exactly one year.",
+        "Years, months and days come from the calendar itself, not from dividing the total by 365 or 30. The calculator adds whole years and months to the start date, then counts the days that are left. May 15, 1990 to July 30, 2026 is 36 years and 2 months to July 15, 2026, plus 15 days. That is 13,225 days in all, or 1,889 weeks and 2 days.",
+        "Weekdays are the Mondays to Fridays among those days and weekend days are the Saturdays and Sundays. Public holidays differ by country and are not taken off, so for business days subtract the holidays that fall in the range yourself.",
+      ],
+    },
+    {
+      id: "age",
+      title: "Age calculator between two dates",
+      paragraphs: [
+        "Enter a date of birth as the start date and the years, months and days show the age on the end date. The end date starts as today, so a date of birth alone gives your age right now. Change the end date to see how old someone was on a past date or will be on a future one.",
+        "For the age difference between two people, enter both birth dates. The order does not matter: if the later date comes first, the calculator swaps them and tells you. Someone born on March 3, 1988 is 3 years, 8 months and 17 days older than someone born on November 20, 1991.",
+        'There is also a Turkish <a href="/tr/yas-hesaplama/" hreflang="tr">age calculator (Yaş hesaplama)</a> that counts down to the next birthday.',
+      ],
+    },
+    {
+      id: "calendar",
+      title: "Leap years and month ends",
+      paragraphs: [
+        "A year divisible by 4 is a leap year with a 29 February, except century years, which are leap years only when divisible by 400. So 2000 was a leap year, 1900 was not and 2100 will not be. January 31 to March 1 is 30 days in 2024 and 29 days in 2023.",
+        "A month is complete on the same day number in the next month. When that month is too short, as when you start on the 31st or on February 29, it is complete on the month's last day instead. January 31 to February 28, 2023 is 1 month, and February 29, 2024 to February 28, 2025 is 1 year. Some calculators wait until March 1 in these cases, so near a month end their answer can be a day apart from this one.",
+        "Every date is counted on the Gregorian calendar, for any year from 1 to 9999. Dates before a country switched from the Julian calendar (1582 in much of Europe, 1752 in Britain and its colonies) are treated as if the Gregorian calendar had always been in use.",
+      ],
+    },
+  ],
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "How do I count the days between two dates by hand?",
+      a: "Take the days left in the start month, add the length of each full month in between, then add the day of the month of the end date. From March 10 to May 5 that is 21 days of March, 30 of April and 5 of May: 56 days.",
+    },
+    {
+      q: "Does the count include the end date?",
+      a: "Not by default. The total is how many days you move forward from the start date to reach the end date, so from today to tomorrow is 1 day. Tick Include the end date to add that last day, for example when you count the days of a holiday from the first day to the last.",
+    },
+    {
+      q: "How many weeks are between two dates?",
+      a: "The Weeks row divides the total days by 7 and shows what is left over. November 30, 2026 to January 1, 2027 is 32 days, which is 4 weeks and 4 days.",
+    },
+    {
+      q: "Can it count business days?",
+      a: "The Weekdays row counts the Mondays to Fridays between the two dates, using the same rule as the total, so ticking Include the end date also counts the end date if it falls on a weekday. Public holidays are not removed, because they depend on the country.",
+    },
+    {
+      q: "What happens if the end date is before the start date?",
+      a: "The calculator swaps the two dates and gives the same result, with a note saying it did so. You can type the dates in either order.",
+    },
+    {
+      q: "Are the dates I enter saved or sent anywhere?",
+      a: "No. The calculation runs in this tab with JavaScript, and the dates are never sent to a server or kept in your browser. The page only remembers whether Include the end date was ticked. Page views are counted with Cloudflare Web Analytics, which does not see the dates.",
+    },
+  ],
+};
+enDays.jsonLd = [webApp("en", enDays, days), faqLd(enDays.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",
