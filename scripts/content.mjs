@@ -172,6 +172,39 @@ export const TOOLS = [
       demoGross: "1.200,00 TL",
     },
   },
+  {
+    id: "yas-hesaplama",
+    en: {
+      path: "/tr/yas-hesaplama/",
+      lang: "tr",
+      name: "Age calculator (Turkish)",
+      blurb: "Works out an exact age in years, months and days from a date of birth, with the days left to the next birthday. In Turkish.",
+      about: [
+        "Works out an exact age in years, months and days from a date of birth, today or on any date you pick, with the days left to the next birthday and the weekday you were born on.",
+        "Leap years and 29 February birthdays are handled. The page is in Turkish only.",
+      ],
+      demo: "yas",
+      demoBefore: "Born",
+      demoBirth: "15 May 1990",
+      demoAfter: "Age on 1 January 2027",
+      demoAge: "36 years 7 months 17 days",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/yas-hesaplama/",
+      name: "Yaş hesaplama",
+      blurb: "Doğum tarihinden yaşı yıl, ay ve gün olarak hesaplar; doğum gününe kalan günleri, toplam yaşanan günü ve hangi gün doğulduğunu da gösterir.",
+      about: [
+        "Doğum tarihini gir, bugünkü ya da seçtiğin bir tarihteki yaşı yıl, ay ve gün olarak gör.",
+        "Sonraki doğum gününe kaç gün kaldığını, toplam kaç gün ve hafta yaşandığını, haftanın hangi günü doğulduğunu da verir. Artık yılları ve 29 Şubat doğumluları doğru sayar.",
+      ],
+      demo: "yas",
+      demoBefore: "Doğum tarihi",
+      demoBirth: "15 Mayıs 1990",
+      demoAfter: "1 Ocak 2027'deki yaş",
+      demoAge: "36 yıl 7 ay 17 gün",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -891,8 +924,133 @@ const trKdv = {
 };
 trKdv.jsonLd = [webApp("tr", trKdv, kdv), faqLd(trKdv.faq)];
 
+const yas = TOOLS[3];
+const LAW = {
+  tmk: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=4721&MevzuatTur=1&MevzuatTertip=5",
+  tbk: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6098&MevzuatTur=1&MevzuatTertip=5",
+};
+
+const trYas = {
+  kind: "tool",
+  tool: "yas",
+  script: "yas-hesaplama.js",
+  lang: "tr",
+  path: yas.tr.path,
+  og: "yas-hesaplama",
+  title: "Yaş hesaplama: kaç yaşındayım? Yıl, ay ve gün olarak",
+  ogTitle: "Yaş hesaplama",
+  description: "Doğum tarihini gir, yaşını yıl, ay ve gün olarak gör. Doğum gününe kaç gün kaldığını, kaç gün yaşadığını ve hangi gün doğduğunu da gösterir.",
+  h1: "Doğum tarihinden yaş hesaplama",
+  lede: "Doğum tarihini yaz, yaş yıl, ay ve gün olarak hemen çıksın. Bugün yerine geçmişte ya da ileride bir tarihi de esas alabilirsin. Hesap bu sekmede yapılır; girdiğin tarih hiçbir yere gönderilmez, saklanmaz.",
+  ui: {
+    toolLabel: "Yaş hesaplama",
+    birth: "Doğum tarihi",
+    target: "Hesap tarihi",
+    day: "Gün",
+    month: "Ay",
+    year: "Yıl",
+    dayPh: "GG",
+    monthPh: "Ay seç",
+    yearPh: "YYYY",
+    months: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
+    on: "Hangi tarihteki yaş?",
+    onModes: [
+      ["today", "Bugün"],
+      ["other", "Başka bir tarih"],
+    ],
+    rule: "Artık olmayan yıllarda doğum günü",
+    rules: [
+      ["end", "28 Şubat"],
+      ["next", "1 Mart"],
+    ],
+    ruleHint: "29 Şubat doğumlular için. İki kabulün farkı aşağıda anlatılıyor.",
+    ageLabel: "Yaş",
+    born: "Doğduğu gün",
+    next: "Sonraki doğum günü",
+    left: "Doğum gününe kalan",
+    totalMonths: "Toplam ay",
+    totalWeeks: "Toplam hafta",
+    totalDays: "Toplam gün",
+    day10000: "10.000. gün",
+    milestone: "Sıradaki bininci gün",
+    formula: "Hesap",
+    noscript: "Bu hesaplayıcı JavaScript ister. Elle hesaplamak için içinde bulunduğun yıldan doğum yılını çıkar; bu yılki doğum günün henüz gelmediyse sonuçtan 1 düş.",
+    messages: {
+      todayHint: "Bugün: {date}",
+      ageValue: "{y} yıl {m} ay {d} gün",
+      gunAliyor: "{n} yaşından gün alıyor.",
+      birthday: "Doğum günü: {n} yaşını tam dolduruyor.",
+      newborn: "Doğduğu gün.",
+      nextValue: "{date} ({n} yaş)",
+      daysValue: "{n} gün",
+      monthsValue: "{n} ay {d} gün",
+      weeksValue: "{n} hafta {d} gün",
+      milestone: "Sıradaki bininci gün",
+      milestoneLabel: "{n}. gün",
+      formulaMonths: "{birth} + {y} yıl {m} ay = {anchor}",
+      formulaDays: "{anchor} + {d} gün = {on}",
+      formulaTotal: "{on} - {birth} = {n} gün",
+      badBirth: "Doğum tarihini gün, ay ve dört haneli yıl olarak gir, örneğin 15 Mayıs 1990.",
+      badTarget: "Hesap tarihini gün, ay ve dört haneli yıl olarak gir.",
+      needTarget: "Hesap tarihini de gir.",
+      noSuchDay: "{month} {year} {days} gün çekiyor, bu ayda o gün yok.",
+      beforeBirth: "Hesap tarihi doğum tarihinden önce olamaz.",
+    },
+  },
+  sections: [
+    {
+      id: "nasil",
+      title: "Yaş nasıl hesaplanır?",
+      paragraphs: [
+        "Önce doğumdan bu yana dolan tam yıllar sayılır, sonra son doğum gününden bu yana dolan tam aylar, en son da artan günler. 15 Mayıs 1990 doğumlu biri 30 Temmuz 2026'da 36 yıl 2 ay 15 günlüktür: 15 Mayıs 2026'da 36 yaşını doldurmuş, 15 Temmuz'a kadar 2 ay daha geçmiş, üstüne 15 gün eklenmiş.",
+        "Toplam günü 365'e bölmek aynı sonucu vermez. Aylar 28 ile 31 gün arasında değişir, şubat da artık yıllarda 29 çeker. Hesaplayıcı bu yüzden günleri bölmez, takvimde ay ay ilerler. Toplam günde doğum günü sayılmaz, hesap günü sayılır: bir bebek doğduğu gün 0 günlük, ertesi gün 1 günlüktür. Yukarıdaki örnekte toplam 13.225 gün, yani 1.889 hafta 2 gün geçmiştir.",
+        `Gündelik dilde söylenen yaş, doldurulan tam yıl sayısıdır. 36 yaşını dolduran biri 36 yaşındadır ve 37 yaşından gün alır. Kanun da aynı ölçüyü kullanır: ${a(LAW.tmk, "Türk Medeni Kanunu'nun 11. maddesine")} göre erginlik on sekiz yaşın doldurulmasıyla başlar.`,
+      ],
+    },
+    {
+      id: "subat",
+      title: "Artık yıllar, 29 Şubat ve ay sonları",
+      paragraphs: [
+        "Miladi takvimde 4'e bölünen yıllar artık yıldır ve şubat 29 gün çeker. 100'e bölünen yıllar artık yıl sayılmaz, 400'e bölünenler ise yine sayılır. Bu yüzden 2000 artık yıldı, 1900 değildi, 2100 de olmayacak. Hesaplayıcı bu kuralı girdiğin her tarihe uygular.",
+        `29 Şubat doğumluların doğum günü takvimde dört yılda bir yer alır. Aradaki yıllar için iki kabul var: doğum günü 28 Şubat'ta ya da 1 Mart'ta sayılır. Hesaplayıcı varsayılan olarak 28 Şubat'ı kullanır. ${a(LAW.tbk, "Türk Borçlar Kanunu'nun 92. maddesi")} de ay ya da yıl olarak belirlenen bir sürede son ayda karşılık gelen gün yoksa sürenin o ayın son günü dolduğunu söyler. Doğum tarihi 29 Şubat olunca 1 Mart'ı seçmek için bir düğme çıkar.`,
+        "Örneğin 29 Şubat 2000 doğumlu biri 28 Şubat 2027'de, ilk kabule göre 27 yaşını doldurmuştur. 1 Mart kabulüne göre o gün 26 yıl 11 ay 30 günlüktür ve 27 yaşını ertesi gün doldurur.",
+        "Ay hesabında aynı durum ayın 29'unda, 30'unda ya da 31'inde doğanlarda da çıkar. 31 Ocak doğumlu bir bebek şubatta 31. gün olmadığı için 28 Şubat'ta (artık yılda 29 Şubat'ta) 1 aylık, 31 Mart'ta 2 aylık olur. Resmî bir işlem için yaş hesaplıyorsan kurumun hangi kabulü kullandığını ayrıca kontrol et.",
+      ],
+      note: "Kanun maddeleri 30 Kasım 2026'da mevzuat.gov.tr'deki güncel metinlerden kontrol edildi.",
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Kaç yaşındayım, elle nasıl hesaplarım?",
+      a: "İçinde bulunduğun yıldan doğum yılını çıkar. Bu yılki doğum günün henüz gelmediyse sonuçtan 1 düş. 1990 doğumlu biri 2026'da doğum gününden sonra 36, öncesinde 35 yaşındadır. Ay ve günü de bilmek istiyorsan son doğum gününden bu yana dolan tam ayları, sonra artan günleri say.",
+    },
+    {
+      q: "Doğum günüme kaç gün kaldı?",
+      a: "Doğum tarihini girince hesaplayıcı sonraki doğum gününün tarihini, haftanın hangi gününe denk geldiğini ve kaç gün kaldığını gösterir. Doğum günün bugünse bir sonraki yılınkine kalan günü verir.",
+    },
+    {
+      q: "Hangi gün doğdum?",
+      a: "Doğum tarihini girdiğinde Doğduğu gün satırında haftanın günü çıkar. 15 Mayıs 1990 salıya, 1 Ocak 2000 cumartesiye denk gelir.",
+    },
+    {
+      q: "Belirli bir tarihteki yaşı hesaplayabilir miyim?",
+      a: "Evet. Hangi tarihteki yaş? sorusunda Başka bir tarih'i seç ve tarihi yaz. Geçmişte bir günde kaç yaşında olduğunu ya da ileride bir sınav veya başvuru tarihinde kaç yaşında olacağını böyle bulursun.",
+    },
+    {
+      q: "Kaç gün yaşadım?",
+      a: "Toplam gün satırı doğumdan hesap gününe kadar geçen günleri verir. Doğduğun gün sayılmaz, hesap günü sayılır. Aynı yerde 10.000. gününün hangi tarihe denk geldiğini ve sıradaki bininci günü de görürsün.",
+    },
+    {
+      q: "Girdiğim doğum tarihi bir yere kaydediliyor mu?",
+      a: "Hayır. Hesap bu sekmedeki JavaScript ile yapılır; tarih hiçbir sunucuya gönderilmez, tarayıcıda da saklanmaz. Sayfa yalnızca 29 Şubat için seçtiğin kabulü hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, girdiğin tarihi görmez.",
+    },
+  ],
+};
+trYas.jsonLd = [webApp("tr", trYas, yas), faqLd(trYas.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

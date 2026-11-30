@@ -166,11 +166,18 @@ ${footer(page)}
 }
 
 function demo(t) {
+  if (t.demo === "yas") {
+    return `<div class="demo" aria-hidden="true">
+<div class="demo-box demo-figure"><span class="tag">${esc(t.demoBefore)}</span><strong>${esc(t.demoBirth)}</strong></div>
+${ARROW}
+<div class="demo-box demo-figure"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoAge)}</strong></div>
+</div>`;
+  }
   if (t.demo === "kdv") {
     return `<div class="demo" aria-hidden="true">
-<div class="demo-box demo-kdv"><span class="tag">${esc(t.demoBefore)}</span><strong>${esc(t.demoNet)}</strong></div>
+<div class="demo-box demo-figure"><span class="tag">${esc(t.demoBefore)}</span><strong>${esc(t.demoNet)}</strong></div>
 ${ARROW}
-<div class="demo-box demo-kdv"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoGross)}</strong><span class="sub">${esc(t.demoVatLabel)} ${esc(t.demoVat)}</span></div>
+<div class="demo-box demo-figure"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoGross)}</strong><span class="sub">${esc(t.demoVatLabel)} ${esc(t.demoVat)}</span></div>
 </div>`;
   }
   if (t.demo === "diff") {
@@ -283,17 +290,17 @@ const radio = (name, value, label, checked) =>
 function kdvTool(page) {
   const u = page.ui;
   const shares = [2, 3, 4, 5, 7, 9].map((n) => `<option value="${n}">${n}/10</option>`).join("");
-  const row = (id, label, cls = "") => `<div class="kdv-row${cls}"><dt${id === "vat" ? ' id="vat-label"' : ""}>${esc(label)}</dt><dd id="${id}">-</dd></div>`;
+  const row = (id, label, cls = "") => `<div class="calc-row${cls}"><dt${id === "vat" ? ' id="vat-label"' : ""}>${esc(label)}</dt><dd id="${id}">-</dd></div>`;
   return `<section class="tool" aria-label="${esc(u.toolLabel)}">
-<div class="kdv">
-<div class="kdv-in">
+<div class="calc">
+<div class="calc-in">
 <fieldset class="field"><legend>${esc(u.mode)}</legend><div class="seg seg-radio">${u.modes.map(([v, l], i) => radio("mode", v, l, i === 0)).join("")}</div></fieldset>
 <div class="field"><label for="amount">${esc(u.amount)}</label><input id="amount" class="input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="${esc(u.placeholder)}" aria-describedby="amount-hint"><small id="amount-hint"></small></div>
 <fieldset class="field"><legend>${esc(u.rate)}</legend><div class="seg seg-radio">${radio("rate", "20", "%20", true)}${radio("rate", "10", "%10")}${radio("rate", "1", "%1")}${radio("rate", "other", u.other)}</div>
 <div class="field custom" id="custom-rate" hidden><label for="rate">${esc(u.customRate)}</label><input id="rate" class="input" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(u.customPlaceholder)}"></div></fieldset>
 <div class="field"><label for="withholding">${esc(u.withholding)}</label><select id="withholding" class="input"><option value="0">${esc(u.noWithholding)}</option>${shares}<option value="10">${esc(u.fullWithholding)}</option></select></div>
 </div>
-<div class="kdv-out">
+<div class="calc-out">
 <dl>
 ${row("net", u.net)}
 ${row("vat", u.messages.vatLabel.replace("{rate}", "%20"))}
@@ -305,13 +312,55 @@ ${row("payable", u.payable, " total")}
 </div>
 </dl>
 <p class="formula" id="formula" aria-label="${esc(u.formula)}"></p>
-<p class="status kdv-status" id="status" role="status" aria-live="polite"></p>
+<p class="status calc-status" id="status" role="status" aria-live="polite"></p>
 </div>
 </div>
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, compare: compareTool, kdv: kdvTool };
+/** Day, month and year as separate fields: typing a birth year is quicker than scrolling a date picker back decades. */
+function dateFields(prefix, legend, u, hidden = false) {
+  const months = u.months.map((m, i) => `<option value="${i + 1}">${esc(m)}</option>`).join("");
+  return `<fieldset class="field" id="${prefix}-fields"${hidden ? " hidden" : ""}><legend>${esc(legend)}</legend>
+<div class="date-fields">
+<label><span>${esc(u.day)}</span><input id="${prefix}-d" class="input" type="text" inputmode="numeric" autocomplete="${prefix === "birth" ? "bday-day" : "off"}" maxlength="10" placeholder="${esc(u.dayPh)}"></label>
+<label><span>${esc(u.month)}</span><select id="${prefix}-m" class="input" autocomplete="${prefix === "birth" ? "bday-month" : "off"}"><option value="">${esc(u.monthPh)}</option>${months}</select></label>
+<label><span>${esc(u.year)}</span><input id="${prefix}-y" class="input" type="text" inputmode="numeric" autocomplete="${prefix === "birth" ? "bday-year" : "off"}" maxlength="4" placeholder="${esc(u.yearPh)}"></label>
+</div></fieldset>`;
+}
+
+function yasTool(page) {
+  const u = page.ui;
+  const row = (id, label, cls = "") => `<div class="calc-row${cls}"><dt id="${id}-label">${esc(label)}</dt><dd id="${id}">-</dd></div>`;
+  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
+<div class="calc">
+<div class="calc-in">
+${dateFields("birth", u.birth, u)}
+<fieldset class="field"><legend>${esc(u.on)}</legend><div class="seg seg-radio">${u.onModes.map(([v, l], i) => radio("on", v, l, i === 0)).join("")}</div>
+<small id="today-hint"></small></fieldset>
+${dateFields("target", u.target, u, true)}
+<fieldset class="field" id="rule-field" hidden><legend>${esc(u.rule)}</legend><div class="seg seg-radio">${u.rules.map(([v, l], i) => radio("rule", v, l, i === 0)).join("")}</div><small>${esc(u.ruleHint)}</small></fieldset>
+</div>
+<div class="calc-out">
+<div class="age-main"><span>${esc(u.ageLabel)}</span><strong id="age">-</strong><p id="age-sub"></p></div>
+<dl>
+${row("born", u.born)}
+${row("next", u.next)}
+${row("left", u.left, " total")}
+${row("months", u.totalMonths)}
+${row("weeks", u.totalWeeks)}
+${row("days", u.totalDays, " total")}
+${row("day10000", u.day10000)}
+${row("milestone", u.milestone)}
+</dl>
+<p class="formula" id="formula" aria-label="${esc(u.formula)}"></p>
+<p class="status calc-status" id="status" role="status" aria-live="polite"></p>
+</div>
+</div>
+</section>`;
+}
+
+const TOOL_BODY = { paste: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -448,7 +497,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
 
 const built = [];
 for (const page of pages.list) {

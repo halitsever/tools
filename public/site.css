@@ -1008,20 +1008,20 @@ code {
   overflow-wrap: anywhere;
 }
 
-/* KDV calculator */
-.kdv {
+/* calculators: KDV and age */
+.calc {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
-.kdv-in {
+.calc-in {
   display: grid;
   gap: 20px;
   align-content: start;
   padding: 24px;
 }
 
-.kdv-out {
+.calc-out {
   padding: 24px;
   border-left: 1px solid var(--border);
   background: color-mix(in srgb, var(--muted) 45%, var(--card));
@@ -1119,11 +1119,11 @@ code {
   outline-offset: 1px;
 }
 
-.kdv-out dl {
+.calc-out dl {
   display: grid;
 }
 
-.kdv-row {
+.calc-row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -1133,18 +1133,18 @@ code {
   border-bottom: 1px solid var(--border);
 }
 
-.kdv-row dt {
+.calc-row dt {
   color: var(--foreground-soft);
   font-size: 14px;
 }
 
-.kdv-row dd {
+.calc-row dd {
   font-size: 18px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.kdv-row.total dd {
+.calc-row.total dd {
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -1167,12 +1167,71 @@ code {
   overflow-wrap: anywhere;
 }
 
-.kdv-status {
+.calc-status {
   margin-top: 12px;
   font-size: 14px;
 }
 
-.kdv-status:empty {
+.calc-status:empty {
+  display: none;
+}
+
+.field[hidden] {
+  display: none;
+}
+
+.date-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1.2fr);
+  gap: 8px;
+}
+
+.date-fields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.date-fields span {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.date-fields select {
+  padding-right: 8px;
+}
+
+.age-main {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.age-main span {
+  color: var(--foreground-soft);
+  font-size: 14px;
+}
+
+.age-main strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.age-main p {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.age-main p:empty {
+  display: none;
+}
+
+.calc-row[hidden] {
   display: none;
 }
 
@@ -1189,7 +1248,7 @@ code {
   vertical-align: middle;
 }
 
-.demo-kdv strong {
+.demo-figure strong {
   display: block;
   font-size: 20px;
   font-weight: 700;
@@ -1197,7 +1256,7 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
-.demo-kdv .sub {
+.demo-figure .sub {
   display: block;
   margin-top: 4px;
   color: var(--muted-foreground);
@@ -1313,11 +1372,11 @@ code {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .kdv {
+  .calc {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .kdv-out {
+  .calc-out {
     border-left: 0;
     border-top: 1px solid var(--border);
   }
@@ -1420,8 +1479,8 @@ code {
     padding-right: 16px;
   }
 
-  .kdv-in,
-  .kdv-out {
+  .calc-in,
+  .calc-out {
     padding: 20px 16px;
   }
 
