@@ -1,6 +1,7 @@
 /** Builds tools.halit.org into _site/: static HTML per page and language, sitemap, robots.txt and llms.txt. */
 import { mkdir, writeFile, cp, readFile, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { transform } from "esbuild";
 import { pages, TOOLS, SITE } from "./content.mjs";
 import { FLAGS } from "./flags.mjs";
 import { BLANKS, MAX_COPIES, describe } from "../src/invisible.js";
@@ -855,7 +856,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "nav.js"]) await writeFile(new URL(f, OUT), (await transform(await read(`../src/${f}`), { minify: true, format: "esm", target: "es2022" })).code);
 
 const built = [];
 for (const page of pages.list) {
