@@ -763,12 +763,52 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+const SLUG = "/slug-generator/";
+for (const width of [1440, 390]) {
+  const label = `en slug ${width}`;
+  const { context, page, errors } = await open(width, SLUG, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const out = () => page.inputValue("#out");
+  await page.fill("#src", "İstanbul'da Işık ve Çiçek Şöleni: 10 Tips!");
+  expect((await out()) === "istanbulda-isik-ve-cicek-soleni-10-tips", `${label}: Turkish gave ${await out()}`);
+  expect((await page.textContent("#counts")).includes("1 slug"), `${label}: counts ${await page.textContent("#counts")}`);
+  await page.fill("#src", "The Art of the Deal\nCrème Brûlée à la Française\n\nÜber Größe");
+  expect((await out()) === "the-art-of-the-deal\ncreme-brulee-a-la-francaise\n\nuber-grosse", `${label}: lines gave ${JSON.stringify(await out())}`);
+  await page.check('input[data-option="stopwords"]');
+  await page.check('input[data-option="german"]');
+  expect((await out()) === "art-deal\ncreme-brulee-la-francaise\n\nueber-groesse", `${label}: options gave ${JSON.stringify(await out())}`);
+  await page.locator('input[name="separator"][value="underscore"]').check({ force: true });
+  expect((await out()).startsWith("art_deal\n"), `${label}: underscore gave ${JSON.stringify(await out())}`);
+  await page.fill("#max", "12");
+  expect((await out()).split("\n")[1] === "creme_brulee", `${label}: max gave ${JSON.stringify(await out())}`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.isChecked('input[name="separator"][value="underscore"]')) && (await page.inputValue("#max")) === "12" && (await page.isChecked('input[data-option="german"]')), `${label}: options not remembered`);
+  await page.click("#reset");
+  expect((await page.isChecked('input[name="separator"][value="hyphen"]')) && (await page.inputValue("#max")) === "" && !(await page.isChecked('input[data-option="stopwords"]')), `${label}: reset`);
+  await page.check('input[data-option="accents"]');
+  await page.fill("#src", "Gemüse kaufen");
+  expect((await out()) === "gemüse-kaufen" && (await page.textContent("#status")).includes("percent-encoded"), `${label}: accents gave ${await out()}`);
+  await page.uncheck('input[data-option="accents"]');
+  await page.fill("#src", "  How to Write a Good URL Slug?  ");
+  await page.click("#copy");
+  await page.waitForTimeout(150);
+  expect((await page.evaluate(() => navigator.clipboard.readText())) === "how-to-write-a-good-url-slug", `${label}: copy`);
+  await page.fill("#src", "");
+  expect((await out()) === "", `${label}: empty`);
+  await page.fill("#src", "How to Write a Good URL Slug");
+  await page.screenshot({ path: `${shots}/en-slug-${width}.png`, fullPage: true });
+  await langMenu(page, label, "en", { en: SLUG, tr: "/tr/" }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 13, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 14, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
@@ -778,6 +818,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/reverse-text/"]').count()) === 1, `${label}: index does not link reverse text`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${FLIP[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link upside down text`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/chmod-calculator/"]').count()) === 1, `${label}: index does not link the chmod calculator`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/slug-generator/"]').count()) === 1, `${label}: index does not link the slug generator`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

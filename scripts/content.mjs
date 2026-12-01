@@ -508,6 +508,39 @@ export const TOOLS = [
       badge: "İngilizce",
     },
   },
+  {
+    id: "slug-generator",
+    en: {
+      path: "/slug-generator/",
+      name: "Slug generator",
+      blurb: "Turns titles into URL slugs: lowercase, hyphens, accents and Turkish letters made plain, optional stop word removal and a length limit, one slug per line.",
+      about: [
+        "Type or paste a title and get a clean URL slug, or paste a list for one slug per line.",
+        "Accented and Turkish letters become plain ones, and the length limit keeps whole words.",
+      ],
+      demo: "pair",
+      demoBefore: "Title",
+      demoAfter: "Slug",
+      demoFromText: "Çiçek Şöleni: 10 Tips!",
+      demoToText: "cicek-soleni-10-tips",
+    },
+    tr: {
+      path: "/slug-generator/",
+      lang: "en",
+      name: "Slug generator (İngilizce)",
+      blurb: "Başlıkları URL slug'ına çevirir: küçük harf, tire, Türkçe ve aksanlı harfler sadeleşir; istersen gereksiz kelimeler çıkar, uzunluk sınırlanır. Sayfa İngilizce.",
+      about: [
+        "Bir başlık yaz ya da liste yapıştır, her satır için temiz bir URL slug'ı al.",
+        "ç, ğ, ı, ö, ş ve ü sade harflere döner. Sayfa yalnızca İngilizce.",
+      ],
+      demo: "pair",
+      demoBefore: "Başlık",
+      demoAfter: "Slug",
+      demoFromText: "Çiçek Şöleni: 10 İpucu!",
+      demoToText: "cicek-soleni-10-ipucu",
+      badge: "İngilizce",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -3117,8 +3150,133 @@ const enChmod = {
 };
 enChmod.jsonLd = [webApp("en", enChmod, chmods), faqLd(enChmod.faq)];
 
+const slugs = TOOLS[13];
+const SLUG_SRC = {
+  google: "https://developers.google.com/search/docs/crawling-indexing/url-structure",
+  rfc: "https://www.rfc-editor.org/rfc/rfc3986#section-2.3",
+  wordpress: "https://wordpress.org/documentation/article/settings-permalinks-screen/",
+  nfkd: "https://www.unicode.org/reports/tr15/",
+};
+
+const enSlug = {
+  kind: "tool",
+  tool: "slug",
+  script: "slug-generator.js",
+  lang: "en",
+  path: slugs.en.path,
+  og: "slug-generator",
+  title: "Slug Generator: Turn Titles into Clean URL Slugs",
+  ogTitle: "Slug generator",
+  description: "Turn a title into a clean URL slug: lowercase, hyphens, accents and Turkish letters converted, optional stop word removal and a length limit.",
+  h1: "Turn a title into a URL slug",
+  lede: "Type or paste a title and get a clean slug as you type, ready for a blog post, a product page or a file name. Accented and Turkish letters become plain ones, so Çiçek Şöleni turns into cicek-soleni. Paste a list to get one slug per line.",
+  ui: {
+    toolLabel: "Slug generator",
+    separator: "Separator",
+    separators: [
+      ["hyphen", "Hyphen -"],
+      ["underscore", "Underscore _"],
+      ["dot", "Dot ."],
+    ],
+    max: "Maximum length",
+    maxPh: "No limit",
+    maxHint: "In characters. Whole words are kept.",
+    input: "Title",
+    paste: "Paste from clipboard",
+    clear: "Clear",
+    placeholder: "Type or paste a title, or one title per line.",
+    output: "Slug",
+    outPlaceholder: "how-to-write-a-good-url-slug",
+    copy: "Copy slug",
+    copied: "Copied",
+    zero: "0 slugs · 0 characters",
+    options: "Options",
+    reset: "Reset options",
+    noscript: "This tool needs JavaScript. By hand: lowercase the title, replace accented letters with plain ones, drop punctuation and join the words with hyphens.",
+    messages: {
+      slugs: ["slug", "slugs"],
+      characters: ["character", "characters"],
+      longest: "longest {n}",
+      nonAscii: "Has letters outside a to z. Browsers show them, and a link to the page carries them percent-encoded.",
+      pasted: "Pasted from the clipboard.",
+      clipboardEmpty: "The clipboard has no text.",
+      pasteDenied: "The browser did not allow clipboard access. Click the box and press Ctrl+V (Command+V on a Mac).",
+      pasteUnsupported: "This browser cannot read the clipboard from a button. Click the box and press Ctrl+V (Command+V on a Mac).",
+      cleared: "Cleared.",
+      nothingToCopy: "Nothing to copy yet. Type a title first.",
+      copied: "Slug copied.",
+      copiedMany: "{n} slugs copied.",
+      copyFailed: "Copying failed. Select the slug and press Ctrl+C (Command+C on a Mac).",
+    },
+  },
+  options: [
+    { key: "lowercase", label: "Lowercase", hint: "Off keeps the capitals: How-To-Cook.", default: true },
+    { key: "stopwords", label: "Remove stop words", hint: "Drops a, an, the, and, of, to and similar short words.", default: false },
+    { key: "german", label: "German umlauts as ae, oe, ue", hint: "Über becomes ueber instead of uber.", default: false },
+    { key: "accents", label: "Keep accented letters", hint: "gemüse instead of gemuse. Turkish letters stay too.", default: false },
+    { key: "ascii", label: "Only a to z and 0 to 9", hint: "Drops letters from other scripts, such as Cyrillic or Greek.", default: false },
+  ],
+  sourceLabel: "Sources",
+  sections: [
+    {
+      id: "what",
+      title: "What a URL slug is",
+      paragraphs: [
+        "The slug is the readable part of a URL that names one page: in tools.halit.org/slug-generator/, it is slug-generator. Content systems usually build it from the page title, which is what this tool does, and a good slug stays short and says what the page is about.",
+        `${a(SLUG_SRC.google, "Google's URL guidelines")} recommend simple, descriptive words and hyphens between them rather than underscores, because underscores join words, as in a function name like format_date, while hyphens mark where one word ends. Hyphen is the default here for that reason.`,
+      ],
+    },
+    {
+      id: "how",
+      title: "How the title becomes a slug",
+      paragraphs: [
+        `First each letter loses its accent: é becomes e, ñ becomes n and ş becomes s. Letters that Unicode does not build from a base letter plus an accent get a fixed replacement: ı and İ become i, ß becomes ss, æ becomes ae, ø becomes o and ł becomes l. The accents are removed with ${a(SLUG_SRC.nfkd, "Unicode normalization")}, which also turns ligatures like ﬁ into fi.`,
+        "Then the text is lowercased, apostrophes are removed so don't becomes dont, and everything that is not a letter or a digit becomes a word break. The words are joined with the separator, so repeated spaces, dashes and punctuation never leave a double hyphen or a hyphen at either end.",
+        "With a maximum length the slug keeps as many whole words as fit, so it never ends in half a word. Only a first word longer than the limit is cut.",
+      ],
+    },
+    {
+      id: "choices",
+      title: "Stop words, accents and other scripts",
+      paragraphs: [
+        "Removing stop words makes long slugs shorter: The Art of the Deal becomes art-deal. It is off by default because it can change the meaning, and a title made only of stop words keeps them all. The list is English.",
+        `The characters a URL carries without encoding or special meaning are ${a(SLUG_SRC.rfc, "the unreserved ones")}: letters A to Z, digits, hyphen, dot, underscore and tilde. Google's guidelines still suggest words in the reader's language, like gemüse, percent-encoded in links as gem%C3%BCse; browsers show them as letters. Turn on Keep accented letters for that. Letters from scripts without a Latin equivalent here, such as Cyrillic, Greek, Arabic or Chinese, are kept as they are unless Only a to z and 0 to 9 is on.`,
+        `In WordPress the slug is the post's URL name, used when the ${a(SLUG_SRC.wordpress, "permalink structure")} includes %postname%. Paste a slug from here into the URL field of the post settings; if it is left empty, WordPress makes one from the title.`,
+      ],
+    },
+  ],
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "How do I make a URL slug from a title?",
+      a: "Type or paste the title into the first box. The slug appears in the second box as you type; Copy slug puts it on your clipboard. For several pages, paste one title per line and you get one slug per line.",
+    },
+    {
+      q: "Should a slug use hyphens or underscores?",
+      a: "Hyphens. Google recommends hyphens between words in URLs and advises against underscores, which read as part of one word. Use underscores or dots only where a system needs them, for example in some file or variable names.",
+    },
+    {
+      q: "How long should a URL slug be?",
+      a: "There is no fixed limit, but shorter slugs are easier to read and share. Three to five words that name the topic usually do it. Set a maximum length here and the slug keeps the whole words that fit.",
+    },
+    {
+      q: "How are Turkish letters handled?",
+      a: "ç, ğ, ı, ö, ş and ü become c, g, i, o, s and u, and İ becomes i, so İstanbul'da Işık becomes istanbulda-isik. Turn on Keep accented letters to keep them in the slug instead.",
+    },
+    {
+      q: "Should I remove stop words from slugs?",
+      a: "Only when the slug is long and the meaning survives. how-to-write-a-good-slug becomes how-write-good-slug and still reads fine, but taking the words out of a title like To Be or Not to Be leaves only not. The option is off by default.",
+    },
+    {
+      q: "Is the text I paste uploaded or saved?",
+      a: "No. The slugs are made in JavaScript inside this tab, and the page never sends or stores your text. It only remembers the separator, the length and the options, in this browser. Page views are counted with Cloudflare Web Analytics, which never sees what you type.",
+    },
+  ],
+};
+enSlug.jsonLd = [webApp("en", enSlug, slugs), faqLd(enSlug.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",
