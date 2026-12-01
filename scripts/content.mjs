@@ -572,6 +572,39 @@ export const TOOLS = [
       demoToText: "Cigdem Isik'in siiri",
     },
   },
+  {
+    id: "karakter-sayaci",
+    en: {
+      path: "/tr/karakter-sayaci/",
+      lang: "tr",
+      name: "Word and character counter (Turkish)",
+      blurb: "Counts words, characters with and without spaces, letters, sentences and paragraphs as you type, with a reading time. In Turkish.",
+      about: [
+        "Counts words, characters with and without spaces, letters, sentences and paragraphs as you type, plus a reading time at a speed you set.",
+        "Apostrophes such as İstanbul'da keep a word whole. The page is in Turkish only.",
+      ],
+      demo: "pair",
+      demoBefore: "Text",
+      demoAfter: "Count",
+      demoFromText: "İstanbul'da 3 gün kaldım.",
+      demoToText: "4 words · 25 characters",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/karakter-sayaci/",
+      name: "Kelime ve karakter sayacı",
+      blurb: "Yazarken kelime, boşluklu ve boşluksuz karakter, harf, cümle ve paragraf sayısını gösterir; okuma süresini ve karakter sınırına kalanı da hesaplar.",
+      about: [
+        "Metni yaz ya da yapıştır; kelime, karakter, boşluksuz karakter, harf, cümle ve paragraf sayısı yazdıkça güncellenir.",
+        "Okuma süresini seçtiğin hıza göre hesaplar, karakter sınırı koyarsan kaç karakter kaldığını söyler.",
+      ],
+      demo: "pair",
+      demoBefore: "Metin",
+      demoAfter: "Sayım",
+      demoFromText: "İstanbul'da 3 gün kaldım.",
+      demoToText: "4 kelime · 25 karakter",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -3601,8 +3634,162 @@ const trSpecial = {
 };
 trSpecial.jsonLd = [toolPage("tr", trSpecial, specials), faqLd(trSpecial.faq)];
 
+const counters = TOOLS[15];
+const COUNT_SRC = {
+  uax29: "https://www.unicode.org/reports/tr29/",
+  segmenter: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter",
+  brysbaert: "https://doi.org/10.1016/j.jml.2019.104047",
+  docs: "https://support.google.com/docs/answer/39003?hl=tr",
+  docsKeys: "https://support.google.com/docs/answer/179738?hl=tr",
+  word: "https://support.microsoft.com/tr-tr/office/s%C3%B6zc%C3%BCk-say%C4%B1s%C4%B1n%C4%B1-g%C3%B6sterme-3c9e6a11-a04d-43b4-977c-563a0e0d5da3",
+};
+
+const trCounter = {
+  kind: "tool",
+  tool: "counter",
+  script: "karakter-sayaci.js",
+  lang: "tr",
+  path: counters.tr.path,
+  og: "karakter-sayaci",
+  title: "Karakter Sayacı ve Kelime Sayacı: Metni Anında Say",
+  ogTitle: "Kelime ve karakter sayacı",
+  description: "Metindeki kelime, karakter, boşluksuz karakter, harf, cümle ve paragraf sayısını yazarken gösterir, okuma süresini hesaplar. Metin cihazından çıkmaz.",
+  h1: "Kelime ve karakter sayacı",
+  lede: "Metni yaz ya da yapıştır; kelime, boşluklu ve boşluksuz karakter, harf, cümle ve paragraf sayısı yazdıkça güncellenir. Okuma süresi ve karakter sınırına kalan da yanında. İstanbul'da gibi kesme işaretli kelimeler tek kelime sayılır. Metnin bu sekmeden çıkmaz.",
+  ui: {
+    toolLabel: "Kelime ve karakter sayacı",
+    input: "Metin",
+    paste: "Panodan yapıştır",
+    clear: "Temizle",
+    placeholder: "Saymak istediğin metni yaz ya da yapıştır.",
+    words: "Kelime",
+    characters: "Karakter (boşluklu)",
+    noSpaces: "Karakter (boşluksuz)",
+    letters: "Harf",
+    sentences: "Cümle",
+    paragraphs: "Paragraf",
+    reading: "Okuma süresi",
+    wpm: "Okuma hızı (dakikada kelime)",
+    wpmHint: "Boş bırakırsan dakikada 200 kelime.",
+    limit: "Karakter sınırı",
+    limitPh: "Yok",
+    limitHint: "Bir sınır yazarsan kaç karakter kaldığını gösterir.",
+    noscript: "Bu araç JavaScript ister. Word'de kelime sayısı alttaki durum çubuğunda görünür; Google Dokümanlar'da Araçlar menüsünden Kelime sayısı'nı seç.",
+    messages: {
+      seconds: "{s} sn",
+      minutes: "{m} dk",
+      minutesSeconds: "{m} dk {s} sn",
+      left: "{n} karakter kaldı.",
+      over: "Sınır {n} karakter aşıldı.",
+      limitHint: "Bir sınır yazarsan kaç karakter kaldığını gösterir.",
+      wpmHint: "Boş bırakırsan dakikada 200 kelime.",
+      wpmRange: "{min} ile {max} arasında bir hız yaz; o zamana kadar 200 kullanılıyor.",
+      selection: "Seçili kısım: {w} kelime, {c} karakter",
+      pasted: "Panodan yapıştırıldı.",
+      clipboardEmpty: "Panoda metin yok.",
+      pasteDenied: "Tarayıcı panoya erişim izni vermedi. Kutuya tıklayıp Ctrl+V'ye bas (Mac'te Command+V).",
+      pasteUnsupported: "Bu tarayıcı panoyu bir düğmeyle okuyamıyor. Kutuya tıklayıp Ctrl+V'ye bas (Mac'te Command+V).",
+      cleared: "Temizlendi.",
+    },
+  },
+  sourceLabel: "Kaynak",
+  sections: [
+    {
+      id: "kelime",
+      title: "Kelimeler nasıl sayılıyor?",
+      paragraphs: [
+        `Kelimeler, Unicode'un kelime sınırı kurallarıyla (${a(COUNT_SRC.uax29, "UAX #29")}) ayrılır. Bu işi tarayıcının kendi ${a(COUNT_SRC.segmenter, "Intl.Segmenter")} aracı yapar; araç yalnızca sonucu sayar. Boşluk, satır sonu ve noktalama kelimeleri birbirinden ayırır.`,
+        "Kesme işareti kelimeyi bölmez: İstanbul'da, Ayşe'nin ve Işık’ın tek kelimedir; düz ' ile kıvrık ’ aynı sayılır. Arada boşluk olmadan tireyle bağlanan parçalar da tek kelimedir, yani e-posta ve 2026-12-01 birer kelime. İki boşluk arasında tek başına duran tire, emoji ve noktalama işaretleri kelime sayılmaz.",
+        "Sayılar kelime sayılır, ondalık virgülü ya da binlik noktası sayıyı bölmez: 3,14 ve 1.000 birer kelime. #etiket ve @kişi yazımlarında işaret sayılmaz, arkasındaki kelime sayılır. Japonca ve Çince gibi kelimeler arasında boşluk bırakmayan dillerde kelimeleri tarayıcının sözlüğü belirler.",
+      ],
+    },
+    {
+      id: "karakter",
+      title: "Karakter, boşluksuz karakter ve harf",
+      paragraphs: [
+        "Karakter, ekranda tek bir işaret olarak gördüğün şeydir. Unicode buna grafem kümesi der. Anne, baba ve çocuktan oluşan aile emojisi beş kod noktasıdır, bayrak emojileri iki; ayrı bir şapka işaretiyle yazılmış â da iki. Ekranda tek işaret oldukları için her biri bir karakter sayılır.",
+        "Boşluklu sayıma boşluklar, sekmeler ve satır sonları dahildir. Windows'un iki kod noktalı satır sonu da tek karakterdir. Boşluksuz sayımda bunların hiçbiri yoktur. Harf sayısına yalnızca harfler girer: ç, ğ, ı, İ, ö, ş ve ü birer harftir; rakamlar, noktalama ve emojiler harf değildir.",
+        "Başka araçlar karakteri farklı birimle sayabilir. JavaScript'teki length özelliği UTF-16 birimlerini sayar ve aile emojisini 8 karakter bulur. Bir sitenin sınırına takılıyorsan farkın sebebi çoğu zaman emojiler ve özel karakterlerdir.",
+      ],
+    },
+    {
+      id: "cumle",
+      title: "Cümle ve paragraf sayısı",
+      paragraphs: [
+        "Cümleler de UAX #29'un cümle sınırı kurallarıyla bulunur: nokta, soru işareti ya da ünlemden sonra boşluk ve yeni bir cümle başlıyorsa sayı artar. 3.15 gibi sayılardaki nokta ve küçük harfle devam eden üç nokta cümleyi bölmez. Kural kısaltmaları tanımaz, bu yüzden Dr. Ahmet geldi iki cümle sayılır.",
+        "Paragraf, içinde yazı olan her satırdır. Word'den kopyalanan metinde her paragraf ayrı bir satırdır. Boş satırlar paragraf sayılmaz.",
+      ],
+    },
+    {
+      id: "okuma",
+      title: "Okuma süresi neye göre hesaplanıyor?",
+      paragraphs: [
+        "Okuma süresi, kelime sayısının okuma hızına bölünmesiyle bulunur. Varsayılan hız dakikada 200 kelimedir. Bu bir ölçüm değil, yuvarlak bir varsayım; kendi hızını ya da kitlenin hızını biliyorsan alana yazabilirsin, sayfa bu tarayıcıda hatırlar.",
+        `${a(COUNT_SRC.brysbaert, "Brysbaert'in 2019'daki meta-analizine")} göre yetişkinler İngilizce kurgu dışı metni sessiz okurken dakikada ortalama 238, romanı 260 kelime okuyor; sesli okumada ortalama 183. Analiz Türkçe için ayrı bir ortalama vermiyor, ama Türkçe gibi edat yerine ek kullanan dillerin aynı içeriği daha az kelimeyle anlattığını ve bu dillerde dakikadaki kelime sayısının daha düşük çıkabileceğini belirtiyor. 200, bu yüzden İngilizce ortalamanın biraz altında seçildi.`,
+      ],
+    },
+    {
+      id: "word",
+      title: "Word ve Google Dokümanlar'da kelime sayısı",
+      paragraphs: [
+        "Programlar kelimeyi kendi kuralıyla sayar, bu yüzden aynı metin için sayılar birkaç kelime farklı çıkabilir. Tireli kelimeler, sayılar ve tek başına duran işaretler bu farkı yaratabilir.",
+      ],
+      rows: [
+        {
+          app: "Word",
+          lines: [
+            "Kelime sayısı alttaki durum çubuğunda görünür. Metnin bir kısmını seçersen hem seçimin hem belgenin tamamının sayısı gösterilir.",
+            "Mac'te durum çubuğundaki sayıya tıklayınca karakter, satır ve paragraf sayısıyla Sözcük Sayımı kutusu açılır. Web için Word'de sayı pencerenin altındadır.",
+          ],
+          sources: [["Sözcük sayısını gösterme", COUNT_SRC.word]],
+        },
+        {
+          app: "Google Dokümanlar",
+          lines: [
+            `Araçlar menüsünden Kelime sayısı'nı seç ya da ${k("Ctrl", "Shift", "C")} tuşlarına bas (Mac'te ${k("Command", "Shift", "C")}). Kutuda sayfa, kelime, karakter ve boşluksuz karakter sayısı yazar.`,
+            "Bir bölüm seçmediysen üstbilgi, altbilgi ve dipnotlar sayıma girmez.",
+          ],
+          sources: [
+            ["Kelime sayısını görme", COUNT_SRC.docs],
+            ["Klavye kısayolları", COUNT_SRC.docsKeys],
+          ],
+        },
+      ],
+      note: "Menü yolları ve kısayollar 1 Aralık 2026'da yardım sayfalarından kontrol edildi.",
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Metnin kelime sayısını nasıl bulurum?",
+      a: "Metni yukarıdaki kutuya yaz ya da yapıştır. Kelime sayısı en üstte, karakter, harf, cümle ve paragraf sayısı onun altında yazdıkça güncellenir. Bir kısmını seçersen seçili kısmın kelime ve karakter sayısı da gösterilir.",
+    },
+    {
+      q: "Karakter sayısına boşluklar dahil mi?",
+      a: "İki sayı da var. Karakter (boşluklu) boşlukları, sekmeleri ve satır sonlarını da sayar; Karakter (boşluksuz) bunları dışarıda bırakır.",
+    },
+    {
+      q: "İstanbul'da gibi kesme işaretli kelimeler kaç kelime sayılır?",
+      a: "Bir kelime. Kesme işareti, düz ' de olsa kıvrık ’ de olsa kelimeyi bölmez. e-posta gibi boşluksuz tireli yazımlar da tek kelimedir.",
+    },
+    {
+      q: "Emoji kaç karakter sayılır?",
+      a: "Ekranda tek görünen her emoji bir karakterdir; birkaç kod noktasından oluşan aile emojisi ve bayraklar da. Emojiler kelime ya da harf sayılmaz. Bazı siteler emojiyi iki ya da daha çok karakter sayabilir.",
+    },
+    {
+      q: "Word'deki kelime sayısı neden farklı çıkıyor?",
+      a: "Her program kelimeyi kendi kuralıyla ayırır. Tireli kelimeler, sayılar ve tek başına duran işaretler sonucu birkaç kelime değiştirebilir. Bu sayacın kuralları yukarıda tek tek yazıyor.",
+    },
+    {
+      q: "Yazdığım metin bir yere gönderiliyor mu?",
+      a: "Hayır. Sayım bu sekmedeki JavaScript ile yapılır; sayfa metni hiçbir yere göndermez, saklamaz. Yalnızca okuma hızını ve karakter sınırını bu tarayıcıda hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, metnini görmez.",
+    },
+  ],
+};
+trCounter.jsonLd = [toolPage("tr", trCounter, counters), faqLd(trCounter.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

@@ -869,12 +869,64 @@ for (const lang of ["en", "tr"]) {
   }
 }
 
+const COUNTER = "/tr/karakter-sayaci/";
+for (const width of [1280, 390]) {
+  const label = `tr counter ${width}`;
+  const { context, page, errors } = await open(width, COUNTER, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const read = () => page.evaluate(() => Object.fromEntries(["words", "characters", "noSpaces", "letters", "sentences", "paragraphs", "reading"].map((id) => [id, document.getElementById(id).textContent])));
+  await page.fill("#src", "Merhaba dünya. Bugün hava çok güzel!\n\nİstanbul'da 3 gün kaldım.");
+  let r = await read();
+  expect(r.words === "10" && r.characters === "63" && r.noSpaces === "53" && r.letters === "48" && r.sentences === "3" && r.paragraphs === "2" && r.reading === "3 sn", `${label}: counts ${JSON.stringify(r)}`);
+  await page.fill("#src", "e-posta 2026-12-01 Işık’ın 👨‍👩‍👧 🇹🇷 - 1.000");
+  r = await read();
+  expect(r.words === "4" && r.characters === "38" && r.letters === "12", `${label}: edge counts ${JSON.stringify(r)}`);
+  await page.fill("#src", "kelime ".repeat(1000));
+  r = await read();
+  expect(r.words === "1.000" && r.reading === "5 dk", `${label}: long text ${JSON.stringify(r)}`);
+  await page.fill("#wpm", "250");
+  expect((await read()).reading === "4 dk", `${label}: wpm ${JSON.stringify(await read())}`);
+  await page.fill("#wpm", "10");
+  expect((await read()).reading === "5 dk" && (await page.textContent("#wpm-hint")).includes("50 ile 1.000"), `${label}: wpm range`);
+  await page.fill("#wpm", "250");
+  await page.fill("#limit", "7000");
+  expect((await page.textContent("#limit-hint")) === "0 karakter kaldı.", `${label}: limit ${await page.textContent("#limit-hint")}`);
+  await page.fill("#limit", "6990");
+  expect((await page.textContent("#limit-hint")) === "Sınır 10 karakter aşıldı.", `${label}: over ${await page.textContent("#limit-hint")}`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.inputValue("#wpm")) === "250" && (await page.inputValue("#limit")) === "6990", `${label}: settings not remembered`);
+  await page.fill("#src", "Bir iki üç dört beş");
+  await page.focus("#src");
+  await page.evaluate(() => document.getElementById("src").setSelectionRange(0, 7));
+  await page.waitForTimeout(100);
+  expect((await page.textContent("#status")) === "Seçili kısım: 2 kelime, 7 karakter", `${label}: selection ${await page.textContent("#status")}`);
+  await page.click("#clear");
+  r = await read();
+  expect(r.words === "0" && r.characters === "0" && r.reading === "0 sn", `${label}: clear ${JSON.stringify(r)}`);
+  await page.evaluate(() => navigator.clipboard.writeText("Panodan gelen metin."));
+  await page.click("#paste");
+  await page.waitForTimeout(150);
+  expect((await read()).words === "3", `${label}: paste ${JSON.stringify(await read())}`);
+  const big = "Uzun bir metin, çok uzun. ".repeat(4000);
+  await page.fill("#src", big);
+  await page.waitForTimeout(600);
+  expect((await read()).words === "20.000", `${label}: big text ${JSON.stringify(await read())}`);
+  await page.fill("#wpm", "");
+  await page.fill("#limit", "");
+  await page.fill("#src", "Yazarken kelime, karakter ve cümle sayısı güncellenir. İstanbul'da 3 gün kaldım!\n\nOkuma süresi dakikada 200 kelimeye göre hesaplanır.");
+  await page.screenshot({ path: `${shots}/tr-counter-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: "/", tr: COUNTER }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 15, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 16, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
@@ -886,6 +938,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/chmod-calculator/"]').count()) === 1, `${label}: index does not link the chmod calculator`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/slug-generator/"]').count()) === 1, `${label}: index does not link the slug generator`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SPECIAL[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link the special character remover`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/karakter-sayaci/"]').count()) === 1, `${label}: index does not link the counter`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);
