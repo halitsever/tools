@@ -712,12 +712,63 @@ for (const lang of ["en", "tr"]) {
   }
 }
 
+const CHMOD = "/chmod-calculator/";
+for (const width of [1440, 390]) {
+  const label = `en chmod ${width}`;
+  const { context, page, errors } = await open(width, CHMOD, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const txt = (id) => page.textContent(`#${id}`);
+  expect((await page.inputValue("#octal")) === "755" && (await page.inputValue("#symbolic")) === "rwxr-xr-x", `${label}: default ${await page.inputValue("#octal")}`);
+  expect((await txt("out-cmd")) === "chmod 755 file" && (await txt("out-sym")) === "chmod u=rwx,g=rx,o=rx file", `${label}: commands ${await txt("out-cmd")}`);
+  expect((await page.locator("input[data-bit]:checked").count()) === 7, `${label}: default boxes`);
+  await page.fill("#octal", "644");
+  expect((await page.inputValue("#symbolic")) === "rw-r--r--" && (await txt("out-ls")) === "-rw-r--r--", `${label}: 644 gave ${await page.inputValue("#symbolic")}`);
+  expect((await txt("out-g")) === "read" && (await txt("out-u")) === "read, write", `${label}: 644 words ${await txt("out-u")}`);
+  await page.click('input[data-bit="64"]');
+  expect((await page.inputValue("#octal")) === "744", `${label}: owner execute box gave ${await page.inputValue("#octal")}`);
+  await page.click('input[data-bit="2048"]');
+  expect((await page.inputValue("#octal")) === "4744" && (await page.inputValue("#symbolic")) === "rwsr--r--", `${label}: setuid gave ${await page.inputValue("#octal")}`);
+  await page.fill("#symbolic", "-rwxrwsr-x 2 halit dev 4096 Dec  1 shared");
+  expect((await page.inputValue("#octal")) === "2775", `${label}: ls line gave ${await page.inputValue("#octal")}`);
+  await page.fill("#symbolic", "drwxrwxrwt");
+  expect((await txt("out-octal")) === "1777" && (await txt("out-ls")) === "drwxrwxrwt" && (await page.isChecked('input[data-option="dir"]')), `${label}: sticky dir gave ${await txt("out-octal")}`);
+  await page.fill("#octal", "8");
+  expect((await txt("status")).includes("0 to 7"), `${label}: bad octal status ${await txt("status")}`);
+  await page.click('[data-mode="600"]');
+  expect((await page.inputValue("#octal")) === "600" && (await txt("status")) === "", `${label}: preset gave ${await page.inputValue("#octal")}`);
+  await page.fill("#change", "u+x,go+rX");
+  await page.click("#apply");
+  expect((await page.inputValue("#octal")) === "755", `${label}: change gave ${await page.inputValue("#octal")}`);
+  await page.fill("#change", "q+z");
+  await page.press("#change", "Enter");
+  expect((await txt("status")).includes("u+x"), `${label}: bad change status ${await txt("status")}`);
+  expect((await txt("formula")).includes("00755"), `${label}: directory note ${await txt("formula")}`);
+  await page.fill("#file", "my site");
+  await page.check('input[data-option="recursive"]');
+  expect((await txt("out-cmd")) === "chmod -R 755 'my site'", `${label}: command gave ${await txt("out-cmd")}`);
+  await page.click('[data-copy="out-cmd"]');
+  await page.waitForTimeout(150);
+  expect((await page.evaluate(() => navigator.clipboard.readText())) === "chmod -R 755 'my site'", `${label}: copy`);
+  expect(page.url().endsWith("#755"), `${label}: hash ${page.url()}`);
+  await page.goto(base + CHMOD + "#640", { waitUntil: "networkidle" });
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.inputValue("#symbolic")) === "rw-r-----" && (await page.isChecked('input[data-option="recursive"]')), `${label}: hash or options not restored`);
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(base + CHMOD, { waitUntil: "networkidle" });
+  expect((await page.locator(".mode-table tbody tr").count()) === 10, `${label}: mode table rows`);
+  await page.screenshot({ path: `${shots}/en-chmod-${width}.png`, fullPage: true });
+  await langMenu(page, label, "en", { en: CHMOD, tr: "/tr/" }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 12, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 13, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
@@ -726,6 +777,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/text-repeater/"]').count()) === 1, `${label}: index does not link the text repeater`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/reverse-text/"]').count()) === 1, `${label}: index does not link reverse text`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${FLIP[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link upside down text`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/chmod-calculator/"]').count()) === 1, `${label}: index does not link the chmod calculator`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

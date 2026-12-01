@@ -126,7 +126,7 @@ ${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
 }
 
 const [enHome, trHome] = pages.list;
-const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal, flips] = TOOLS;
+const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal, flips, chmods] = TOOLS;
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -146,6 +146,7 @@ const cards = [
   { file: "reverse-text", label: "Tools", title: reversal.en.name, sub: "Write text backwards by letter, word or line. Emoji stay whole.", url: "tools.halit.org/reverse-text", tool: { ...reversal.en, name: "" } },
   { file: "upside-down-text", label: "Tools", title: flips.en.name, sub: "Flip text with Unicode letters that look rotated, then paste it.", url: "tools.halit.org/upside-down-text", tool: { ...flips.en, name: "" } },
   { file: "ters-yazi", label: "Araçlar", title: flips.tr.name, sub: "Yazını baş aşağı çevir; Türkçe harfler de döner.", url: "tools.halit.org/tr/ters-yazi", tool: { ...flips.tr, name: "" } },
+  { file: "chmod-calculator", label: "Tools", title: chmods.en.name, sub: "Octal and symbolic Linux permissions, and the chmod command.", url: "tools.halit.org/chmod-calculator", tool: { ...chmods.en, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 

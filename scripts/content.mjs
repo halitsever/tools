@@ -1,5 +1,6 @@
 /** Page copy for both languages. The Turkish pages are written in Turkish, not translated line by line. */
 import { flipText, FLIP_TABLE } from "../src/flip.js";
+import { toSymbolic } from "../src/chmod.js";
 
 const k = (...keys) => keys.map((key) => `<kbd>${key}</kbd>`).join("+");
 const a = (href, text) => `<a href="${href}" rel="noopener">${text}</a>`;
@@ -472,6 +473,39 @@ export const TOOLS = [
       demoAfter: "Ters",
       demoFromText: "Merhaba dünya",
       demoToText: flipText("Merhaba dünya"),
+    },
+  },
+  {
+    id: "chmod-calculator",
+    en: {
+      path: "/chmod-calculator/",
+      name: "Chmod calculator",
+      blurb: "Converts Linux file permissions between checkboxes, octal like 755 and symbolic like rwxr-xr-x, with setuid, setgid, the sticky bit and the chmod command.",
+      about: [
+        "Tick who may read, write and execute, or type 755 or rwxr-xr-x, and get the other forms and the chmod command.",
+        "Covers setuid, setgid and the sticky bit, and applies changes like g+w or o-rwx.",
+      ],
+      demo: "pair",
+      demoBefore: "Permissions",
+      demoAfter: "Command",
+      demoFromText: "rwxr-xr-x",
+      demoToText: "chmod 755 file",
+    },
+    tr: {
+      path: "/chmod-calculator/",
+      lang: "en",
+      name: "Chmod calculator (İngilizce)",
+      blurb: "Linux dosya izinlerini kutucuklar, 755 gibi sayılar ve rwxr-xr-x gibi harfler arasında çevirir; setuid, setgid, sticky bit ve chmod komutuyla. Sayfa İngilizce.",
+      about: [
+        "Kimin okuyup yazabileceğini ve çalıştırabileceğini işaretle ya da 755 yaz; harfli hâlini ve chmod komutunu al.",
+        "setuid, setgid ve sticky bit de var. Sayfa yalnızca İngilizce.",
+      ],
+      demo: "pair",
+      demoBefore: "İzinler",
+      demoAfter: "Komut",
+      demoFromText: "rwxr-xr-x",
+      demoToText: "chmod 755 file",
+      badge: "İngilizce",
     },
   },
 ];
@@ -2919,8 +2953,172 @@ const trFlip = {
 };
 trFlip.jsonLd = [webApp("tr", trFlip, flips), faqLd(trFlip.faq)];
 
+const chmods = TOOLS[12];
+const GNU = "https://www.gnu.org/software/coreutils/manual/html_node/";
+const CHMOD_SRC = {
+  structure: `${GNU}Mode-Structure.html`,
+  numeric: `${GNU}Numeric-Modes.html`,
+  symbolic: `${GNU}Symbolic-Modes.html`,
+  dirs: `${GNU}Directory-Setuid-and-Setgid.html`,
+  umask: `${GNU}Umask-and-Protection.html`,
+  posix: "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/chmod.html",
+  ssh: "https://man.openbsd.org/ssh#FILES",
+};
+
+/** Common modes with their ls -l letters, built from the same code the calculator runs. */
+const COMMON_MODES = [
+  ["755", "Owner can do everything; group and others can read and execute.", "Directories, scripts and programs. The usual mode for a web root folder."],
+  ["644", "Owner can read and write; group and others can only read.", "Ordinary files: web pages, images, configuration that is not secret."],
+  ["600", "Owner can read and write; nobody else can do anything.", "Private files such as SSH private keys and files with passwords."],
+  ["700", "Owner can do everything; nobody else can do anything.", "Private directories such as ~/.ssh, and scripts only you run."],
+  ["775", "Owner and group can do everything; others can read and execute.", "Directories a team shares through a common group."],
+  ["664", "Owner and group can read and write; others can only read.", "Files a team edits through a common group."],
+  ["400", "Owner can only read; nobody else can do anything.", "Keys and certificates that should never change."],
+  ["777", "Everyone can read, write and execute.", "Rarely right: any user on the system can change or replace the file."],
+  ["1777", "Everyone can do everything, but users cannot delete or rename each other's files.", "Shared scratch directories such as /tmp."],
+  ["2775", "Like 775, and new files inherit the directory's group.", "Shared project directories."],
+];
+
+function modeTable() {
+  const rows = COMMON_MODES.map(([m, who, use]) => `<tr><td class="mono">${m}</td><td class="mono">${toSymbolic(parseInt(m, 8))}</td><td>${who}</td><td>${use}</td></tr>`).join("");
+  return `<div class="found-wrap mode-table"><table class="found"><thead><tr><th scope="col">Mode</th><th scope="col">ls -l</th><th scope="col">Who can do what</th><th scope="col">Typical use</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+const enChmod = {
+  kind: "tool",
+  tool: "chmod",
+  script: "chmod-calculator.js",
+  lang: "en",
+  path: chmods.en.path,
+  og: "chmod-calculator",
+  title: "Chmod Calculator: Octal and Symbolic Linux Permissions",
+  ogTitle: "Chmod calculator",
+  description: "Work out Linux file permissions with checkboxes, octal like 755 or symbolic like rwxr-xr-x, with setuid, setgid and sticky bits and the chmod command.",
+  h1: "Chmod calculator for Linux file permissions",
+  lede: "Tick who may read, write and execute, or type a mode like 755 or rwxr-xr-x, and the calculator fills in the rest: the octal number, the letters ls -l shows and the chmod command to copy. Setuid, setgid and the sticky bit are covered too.",
+  ui: {
+    toolLabel: "Chmod calculator",
+    presets: "Common modes",
+    presetModes: ["755", "644", "600", "700", "775", "664", "777", "400"],
+    grid: "Permissions",
+    owner: "Owner",
+    group: "Group",
+    others: "Others",
+    read: "Read",
+    write: "Write",
+    execute: "Execute",
+    special: "Special bits",
+    specials: [
+      [0o4000, "Setuid (4000)", "A program runs as the file's owner."],
+      [0o2000, "Setgid (2000)", "A program runs with the file's group; in a directory, new files take its group."],
+      [0o1000, "Sticky (1000)", "In a directory, only a file's owner, the directory's owner or root can delete or rename it."],
+    ],
+    octal: "Octal",
+    octalHint: "3 or 4 digits, like 2775.",
+    symbolic: "Symbolic",
+    symbolicHint: "rwxr-xr-x, or paste a line from ls -l.",
+    change: "Apply a symbolic change",
+    changeHint: "u+x, g-w, o=r or a+X, applied to the mode above. Separate several with commas.",
+    apply: "Apply",
+    file: "File or folder name",
+    filePh: "file",
+    modeLabel: "Mode",
+    outCmd: "Command",
+    outSym: "Symbolic command",
+    copy: "Copy",
+    formula: "How the number adds up",
+    noscript: "This calculator needs JavaScript. By hand: read is 4, write is 2 and execute is 1. Add them for the owner, the group and others, so rwx r-x r-x is 7 5 5, or 755.",
+    messages: {
+      classes: { u: "Owner", g: "Group", o: "Others", special: "Special" },
+      file: { r: "read", w: "write", x: "execute" },
+      dir: { r: "list files", w: "create and delete files", x: "open" },
+      none: "nothing",
+      specialWords: {
+        file: { setuid: "setuid: runs as the owner", setgid: "setgid: runs with the group", sticky: "sticky: no effect on files in Linux" },
+        dir: { setuid: "setuid: ignored on Linux", setgid: "setgid: new files take the group", sticky: "sticky: users keep their own files" },
+      },
+      noSpecial: "none",
+      dirNote: "On an existing directory, GNU chmod {mode} keeps a setuid or setgid bit it already has. chmod 0{four} clears them.",
+      badOctal: "Octal modes are 1 to 4 digits from 0 to 7, like 755 or 4755.",
+      badSymbolic: "Use 9 letters like rwxr-xr-x: r or - , w or - , then x, s, S or - (t or T for others).",
+      badChange: "Write a change like u+x, g-w, o=r or a+X: who (u, g, o, a), then +, - or =, then r, w, x, X, s or t.",
+      applied: "Applied {change}.",
+      nothingToCopy: "Nothing to copy yet.",
+      copied: "Copied {value}.",
+      copyFailed: "Copying failed. Select the command and press Ctrl+C (Command+C on a Mac).",
+    },
+  },
+  options: [
+    { key: "dir", label: "It is a directory", hint: "Shows d in ls -l and the directory meaning of each permission.", default: false },
+    { key: "recursive", label: "Include everything inside (-R)", hint: "Changes the folder and every file and folder in it.", default: false },
+  ],
+  sourceLabel: "Sources",
+  sections: [
+    {
+      id: "common",
+      title: "What 755, 644, 600 and 777 mean",
+      paragraphs: [
+        "Each digit is one group of people: the first is the file's owner, the second its group, the third everyone else. 755 lets the owner read, write and execute, and lets everyone else read and execute. 644 lets the owner read and write, and everyone else only read. 600 keeps the file to its owner. 777 opens it to every user on the system.",
+        `For SSH, the ${a(CHMOD_SRC.ssh, "ssh manual")} says private keys should be readable by you and not accessible by others, so 600 (or 400), and recommends that ~/.ssh itself is not accessible by others, so 700. ssh ignores a private key that other users can read.`,
+      ],
+      html: modeTable(),
+    },
+    {
+      id: "how",
+      title: "How the octal number adds up",
+      paragraphs: [
+        `Read is worth 4, write 2 and execute 1. Add the ones a class has and you get its digit: rwx is 4 + 2 + 1 = 7, r-x is 4 + 1 = 5, rw- is 4 + 2 = 6 and r-- is 4. Three digits, owner, group and others, make the mode, so rwxr-xr-x is 755. This is the table in the ${a(CHMOD_SRC.numeric, "GNU coreutils manual")}, and ${a(CHMOD_SRC.posix, "POSIX")} defines the same values.`,
+        "An optional fourth digit goes in front for the special bits: 4 for setuid, 2 for setgid and 1 for the sticky bit. 4755 is 755 with setuid, 2775 is 775 with setgid and 1777 is 777 with the sticky bit. A mode with fewer digits gets leading zeros, so 0755 and 755 are the same, and so are 55 and 0055.",
+        `ls -l shows the special bits in the execute slots. s in the owner slot means setuid and execute, S means setuid without execute. The group slot uses s and S for setgid the same way, and the others slot shows t or T for the sticky bit. In a directory, ${a(CHMOD_SRC.structure, "read lets you list the names, write lets you create and delete files, and execute lets you open it")} and reach the files inside.`,
+      ],
+    },
+    {
+      id: "symbolic-modes",
+      title: "Symbolic modes: u+x, g-w, o=r",
+      paragraphs: [
+        `A ${a(CHMOD_SRC.symbolic, "symbolic mode")} names who to change (u for the owner, g for the group, o for others, a for all three), an operator and the permissions. + adds them, - removes them and = sets exactly those, so chmod g-w file takes write away from the group and leaves everything else alone. Several changes go in one argument with commas: chmod u=rwx,g=rx,o= file is 750.`,
+        "Capital X adds execute only to directories and to files that someone can already execute, so chmod -R a+X folder makes every folder inside openable without making plain files executable. s sets setuid with u and setgid with g, and t sets the sticky bit.",
+        `Leave out the who letter, as in chmod +x script.sh, and chmod acts on all three classes but ${a(CHMOD_SRC.umask, "skips any bit your umask removes")}. With the common umask of 022, +x and a+x give the same result. The calculator applies a change without a who letter to all three classes.`,
+        `One more rule from GNU chmod: on a directory, a numeric mode like 755 ${a(CHMOD_SRC.dirs, "does not clear a setuid or setgid bit the directory already has")}. Use chmod 00755, or a symbolic mode such as g-s, to remove them.`,
+      ],
+    },
+  ],
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "What does chmod 755 mean?",
+      a: "The owner can read, write and execute (7 = 4 + 2 + 1), and the group and everyone else can read and execute (5 = 4 + 1). ls -l shows it as rwxr-xr-x. It is the usual mode for directories, scripts and programs that others need to run or open but not change.",
+    },
+    {
+      q: "What is the difference between chmod 644 and 755?",
+      a: "Execute. 644 (rw-r--r--) lets everyone read but nobody execute, which suits ordinary files. 755 (rwxr-xr-x) adds execute for all, which a script needs to run and a directory needs before anyone can open it.",
+    },
+    {
+      q: "Is chmod 777 safe?",
+      a: "Usually not. 777 lets every user and every process on the machine change, replace or delete the file's contents, so a bug or a compromised service can rewrite it. If several people need to write, give them a shared group and use 775 or 664. A shared scratch directory should be 1777, which adds the sticky bit so people cannot delete each other's files.",
+    },
+    {
+      q: "What permissions should an SSH key have?",
+      a: "600 or 400 for the private key, so only you can read it, and 700 for the ~/.ssh directory. ssh ignores a private key that other users can read. The public key (.pub) can be 644.",
+    },
+    {
+      q: "How do I make a script executable?",
+      a: "Run chmod +x script.sh, or chmod 755 script.sh to set the whole mode at once. +x adds execute without touching read and write, for everyone your umask allows (with the usual 022, the owner, the group and others). chmod u+x script.sh adds it for you alone.",
+    },
+    {
+      q: "What do s, S, t and T mean in ls -l?",
+      a: "They sit in an execute slot and show a special bit. Lowercase s in the owner or group slot is setuid or setgid with execute; uppercase S is the bit without execute. t in the others slot is the sticky bit with execute for others, T without. rwsr-xr-x is 4755 and rwxrwxrwt is 1777.",
+    },
+    {
+      q: "Is anything I enter sent or saved?",
+      a: "No. The calculator runs in JavaScript inside this tab. It only remembers the directory and -R options, in this browser. Page views are counted with Cloudflare Web Analytics, which does not see what you type.",
+    },
+  ],
+};
+enChmod.jsonLd = [webApp("en", enChmod, chmods), faqLd(enChmod.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",
