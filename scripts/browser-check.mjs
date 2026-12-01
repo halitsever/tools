@@ -592,17 +592,69 @@ for (const lang of ["en", "tr"]) {
   }
 }
 
+const REPEAT = "/text-repeater/";
+for (const width of [1440, 390]) {
+  const label = `en repeater ${width}`;
+  const { context, page, errors } = await open(width, REPEAT, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.inputValue("#times")) === "10" && (await page.inputValue("#out")) === "", `${label}: defaults`);
+  await page.fill("#src", "Hello");
+  expect((await page.inputValue("#out")) === Array(10).fill("Hello").join("\n"), `${label}: 10 lines`);
+  expect((await page.textContent("#counts")).startsWith("10 copies"), `${label}: counts ${await page.textContent("#counts")}`);
+  await page.fill("#times", "3");
+  await page.locator('input[name="separator"][value="space"]').check({ force: true });
+  expect((await page.inputValue("#out")) === "Hello Hello Hello", `${label}: space gave ${JSON.stringify(await page.inputValue("#out"))}`);
+  await page.locator('input[name="separator"][value="custom"]').check({ force: true });
+  expect(await page.isVisible("#custom"), `${label}: custom field hidden`);
+  await page.fill("#custom", "-");
+  expect((await page.inputValue("#out")) === "Hello-Hello-Hello", `${label}: custom gave ${await page.inputValue("#out")}`);
+  await page.locator('input[name="separator"][value="newline"]').check({ force: true });
+  await page.check('input[data-option="numbered"]');
+  expect((await page.inputValue("#out")) === "1. Hello\n2. Hello\n3. Hello", `${label}: numbered gave ${JSON.stringify(await page.inputValue("#out"))}`);
+  await page.uncheck('input[data-option="numbered"]');
+  await page.check('input[data-option="perLine"]');
+  await page.fill("#times", "2");
+  await page.fill("#src", "a\nb");
+  expect((await page.inputValue("#out")) === "a\na\nb\nb", `${label}: per line gave ${JSON.stringify(await page.inputValue("#out"))}`);
+  await page.click('[data-times="1000"]');
+  expect((await page.inputValue("#times")) === "1000" && (await page.inputValue("#out")).split("\n").length === 2000, `${label}: preset`);
+  await page.fill("#times", "99999");
+  await page.locator("#times").dispatchEvent("change");
+  expect((await page.inputValue("#times")) === "10000", `${label}: count not capped`);
+  await page.uncheck('input[data-option="perLine"]');
+  await page.fill("#src", "x".repeat(1000));
+  expect((await page.textContent("#status")).includes("5 million") && (await page.inputValue("#out")).length <= 5000000, `${label}: output cap ${await page.textContent("#status")}`);
+  await page.fill("#times", "0");
+  await page.fill("#src", "\u{1F468}\u200D\u{1F469}");
+  expect((await page.inputValue("#out")) === "\u{1F468}\u200D\u{1F469}" && (await page.textContent("#status")) === "", `${label}: zero count or emoji`);
+  await page.fill("#times", "4");
+  await page.click("#copy");
+  await page.waitForTimeout(150);
+  expect((await page.evaluate(() => navigator.clipboard.readText())) === Array(4).fill("\u{1F468}\u200D\u{1F469}").join("\n"), `${label}: copy`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.inputValue("#times")) === "4", `${label}: count not remembered`);
+  await page.click("#reset");
+  expect((await page.inputValue("#times")) === "10" && (await page.isChecked('input[name="separator"][value="newline"]')), `${label}: reset`);
+  await page.fill("#src", "Hello");
+  await page.screenshot({ path: `${shots}/en-repeater-${width}.png`, fullPage: true });
+  await langMenu(page, label, "en", { en: REPEAT, tr: "/tr/" }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 9, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 10, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/remove-line-breaks/"]').count()) === 1, `${label}: index does not link remove line breaks`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${INVISIBLE[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link the invisible character page`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/text-repeater/"]').count()) === 1, `${label}: index does not link the text repeater`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

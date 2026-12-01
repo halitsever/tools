@@ -503,6 +503,38 @@ ol {
   font-size: 13px;
 }
 
+/* text repeater */
+.rep-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 16px 24px;
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rep-bar > .field > legend {
+  float: none;
+}
+
+.rep-bar .seg-wrap {
+  grid-template-columns: repeat(auto-fit, minmax(5em, 1fr));
+}
+
+.rep-times {
+  display: flex;
+  gap: 8px;
+}
+
+.rep-times .input {
+  flex: 1;
+  min-width: 5em;
+}
+
+.rep-times .btn {
+  height: 44px;
+  padding: 0 12px;
+}
+
 /* invisible character */
 .tool-block + .tool-block {
   margin-top: clamp(40px, 5vw, 56px);
@@ -1801,7 +1833,8 @@ code {
   }
 
   .opt-grid,
-  .lb-grid {
+  .lb-grid,
+  .rep-bar {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1948,7 +1981,8 @@ code {
 
   .meta-row,
   .options,
-  .reveal-wrap {
+  .reveal-wrap,
+  .rep-bar {
     padding-left: 16px;
     padding-right: 16px;
   }

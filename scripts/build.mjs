@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { pages, TOOLS, SITE } from "./content.mjs";
 import { FLAGS } from "./flags.mjs";
 import { BLANKS, MAX_COPIES, describe } from "../src/invisible.js";
+import { MAX_COUNT, DEFAULTS } from "../src/repeat.js";
 
 const ORIGIN = "https://tools.halit.org";
 const REPO = "https://github.com/halitsever/tools";
@@ -179,6 +180,13 @@ ${ARROW}
 <div class="demo-box demo-figure"><span class="tag">${esc(t.demoBefore)}</span><strong>${esc(t.demoNet)}</strong></div>
 ${ARROW}
 <div class="demo-box demo-figure"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoGross)}</strong><span class="sub">${esc(t.demoVatLabel)} ${esc(t.demoVat)}</span></div>
+</div>`;
+  }
+  if (t.demo === "repeat") {
+    return `<div class="demo" aria-hidden="true">
+<div class="demo-box demo-plain"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoFrom)}</div>
+${ARROW}
+<div class="demo-box demo-plain"><span class="tag">${esc(t.demoAfter)}</span>${esc(Array(t.demoCount).fill(t.demoFrom).join("\n"))}</div>
 </div>`;
   }
   if (t.demo === "invisible") {
@@ -386,6 +394,23 @@ ${textPanes(u)}
 </section>`;
 }
 
+/** Count and separator above the panes, since they change the output more than any other option. */
+function repeaterTool(page) {
+  const u = page.ui;
+  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
+<div class="rep-bar">
+<div class="field"><label for="times">${esc(u.times)}</label><div class="rep-times"><input id="times" class="input" type="number" inputmode="numeric" min="1" max="${MAX_COUNT}" step="1" value="${DEFAULTS.count}" aria-describedby="times-hint">${u.presets.map((n) => `<button type="button" class="btn btn-outline" data-times="${n}">${esc(n.toLocaleString(page.lang === "tr" ? "tr" : "en"))}</button>`).join("")}</div><small id="times-hint">${esc(u.timesHint)}</small></div>
+<fieldset class="field"><legend>${esc(u.separator)}</legend><div class="seg seg-radio seg-wrap">${u.separators.map(([v, l], i) => radio("separator", v, l, i === 0)).join("")}</div>
+<div class="field custom" id="custom-field" hidden><label for="custom">${esc(u.custom)}</label><input id="custom" class="input" type="text" autocomplete="off" spellcheck="false" placeholder="${esc(u.customPh)}"></div></fieldset>
+</div>
+${textPanes(u)}
+<fieldset class="options">
+<div class="options-head"><legend>${esc(u.options)}</legend><button type="button" class="btn btn-quiet" id="reset">${esc(u.reset)}</button></div>
+<div class="opt-grid">${page.options.map(checkbox).join("")}</div>
+</fieldset>
+</section>`;
+}
+
 const SWAP = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13"/></svg>`;
 const OPEN = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 2.5H4.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V6M9 2.5 12.5 6M9 2.5V6h3.5"/></svg>`;
 const MINUS = `<svg class="sign" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3 6h6"/></svg>`;
@@ -533,7 +558,7 @@ ${row("weekend", u.weekend)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -688,7 +713,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
 
 const built = [];
 for (const page of pages.list) {
