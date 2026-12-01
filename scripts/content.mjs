@@ -1,6 +1,7 @@
 /** Page copy for both languages. The Turkish pages are written in Turkish, not translated line by line. */
 import { flipText, FLIP_TABLE } from "../src/flip.js";
 import { toSymbolic } from "../src/chmod.js";
+import { STOPWORDS } from "../src/frequency.js";
 
 const k = (...keys) => keys.map((key) => `<kbd>${key}</kbd>`).join("+");
 const a = (href, text) => `<a href="${href}" rel="noopener">${text}</a>`;
@@ -603,6 +604,39 @@ export const TOOLS = [
       demoAfter: "Sayım",
       demoFromText: "İstanbul'da 3 gün kaldım.",
       demoToText: "4 kelime · 25 karakter",
+    },
+  },
+  {
+    id: "word-frequency-counter",
+    en: {
+      path: "/word-frequency-counter/",
+      name: "Word frequency counter",
+      blurb: "Ranks every word in a text by how often it appears, with counts and percentages, two- and three-word phrases, stop word filtering and CSV export.",
+      about: [
+        "Paste text and see every word ranked by how often it appears, with its count and its share of all words.",
+        "Counts two- and three-word phrases too, skips stop words on request and exports the table as CSV.",
+      ],
+      demo: "pair",
+      demoBefore: "Text",
+      demoAfter: "Most frequent",
+      demoFromText: "the cat and the hat",
+      demoToText: "the 2 · and 1 · cat 1",
+    },
+    tr: {
+      path: "/word-frequency-counter/",
+      lang: "en",
+      name: "Kelime sıklığı sayacı (İngilizce)",
+      blurb: "Metindeki her kelimeyi kaç kez geçtiğine göre sıralar; sayı ve yüzdeyle, iki ve üç kelimelik ifadelerle, CSV olarak indirme seçeneğiyle. Sayfa İngilizce.",
+      about: [
+        "Metni yapıştır, her kelimenin kaç kez geçtiğini ve tüm kelimeler içindeki payını gör.",
+        "İki ve üç kelimelik ifadeleri de sayar, tabloyu CSV olarak verir. Türkçe büyük-küçük harf seçeneği var; sayfa yalnızca İngilizce.",
+      ],
+      demo: "pair",
+      demoBefore: "Metin",
+      demoAfter: "En sık",
+      demoFromText: "bir elma bir armut",
+      demoToText: "bir 2 · armut 1 · elma 1",
+      badge: "İngilizce",
     },
   },
 ];
@@ -3788,8 +3822,161 @@ const trCounter = {
 };
 trCounter.jsonLd = [toolPage("tr", trCounter, counters), faqLd(trCounter.faq)];
 
+const frequencies = TOOLS[16];
+const FREQ_SRC = {
+  uax29: "https://www.unicode.org/reports/tr29/",
+  segmenter: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter",
+  spam: "https://developers.google.com/search/docs/essentials/spam-policies#keyword-stuffing",
+  excel: "https://learn.microsoft.com/en-us/office/troubleshoot/excel/formulas-to-count-occurrences-in-excel",
+  counter: "https://docs.python.org/3/library/collections.html#collections.Counter",
+};
+const stopwordList = `<p class="stopwords mono">${[...STOPWORDS].join(", ")}</p>`;
+
+const enFrequency = {
+  kind: "tool",
+  tool: "frequency",
+  script: "word-frequency-counter.js",
+  lang: "en",
+  path: frequencies.en.path,
+  og: "word-frequency-counter",
+  title: "Word Frequency Counter: Count Repeated Words and Phrases",
+  ogTitle: "Word frequency counter",
+  description: "Paste text and see each word ranked by how often it appears, with counts and percentages. Count two- and three-word phrases, skip stop words, export CSV.",
+  h1: "Count how often each word appears in a text",
+  lede: "Paste text and every word is ranked by how often it appears, with its count and its share of all words. Switch to two- or three-word phrases, leave out common words like the and of, then copy the table or download it as CSV. Nothing you paste leaves this tab.",
+  ui: {
+    toolLabel: "Word frequency counter",
+    size: "Count",
+    sizes: [
+      ["1", "Words"],
+      ["2", "2-word phrases"],
+      ["3", "3-word phrases"],
+    ],
+    min: "Minimum length",
+    minPh: "1",
+    minHint: "In characters. Shorter words are left out.",
+    input: "Text",
+    paste: "Paste from clipboard",
+    clear: "Clear",
+    placeholder: "Type or paste the text to analyse.",
+    output: "Frequency",
+    copy: "Copy table",
+    copied: "Copied",
+    csv: "Download CSV",
+    rank: "Rank",
+    word: "Word",
+    phrase: "Phrase",
+    count: "Count",
+    share: "Percent",
+    empty: "The ranked words appear here.",
+    zero: "0 words · 0 unique",
+    options: "Options",
+    reset: "Reset options",
+    noscript: "This tool needs JavaScript. In Python, collections.Counter(re.findall(r\"[\\w']+\", text.lower())).most_common(20) lists the 20 most common words.",
+    messages: {
+      words: ["word", "words"],
+      unique: "{n} unique",
+      uniquePhrases: ["phrase", "phrases"],
+      shown: "showing the top {n}",
+      word: "Word",
+      phrase: "Phrase",
+      pasted: "Pasted from the clipboard.",
+      clipboardEmpty: "The clipboard has no text.",
+      pasteDenied: "The browser did not allow clipboard access. Click the box and press Ctrl+V (Command+V on a Mac).",
+      pasteUnsupported: "This browser cannot read the clipboard from a button. Click the box and press Ctrl+V (Command+V on a Mac).",
+      cleared: "Cleared.",
+      nothingToCopy: "Nothing to copy yet. Paste some text first.",
+      copied: "{n} rows copied. Paste them into a spreadsheet.",
+      copyFailed: "Copying failed. Try Download CSV instead.",
+      downloaded: "CSV downloaded.",
+      csvHeader: ["Rank", "Word", "Count", "Percent"],
+      csvHeaderPhrase: ["Rank", "Phrase", "Count", "Percent"],
+    },
+  },
+  options: [
+    { key: "ignoreCase", label: "Ignore case", hint: "The, THE and the count as one word.", default: true },
+    { key: "stopwords", label: "Leave out stop words", hint: "Skips common English words such as the, and, of and it's.", default: false },
+    { key: "numbers", label: "Count numbers", hint: "Off leaves out words with no letters, such as 2026 or 3.14.", default: true },
+    { key: "turkish", label: "Turkish casing", hint: "Lowercases I to ı and İ to i, so IŞIK and ışık match.", default: false },
+  ],
+  sourceLabel: "Sources",
+  sections: [
+    {
+      id: "how",
+      title: "How words are counted",
+      paragraphs: [
+        `Words are split at the ${a(FREQ_SRC.uax29, "Unicode word boundaries (UAX #29)")} that the browser's ${a(FREQ_SRC.segmenter, "Intl.Segmenter")} finds, so the tool works for any language that puts spaces between words. Punctuation, emoji and symbols are not words; #tag counts as tag.`,
+        "An apostrophe inside a word keeps it whole, so don't and it's are one word each, and a curly ’ counts the same as a straight '. Parts joined by a hyphen with no space count as one word, as in well-known or 2026-12-01. Numbers count as words unless Count numbers is off.",
+        "With Ignore case on, the list shows each word in lowercase. English rules lowercase I to i; Turkish text needs Turkish casing, where I becomes ı and İ becomes i, or IŞIK and ışık end up as two different words.",
+      ],
+    },
+    {
+      id: "phrases",
+      title: "Phrases, stop words and percentages",
+      paragraphs: [
+        "2-word and 3-word phrases are runs of consecutive words inside one sentence. A phrase never crosses a full stop, so the end of one sentence and the start of the next do not form a phrase.",
+        `Percent is the count divided by all words in the text, or by all phrases of that length, before any filter. This is what SEO tools call keyword density. There is no target value to aim for: ${a(FREQ_SRC.spam, "Google's spam policies")} name keyword stuffing, repeating words unnaturally to rank, as spam.`,
+        `Leave out stop words skips the ${STOPWORDS.size} common English words below. For phrases it drops those that start or end with one, like of the or the cat, and keeps those with one in the middle, like end of road.`,
+      ],
+      html: stopwordList,
+    },
+    {
+      id: "code",
+      title: "Word frequency in Excel and Python",
+      paragraphs: ["For text that is already in a spreadsheet or a program."],
+      rows: [
+        {
+          app: "Excel",
+          lines: [
+            `${c('=(LEN(A2)-LEN(SUBSTITUTE(LOWER(A2),"cat","")))/LEN("cat")')} counts how often cat appears in cell A2, in any case.`,
+            "It counts the letters inside longer words too, so category adds one. Excel has no function that ranks every word in a text.",
+          ],
+          sources: [["Formulas to count occurrences in Excel", FREQ_SRC.excel]],
+        },
+        {
+          app: "Python",
+          lines: [
+            `${c("collections.Counter(re.findall(r\"[\\w']+\", text.lower())).most_common(20)")} lists the 20 most common words with their counts.`,
+            `${c("[\\w']+")} keeps apostrophes inside words but splits at hyphens, so well-known becomes two words.`,
+          ],
+          sources: [["Python docs: collections.Counter", FREQ_SRC.counter]],
+        },
+      ],
+      note: "Each line was run and checked against the vendor's documentation on 1 December 2026.",
+    },
+  ],
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "How do I count how many times each word appears in a text?",
+      a: "Paste the text into the box. The table lists every word with the number of times it appears, the most frequent first, and updates as you type. Copy table puts the whole list on your clipboard.",
+    },
+    {
+      q: "What is keyword density?",
+      a: "The share of all words that one word or phrase takes up: its count divided by the total number of words, times 100. A word that appears 5 times in a 250-word text has a density of 2%. The Percent column shows this for every word.",
+    },
+    {
+      q: "Are The and the counted as the same word?",
+      a: "Yes, while Ignore case is on, which is the default. Turn it off to count The, THE and the separately.",
+    },
+    {
+      q: "Can I count phrases instead of single words?",
+      a: "Yes. Choose 2-word phrases or 3-word phrases above the text box. Phrases stay inside one sentence, and with Leave out stop words on, phrases that start or end with words like the or of are skipped.",
+    },
+    {
+      q: "How do I get the list into Excel or Google Sheets?",
+      a: "Copy table copies every row, not only the ones shown, with tabs between the columns; paste it into a sheet and each column lands in its own cell. Download CSV saves the same table as a file.",
+    },
+    {
+      q: "Is the text I paste uploaded or saved?",
+      a: "No. The counting runs in JavaScript inside this tab, and the page never sends or stores your text. It only remembers the options, in this browser. Page views are counted with Cloudflare Web Analytics, which never sees what you type.",
+    },
+  ],
+};
+enFrequency.jsonLd = [toolPage("en", enFrequency, frequencies), faqLd(enFrequency.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",
