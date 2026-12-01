@@ -513,6 +513,12 @@ ol {
   font-size: 17px;
 }
 
+/* special character remover: the keep list sits under the switches */
+.keep-row {
+  max-width: 30em;
+  margin-top: 16px;
+}
+
 /* text repeater */
 .rep-bar {
   display: grid;

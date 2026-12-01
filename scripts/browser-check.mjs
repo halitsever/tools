@@ -803,12 +803,78 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+const SPECIAL = { en: "/remove-special-characters/", tr: "/tr/turkce-karakter-temizleme/" };
+for (const lang of ["en", "tr"]) {
+  for (const width of [1440, 390]) {
+    const label = `${lang} special ${width}`;
+    const { context, page, errors } = await open(width, SPECIAL[lang], label);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "networkidle" });
+    const out = () => page.inputValue("#out");
+    await page.fill("#src", "İstanbul'da IŞIK, Çiğdem & Ünye! 100%");
+    const first = lang === "en" ? "Istanbulda ISIK Cigdem Unye 100" : "Istanbul'da ISIK, Cigdem & Unye! 100%";
+    expect((await out()) === first, `${label}: default gave ${await out()}`);
+    expect((await page.textContent("#counts")).startsWith(lang === "en" ? "5 letters converted · 5 characters removed" : "5 harf çevrildi"), `${label}: counts ${await page.textContent("#counts")}`);
+    if (lang === "tr") {
+      await page.check('input[data-option="symbols"]');
+      await page.check('input[data-option="spaces"]');
+    }
+    await page.check('input[data-option="lowercase"]');
+    expect((await out()) === "istanbulda isik cigdem unye 100", `${label}: lowercase gave ${await out()}`);
+    await page.fill("#keep", "@ . -");
+    await page.fill("#src", "mail@site.com, 2026-12-01 #tag");
+    expect((await out()) === "mail@site.com 2026-12-01 tag", `${label}: keep gave ${await out()}`);
+    await page.fill("#keep", "");
+    await page.check('input[data-option="space"]');
+    await page.fill("#src", "one/two,three");
+    expect((await out()) === "one two three", `${label}: space gave ${await out()}`);
+    await page.reload({ waitUntil: "networkidle" });
+    expect((await page.isChecked('input[data-option="space"]')) && (await page.isChecked('input[data-option="lowercase"]')), `${label}: options not remembered`);
+    await page.click("#reset");
+    expect(!(await page.isChecked('input[data-option="space"]')) && (await page.isChecked('input[data-option="accents"]')) && (await page.isChecked('input[data-option="symbols"]')) === (lang === "en"), `${label}: reset`);
+    expect((await page.isDisabled("#keep")) === (lang === "tr"), `${label}: keep list state`);
+    if (lang === "tr") {
+      await page.fill("#src", "BaÅŸÄ±mÄ±n aÄŸrÄ±sÄ± Ä°stanbul &#305; Ýzmir");
+      expect((await page.textContent("#status")).includes("Bozuk görünen harfleri düzelt"), `${label}: no garbled hint`);
+      await page.check('input[data-option="repair"]');
+      expect((await page.textContent("#status")) === "", `${label}: garbled hint stays`);
+      await page.uncheck('input[data-option="accents"]');
+      expect((await out()) === "Başımın ağrısı İstanbul ı İzmir", `${label}: repair gave ${await out()}`);
+      expect((await page.textContent("#counts")).startsWith("9 harf düzeltildi"), `${label}: repair counts ${await page.textContent("#counts")}`);
+      await page.check('input[data-option="accents"]');
+      expect((await out()) === "Basimin agrisi Istanbul i Izmir", `${label}: repair and convert gave ${await out()}`);
+      await page.click("#reset");
+    } else {
+      await page.uncheck('input[data-option="accents"]');
+      await page.fill("#src", "Crème brûlée, s'il vous plaît!");
+      expect((await out()) === "Crème brûlée sil vous plaît", `${label}: punctuation only gave ${await out()}`);
+      await page.click("#reset");
+      await page.check('input[data-option="ascii"]');
+      await page.fill("#src", "Привет, café 2");
+      expect((await out()) === "cafe 2", `${label}: ascii gave ${await out()}`);
+      await page.click("#reset");
+    }
+    await page.fill("#src", "  Şişli’de   güneş  ");
+    await page.click("#copy");
+    await page.waitForTimeout(150);
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied === (lang === "en" ? "Sislide gunes" : "  Sisli’de   gunes  "), `${label}: copy ${JSON.stringify(copied)}`);
+    await page.fill("#src", "");
+    expect((await out()) === "", `${label}: empty`);
+    await page.fill("#src", lang === "en" ? "Crème brûlée, 100%! Über Größe @home #2026" : "Çiğdem Işık'ın şiiri: \"Güneşli günler\" İzmir'de, 2026!");
+    await page.screenshot({ path: `${shots}/${lang}-special-${width}.png`, fullPage: true });
+    await langMenu(page, label, lang, SPECIAL, null);
+    finish(errors, label);
+    await context.close();
+  }
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 14, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 15, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
@@ -819,6 +885,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${FLIP[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link upside down text`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/chmod-calculator/"]').count()) === 1, `${label}: index does not link the chmod calculator`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/slug-generator/"]').count()) === 1, `${label}: index does not link the slug generator`);
+    if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SPECIAL[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link the special character remover`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

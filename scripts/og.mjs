@@ -126,7 +126,7 @@ ${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
 }
 
 const [enHome, trHome] = pages.list;
-const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal, flips, chmods, slugs] = TOOLS;
+const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal, flips, chmods, slugs, specials] = TOOLS;
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -148,6 +148,8 @@ const cards = [
   { file: "ters-yazi", label: "Araçlar", title: flips.tr.name, sub: "Yazını baş aşağı çevir; Türkçe harfler de döner.", url: "tools.halit.org/tr/ters-yazi", tool: { ...flips.tr, name: "" } },
   { file: "chmod-calculator", label: "Tools", title: chmods.en.name, sub: "Octal and symbolic Linux permissions, and the chmod command.", url: "tools.halit.org/chmod-calculator", tool: { ...chmods.en, name: "" } },
   { file: "slug-generator", label: "Tools", title: slugs.en.name, sub: "Titles to clean URL slugs, with Turkish and accented letters.", url: "tools.halit.org/slug-generator", tool: { ...slugs.en, name: "" } },
+  { file: "remove-special-characters", label: "Tools", title: specials.en.name, sub: "Strip punctuation, symbols and accents. Keep what you choose.", url: "tools.halit.org/remove-special-characters", tool: { ...specials.en, name: "" } },
+  { file: "turkce-karakter-temizleme", label: "Araçlar", title: specials.tr.name, sub: "ç, ğ, ı, ö, ş ve ü harflerini İngilizce karakterlere çevir.", url: "tools.halit.org/tr/turkce-karakter-temizleme", tool: { ...specials.tr, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 
