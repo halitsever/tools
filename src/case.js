@@ -75,24 +75,22 @@ export function capitalizeWords(text, { lang = "en", keepMixed = true } = {}) {
 /** English "i" on its own, and in i'm, i've, i'd, i'll, is always a capital. */
 const PRONOUN_I = /^i(?:['\u2019](?:m|ve|d|ll))?$/;
 
+/** A sentence runs to end punctuation followed by a space, or to the end of the line. */
+const SENTENCE = /(?:[^\n.!?\u2026]|[.!?\u2026](?![.!?\u2026]*["'\u2019\u201D)]*(?:\s|$)))*(?:[.!?\u2026]+["'\u2019\u201D)]*|\n|$)/gu;
+
 export function sentenceCase(text, { lang = "en", keepMixed = true } = {}) {
-  const s = String(text ?? "");
-  const lineStarts = [0, ...[...s.matchAll(/\n/g)].map((m) => m.index + 1)];
-  const lineOf = (offset) => s.slice(lineStarts.findLast((i) => i <= offset), (s.indexOf("\n", offset) + 1 || s.length + 1) - 1);
-  let start = true;
-  let last = 0;
-  return s.replace(WORD, (word, offset) => {
-    const gap = s.slice(last, offset);
-    last = offset + word.length;
-    const keep = keepMixed && !shouting(lineOf(offset));
-    if (/[.!?\u2026]["'\u2019\u201D)]*\s|\n/u.test(gap)) start = true;
-    let out;
-    if (keep && keepAsTyped(word)) out = word;
-    else if (start) out = capFirst(word, lang);
-    else if (lang !== "tr" && PRONOUN_I.test(lower(word, lang))) out = capFirst(word, lang);
-    else out = lower(word, lang);
-    start = false;
-    return out;
+  return String(text ?? "").replace(SENTENCE, (sentence) => {
+    const keep = keepMixed && !shouting(sentence);
+    let first = true;
+    return sentence.replace(WORD, (word) => {
+      let out;
+      if (keep && keepAsTyped(word)) out = word;
+      else if (first) out = capFirst(word, lang);
+      else if (lang !== "tr" && PRONOUN_I.test(lower(word, lang))) out = capFirst(word, lang);
+      else out = lower(word, lang);
+      first = false;
+      return out;
+    });
   });
 }
 

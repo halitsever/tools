@@ -68,6 +68,9 @@ test("sentence case starts each sentence and line with a capital", () => {
   assert.equal(sentenceCase("yes, i think i'm right"), "Yes, I think I'm right");
   assert.equal(sentenceCase("İYİ AKŞAMLAR. İYİ GECELER", { lang: "tr" }), "İyi akşamlar. İyi geceler");
   assert.equal(sentenceCase("he said \"stop.\" then left"), "He said \"stop.\" Then left");
+  assert.equal(sentenceCase("I THINK SO. i do"), "I think so. I do");
+  assert.equal(sentenceCase("see example.com for more. ok"), "See example.com for more. Ok");
+  assert.equal(sentenceCase("pi is 3.14 or so... really? yes"), "Pi is 3.14 or so... Really? Yes");
 });
 
 test("sentence case in Turkish does not capitalise a lone i", () => {
