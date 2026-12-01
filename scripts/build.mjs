@@ -418,6 +418,22 @@ ${sec.note ? `<p class="checked">${esc(sec.note)}</p>` : ""}
 </section>`;
 }
 
+/** The quick answer for how-to searches: one row per app, a Windows and a Mac column, sources under the table. */
+function quickTable(page) {
+  const q = page.quick;
+  const cell = (v, label) => `<td data-label="${esc(label)}"><span>${v ?? `<span class="na">${esc(q.none)}</span>`}</span></td>`;
+  const rows = q.rows.map((r) => `<tr><th scope="row">${esc(r.app)}</th>${cell(r.win, q.win)}${cell(r.mac, q.mac)}</tr>`).join("");
+  return `<section class="quick" aria-labelledby="quick">
+<h2 id="quick">${esc(q.title)}</h2>
+<div class="quick-table"><table>
+<thead><tr><th scope="col">${esc(q.app)}</th><th scope="col">${esc(q.win)}</th><th scope="col">${esc(q.mac)}</th></tr></thead>
+<tbody>${rows}</tbody>
+</table></div>
+<p class="src">${esc(page.sourceLabel)}: ${q.sources.map(([t, href]) => `<a href="${esc(href)}" rel="noopener">${esc(t)}</a>`).join(", ")}</p>
+<p class="checked">${esc(q.note)}</p>
+</section>`;
+}
+
 function toolPage(page) {
   const u = page.ui;
   const strings = JSON.stringify(u.messages);
@@ -434,7 +450,9 @@ function toolPage(page) {
 <h1>${esc(page.h1)}</h1>
 <p class="lede">${esc(page.lede)}</p>
 </section>
+${page.quick ? quickTable(page) : ""}
 <div class="tool-wrap">
+${page.toolTitle ? `<div class="tool-head"><h2 id="tool">${esc(page.toolTitle)}</h2><p>${esc(page.toolIntro)}</p></div>` : ""}
 ${TOOL_BODY[page.tool](page)}
 <noscript><p class="noscript">${esc(u.noscript)}</p></noscript>
 </div>
