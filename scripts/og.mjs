@@ -68,6 +68,12 @@ function caseDemo(t) {
 <div class="box plain"><span class="tag">${esc(t.demoAfter)}</span>${esc(t.demoTo)}</div></div>`;
 }
 
+function pairDemo(t) {
+  return `<div class="demo"><div class="box plain"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoFromText)}</div>
+<div class="arrow">${arrow}</div>
+<div class="box plain"><span class="tag">${esc(t.demoAfter)}</span>${esc(t.demoToText)}</div></div>`;
+}
+
 function repeatDemo(t) {
   return `<div class="demo"><div class="box plain"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoFrom)}</div>
 <div class="arrow">${arrow}</div>
@@ -88,7 +94,9 @@ function colorDemo(t) {
 }
 
 function html({ label, title, sub, url, tool }) {
-  const demo = tool?.demo === "repeat"
+  const demo = tool?.demo === "pair"
+    ? pairDemo(tool)
+    : tool?.demo === "repeat"
     ? repeatDemo(tool)
     : tool?.demo === "invisible"
     ? invisibleDemo(tool)
@@ -118,7 +126,7 @@ ${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
 }
 
 const [enHome, trHome] = pages.list;
-const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater] = TOOLS;
+const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal] = TOOLS;
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -135,6 +143,7 @@ const cards = [
   { file: "invisible-character", label: "Tools", title: blanks.en.name, sub: "Copy real blank Unicode characters and find hidden ones in text.", url: "tools.halit.org/invisible-character", tool: { ...blanks.en, name: "" } },
   { file: "gorunmez-harf", label: "Araçlar", title: blanks.tr.name, sub: "Gerçek boş Unicode karakterlerini kopyala, metindeki gizlileri bul.", url: "tools.halit.org/tr/gorunmez-harf", tool: { ...blanks.tr, name: "" } },
   { file: "text-repeater", label: "Tools", title: repeater.en.name, sub: "Repeat any text or emoji up to 10,000 times, with any separator.", url: "tools.halit.org/text-repeater", tool: { ...repeater.en, name: "" } },
+  { file: "reverse-text", label: "Tools", title: reversal.en.name, sub: "Write text backwards by letter, word or line. Emoji stay whole.", url: "tools.halit.org/reverse-text", tool: { ...reversal.en, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 

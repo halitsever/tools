@@ -182,6 +182,13 @@ ${ARROW}
 <div class="demo-box demo-figure"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoGross)}</strong><span class="sub">${esc(t.demoVatLabel)} ${esc(t.demoVat)}</span></div>
 </div>`;
   }
+  if (t.demo === "pair") {
+    return `<div class="demo" aria-hidden="true">
+<div class="demo-box demo-plain"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoFromText)}</div>
+${ARROW}
+<div class="demo-box demo-plain"><span class="tag">${esc(t.demoAfter)}</span>${esc(t.demoToText)}</div>
+</div>`;
+  }
   if (t.demo === "repeat") {
     return `<div class="demo" aria-hidden="true">
 <div class="demo-box demo-plain"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoFrom)}</div>
@@ -558,7 +565,7 @@ ${row("weekend", u.weekend)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, reverse: caseTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -713,7 +720,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
 
 const built = [];
 for (const page of pages.list) {
