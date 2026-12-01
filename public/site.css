@@ -1781,6 +1781,72 @@ code {
   display: none;
 }
 
+/* word frequency counter: the table scrolls inside the output pane */
+.pane-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* a fixed height, or a long list would stretch both panes */
+.freq-wrap {
+  flex: none;
+  height: 440px;
+  min-height: 0;
+  overflow: auto;
+  background: color-mix(in srgb, var(--muted) 45%, var(--card));
+}
+
+.freq-wrap:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.freq-empty {
+  padding: 16px 20px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+}
+
+.freq-empty[hidden],
+.freq[hidden] {
+  display: none;
+}
+
+.freq th {
+  position: sticky;
+  top: 0;
+  background: var(--card);
+}
+
+.freq th:first-child,
+.freq td:first-child {
+  width: 4.5em;
+  padding-left: 20px;
+  color: var(--muted-foreground);
+}
+
+.freq .word {
+  overflow-wrap: anywhere;
+}
+
+.freq td:last-child,
+.freq th:last-child {
+  padding-right: 20px;
+}
+
+.stopwords {
+  max-width: 72ch;
+  margin-top: 16px;
+  color: var(--muted-foreground);
+  font: 400 13px/1.7 var(--font-mono);
+}
+
+@media (max-width: 833px) {
+  .freq-wrap {
+    height: 360px;
+  }
+}
+
 /* word and character counter: the text gets the wider column */
 .counter {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);

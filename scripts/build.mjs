@@ -523,6 +523,35 @@ ${row("reading", u.reading)}
 </section>`;
 }
 
+/** Phrase length and minimum length above the panes, the ranked table where the output text would be. */
+function frequencyTool(page) {
+  const u = page.ui;
+  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
+<div class="rep-bar">
+<fieldset class="field"><legend>${esc(u.size)}</legend><div class="seg seg-radio">${u.sizes.map(([v, l], i) => radio("size", v, l, i === 0)).join("")}</div></fieldset>
+<div class="field"><label for="min">${esc(u.min)}</label><input id="min" class="input" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="${esc(u.minPh)}" aria-describedby="min-hint"><small id="min-hint">${esc(u.minHint)}</small></div>
+</div>
+<div class="panes">
+<div class="pane">
+<div class="pane-head"><label for="src">${esc(u.input)}</label><div class="pane-actions"><button type="button" class="btn btn-outline" id="paste">${esc(u.paste)}</button><button type="button" class="btn btn-quiet" id="clear">${esc(u.clear)}</button></div></div>
+<textarea id="src" spellcheck="false" autocomplete="off" placeholder="${esc(u.placeholder)}"></textarea>
+</div>
+<div class="pane out">
+<div class="pane-head"><span class="pane-title" id="freq-title">${esc(u.output)}</span><div class="pane-actions"><button type="button" class="btn btn-outline" id="csv">${esc(u.csv)}</button><button type="button" class="btn btn-primary" id="copy"><span class="idle">${esc(u.copy)}</span><span class="done">${CHECK}${esc(u.copied)}</span></button></div></div>
+<div class="freq-wrap" role="region" aria-labelledby="freq-title" tabindex="0">
+<p class="freq-empty" id="empty">${esc(u.empty)}</p>
+<table class="found freq" id="table" hidden><thead><tr><th scope="col" class="n">${esc(u.rank)}</th><th scope="col" id="col-word">${esc(u.word)}</th><th scope="col" class="n">${esc(u.count)}</th><th scope="col" class="n">${esc(u.share)}</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+</div>
+</div>
+<div class="meta-row"><span id="counts">${esc(u.zero)}</span><span class="status" id="status" role="status" aria-live="polite"></span></div>
+<fieldset class="options">
+<div class="options-head"><legend>${esc(u.options)}</legend><button type="button" class="btn btn-quiet" id="reset">${esc(u.reset)}</button></div>
+<div class="opt-grid">${page.options.map(checkbox).join("")}</div>
+</fieldset>
+</section>`;
+}
+
 const SWAP = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13"/></svg>`;
 const OPEN = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 2.5H4.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V6M9 2.5 12.5 6M9 2.5V6h3.5"/></svg>`;
 const MINUS = `<svg class="sign" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3 6h6"/></svg>`;
@@ -670,7 +699,7 @@ ${row("weekend", u.weekend)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -826,7 +855,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
 
 const built = [];
 for (const page of pages.list) {

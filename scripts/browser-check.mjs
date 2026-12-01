@@ -921,12 +921,64 @@ for (const width of [1280, 390]) {
   await context.close();
 }
 
+const FREQUENCY = "/word-frequency-counter/";
+for (const width of [1280, 390]) {
+  const label = `en frequency ${width}`;
+  const { context, page, errors } = await open(width, FREQUENCY, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const rows = () => page.$$eval("#rows tr", (trs) => trs.map((tr) => [...tr.children].map((td) => td.textContent)));
+  expect(await page.isVisible("#empty"), `${label}: empty note hidden`);
+  await page.fill("#src", "The cat and the hat. The cat sat. Don't stop, don’t!");
+  let r = await rows();
+  expect(JSON.stringify(r.slice(0, 3)) === JSON.stringify([["1", "the", "3", "27.27"], ["2", "cat", "2", "18.18"], ["3", "don't", "2", "18.18"]]), `${label}: words ${JSON.stringify(r.slice(0, 3))}`);
+  expect((await page.textContent("#counts")) === "11 words · 7 unique", `${label}: counts ${await page.textContent("#counts")}`);
+  await page.check('input[data-option="stopwords"]');
+  r = await rows();
+  expect(r.map((x) => x[1]).join(",") === "cat,hat,sat,stop", `${label}: stop words ${JSON.stringify(r)}`);
+  await page.locator('input[name="size"][value="2"]').check({ force: true });
+  await page.fill("#src", "Word frequency counter. A word frequency counter counts words.");
+  r = await rows();
+  expect(r[0][1] === "frequency counter" && r[0][2] === "2" && r[1][1] === "word frequency" && (await page.textContent("#col-word")) === "Phrase", `${label}: phrases ${JSON.stringify(r)}`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.isChecked('input[name="size"][value="2"]')) && (await page.isChecked('input[data-option="stopwords"]')), `${label}: options not remembered`);
+  await page.click("#reset");
+  expect((await page.isChecked('input[name="size"][value="1"]')) && !(await page.isChecked('input[data-option="stopwords"]')), `${label}: reset`);
+  await page.fill("#src", "IŞIK ışık İzmir izmir 2026 a");
+  expect((await rows()).map((x) => x[1]).join(",") === "izmir,2026,a,işik,ışık", `${label}: english casing ${JSON.stringify(await rows())}`);
+  await page.check('input[data-option="turkish"]');
+  await page.uncheck('input[data-option="numbers"]');
+  await page.fill("#min", "2");
+  expect((await rows()).map((x) => x[1]).join(",") === "ışık,izmir", `${label}: turkish ${JSON.stringify(await rows())}`);
+  await page.click("#reset");
+  await page.fill("#src", "Alpha beta beta");
+  await page.click("#copy");
+  await page.waitForTimeout(150);
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied === "Rank\tWord\tCount\tPercent\n1\tbeta\t2\t66.67\n2\talpha\t1\t33.33", `${label}: copy ${JSON.stringify(copied)}`);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#csv")]);
+  const file = await download.path();
+  const { readFile: rf } = await import("node:fs/promises");
+  const csv = (await rf(file, "utf8")).replace(/^\uFEFF/, "");
+  expect(download.suggestedFilename() === "word-frequency.csv" && csv === "Rank,Word,Count,Percent\r\n1,beta,2,66.67\r\n2,alpha,1,33.33", `${label}: csv ${JSON.stringify(csv)}`);
+  const words = Array.from({ length: 700 }, (_, i) => `w${i}`).join(" ");
+  await page.fill("#src", words);
+  expect((await page.locator("#rows tr").count()) === 500 && (await page.textContent("#counts")).includes("showing the top 500"), `${label}: row cap`);
+  await page.fill("#src", "");
+  expect(await page.isVisible("#empty"), `${label}: empty after clear`);
+  await page.fill("#src", "A word frequency counter shows how often each word appears in a text. Paste a text, and the counter ranks every word, so the words you repeat most stand out. The counter also counts phrases.");
+  await page.screenshot({ path: `${shots}/en-frequency-${width}.png`, fullPage: true });
+  await langMenu(page, label, "en", { en: FREQUENCY, tr: "/tr/" }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 16, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 17, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
@@ -939,6 +991,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/slug-generator/"]').count()) === 1, `${label}: index does not link the slug generator`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SPECIAL[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link the special character remover`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/karakter-sayaci/"]').count()) === 1, `${label}: index does not link the counter`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/word-frequency-counter/"]').count()) === 1, `${label}: index does not link the word frequency counter`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

@@ -126,7 +126,7 @@ ${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
 }
 
 const [enHome, trHome] = pages.list;
-const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal, flips, chmods, slugs, specials, counters] = TOOLS;
+const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal, flips, chmods, slugs, specials, counters, frequencies] = TOOLS;
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -151,6 +151,7 @@ const cards = [
   { file: "remove-special-characters", label: "Tools", title: specials.en.name, sub: "Strip punctuation, symbols and accents. Keep what you choose.", url: "tools.halit.org/remove-special-characters", tool: { ...specials.en, name: "" } },
   { file: "turkce-karakter-temizleme", label: "Araçlar", title: specials.tr.name, sub: "ç, ğ, ı, ö, ş ve ü harflerini İngilizce karakterlere çevir.", url: "tools.halit.org/tr/turkce-karakter-temizleme", tool: { ...specials.tr, name: "" } },
   { file: "karakter-sayaci", label: "Araçlar", title: counters.tr.name, sub: "Kelime, karakter, harf ve cümle sayısı, okuma süresiyle.", url: "tools.halit.org/tr/karakter-sayaci", tool: { ...counters.tr, name: "" } },
+  { file: "word-frequency-counter", label: "Tools", title: frequencies.en.name, sub: "Rank every word and phrase by how often it appears.", url: "tools.halit.org/word-frequency-counter", tool: { ...frequencies.en, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 
