@@ -1,4 +1,5 @@
 /** Page copy for both languages. The Turkish pages are written in Turkish, not translated line by line. */
+import { flipText, FLIP_TABLE } from "../src/flip.js";
 
 const k = (...keys) => keys.map((key) => `<kbd>${key}</kbd>`).join("+");
 const a = (href, text) => `<a href="${href}" rel="noopener">${text}</a>`;
@@ -440,6 +441,37 @@ export const TOOLS = [
       demoFromText: "Merhaba dünya",
       demoToText: "aynüd abahreM",
       badge: "İngilizce",
+    },
+  },
+  {
+    id: "upside-down-text",
+    en: {
+      path: "/upside-down-text/",
+      name: "Upside down text",
+      blurb: "Turns text upside down with Unicode letters that look rotated, accents and capitals included, so it can be pasted into any app as plain text.",
+      about: [
+        "Type text and get it upside down, ready to paste into a message, a bio or a game name.",
+        "Every letter is a real Unicode character, many of them officially named TURNED, and accents move to the other side.",
+      ],
+      demo: "pair",
+      demoBefore: "Text",
+      demoAfter: "Upside down",
+      demoFromText: "Hello world",
+      demoToText: flipText("Hello world"),
+    },
+    tr: {
+      path: "/tr/ters-yazi/",
+      name: "Ters yazı",
+      blurb: "Yazıyı baş aşağı çevirir; Türkçe harfler, büyük harfler ve işaretler de döner. Sonuç düz metin olduğu için her uygulamaya yapıştırılır.",
+      about: [
+        "Yazını yaz, baş aşağı hâlini al; mesaja, profile ya da oyun ismine yapıştırmaya hazır.",
+        "Her harf gerçek bir Unicode karakteri; ç, ğ, ı, İ, ö, ş ve ü da dönüyor.",
+      ],
+      demo: "pair",
+      demoBefore: "Metin",
+      demoAfter: "Ters",
+      demoFromText: "Merhaba dünya",
+      demoToText: flipText("Merhaba dünya"),
     },
   },
 ];
@@ -2628,6 +2660,7 @@ const enReverse = {
       paragraphs: [
         `Reversing a string one code unit at a time, as a quick script would, breaks anything built from several code points: a family emoji falls apart into single people, a flag into two letters, and an accent jumps onto the wrong letter. This tool reverses ${a(REV_SRC.uax29, "grapheme clusters")}, the characters as you see them, found with the browser's ${a(REV_SRC.segmenter, "Intl.Segmenter")}. Each emoji, flag and accented letter moves as one piece.`,
         `Brackets need one more step. Reversed, "(hello)" reads ")olleh(", because the opening bracket is now on the right. Keep brackets facing the right way swaps each bracket for its mirror image from the Unicode ${a(REV_SRC.mirroring, "Bidi_Mirroring_Glyph")} list: round, square, curly and angle brackets, guillemets and the CJK brackets.`,
+        `Reversed text keeps every letter the right way up. To turn the letters over as well, use <a href="/upside-down-text/">Upside down text</a>.`,
       ],
     },
     {
@@ -2675,8 +2708,219 @@ const enReverse = {
 };
 enReverse.jsonLd = [webApp("en", enReverse, reversal), faqLd(enReverse.faq)];
 
+const flips = TOOLS[11];
+const FLIP_SRC = {
+  namesList: "https://www.unicode.org/Public/UCD/latest/ucd/NamesList.txt",
+  ipa: "https://www.unicode.org/charts/PDF/U0250.pdf",
+  letterlike: "https://www.unicode.org/charts/PDF/U2100.pdf",
+  lisu: "https://www.unicode.org/charts/PDF/UA4D0.pdf",
+  marks: "https://www.unicode.org/charts/PDF/U0300.pdf",
+  word: { en: "https://support.microsoft.com/en-us/office/graphics-visuals/rotate-or-flip-a-text-box-shape-wordart-or-picture", tr: "https://support.microsoft.com/tr-tr/office/graphics-visuals/rotate-or-flip-a-text-box-shape-wordart-or-picture" },
+};
+
+/** The full replacement table, built from the same data the converter uses. */
+function flipTable(head) {
+  const rows = FLIP_TABLE.map(([from, to, name]) => `<tr><td class="mono">${from === "<" ? "&lt;" : from === ">" ? "&gt;" : from === "&" ? "&amp;" : from === '"' ? "&quot;" : from}</td><td class="mono flip-to">${to === "<" ? "&lt;" : to === ">" ? "&gt;" : to}</td><td>U+${to.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")} ${name}</td></tr>`).join("");
+  return `<div class="found-wrap flip-table"><table class="found"><thead><tr><th scope="col">${head[0]}</th><th scope="col">${head[1]}</th><th scope="col">${head[2]}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+const flipMessages = {
+  en: {
+    characters: ["character", "characters"],
+    words: ["word", "words"],
+    lines: ["line", "lines"],
+    pasted: "Pasted from the clipboard.",
+    clipboardEmpty: "The clipboard has no text.",
+    pasteDenied: "The browser did not allow clipboard access. Click the box and press Ctrl+V (Command+V on a Mac).",
+    pasteUnsupported: "This browser cannot read the clipboard from a button. Click the box and press Ctrl+V (Command+V on a Mac).",
+    cleared: "Cleared.",
+    nothingToCopy: "Nothing to copy yet. Type some text first.",
+    copied: "Upside down text copied.",
+    copyFailed: "Copying failed. Select the text and press Ctrl+C (Command+C on a Mac).",
+  },
+  tr: {
+    characters: ["karakter", "karakter"],
+    words: ["kelime", "kelime"],
+    lines: ["satır", "satır"],
+    pasted: "Panodaki metin yapıştırıldı.",
+    clipboardEmpty: "Panoda metin yok.",
+    pasteDenied: "Tarayıcı panoya erişim izni vermedi. Kutuya tıklayıp Ctrl+V'ye bas (Mac'te Command+V).",
+    pasteUnsupported: "Bu tarayıcı panoyu bir düğmeyle okuyamıyor. Kutuya tıklayıp Ctrl+V'ye bas (Mac'te Command+V).",
+    cleared: "Temizlendi.",
+    nothingToCopy: "Kopyalanacak metin yok. Önce bir şey yaz.",
+    copied: "Ters yazı kopyalandı.",
+    copyFailed: "Kopyalanamadı. Metni seçip Ctrl+C'ye bas (Mac'te Command+C).",
+  },
+};
+
+const enFlip = {
+  kind: "tool",
+  tool: "flip",
+  script: "upside-down-text.js",
+  lang: "en",
+  path: flips.en.path,
+  alternates: pair(flips),
+  og: "upside-down-text",
+  title: "Upside Down Text Generator: Flip Text and Copy It",
+  ogTitle: "Upside down text",
+  description: "Turn text upside down with Unicode letters that look rotated, then copy and paste it into any app. Accents and capitals included. Runs in your browser.",
+  h1: "Turn text upside down",
+  lede: "Type or paste text and it comes out upside down as you type, ready to copy into a message, a bio or a game name. Every letter is a real Unicode character, so it pastes as text, not as a picture. Nothing you type leaves this tab.",
+  ui: {
+    toolLabel: "Upside down text generator",
+    input: "Text",
+    paste: "Paste from clipboard",
+    clear: "Clear",
+    placeholder: "Type or paste the text to turn upside down.",
+    output: "Upside down",
+    outPlaceholder: flipText("upside down text"),
+    copy: "Copy text",
+    copied: "Copied",
+    zero: "0 characters · 0 words · 0 lines",
+    options: "Options",
+    reset: "Reset options",
+    noscript: "This tool needs JavaScript. The table further down lists every replacement letter, so you can build the text by hand.",
+    messages: flipMessages.en,
+  },
+  options: [{ key: "reverse", label: "Reverse the order", hint: "On: reads right when the screen is turned around. Off: each letter flips in place.", default: true }],
+  sourceLabel: "Sources",
+  sections: [
+    {
+      id: "how",
+      title: "How upside down text works",
+      paragraphs: [
+        `There is no upside down font. The tool swaps each letter for a different Unicode character that looks like it turned 180 degrees, then reverses the order, so the text reads correctly when you turn the screen around. Many of the replacements are real phonetic letters whose ${a(FLIP_SRC.namesList, "Unicode names")} say exactly that: ɐ is LATIN SMALL LETTER TURNED A, ʇ is LATIN SMALL LETTER TURNED T and Ɐ is LATIN CAPITAL LETTER TURNED A, from the ${a(FLIP_SRC.ipa, "IPA Extensions")} and Latin extension blocks.`,
+        `Letters without a turned form borrow a lookalike. b and q swap places, as do d and p, n and u, 6 and 9. Capital B, D, J and R come from the ${a(FLIP_SRC.lisu, "Lisu")} script, whose letters happen to look like rotated Latin capitals, and F, G, Y and the ampersand come from the ${a(FLIP_SRC.letterlike, "Letterlike Symbols")} block. Symmetric letters such as o, s, x and z stay as they are.`,
+        `Accents move to the other side of the letter: ü becomes n with two dots below, é becomes ǝ with an acute below. The tool uses the matching ${a(FLIP_SRC.marks, "combining marks")} below for acute, grave, circumflex, caron, tilde, diaeresis, dot, ring, breve and macron, and a turned comma above for the cedilla. Emoji and characters with no turned form stay as they are and only change place.`,
+      ],
+    },
+    {
+      id: "fonts",
+      title: "Where it shows up correctly",
+      paragraphs: [
+        "Because the result is ordinary text, it pastes anywhere text goes: chat apps, social media bios and posts, comments, game names and documents. Whether each character shows depends on the fonts of the device reading it. Most phones and computers have fonts for the IPA letters used for most lowercase letters. The rarer characters, such as the turned digits ↊ and ↋ or the Lisu capitals, may show as an empty box on older systems.",
+        "Some sites limit names to plain Latin letters, so a username field may reject the result even where a message accepts it.",
+        `To rotate text visually in a document instead, put it in a text box and rotate the box: in ${a(FLIP_SRC.word.en, "Word, PowerPoint and Excel")}, drag its rotation handle or enter 180 in the Rotation box under More Rotation Options. Reversed letters without turning them over are on <a href="/reverse-text/">Reverse text</a>.`,
+      ],
+    },
+    {
+      id: "table",
+      title: "Every letter and its upside down form",
+      paragraphs: ["The converter uses this table. The third column names the Unicode character it puts in."],
+      html: flipTable(["Letter", "Upside down", "Unicode character"]),
+    },
+  ],
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "How do I write upside down text?",
+      a: "Type or paste your text into the first box. The upside down version appears in the second box as you type. Click Copy text and paste it wherever you want with Ctrl+V, or Command+V on a Mac. On a phone, tap Copy text, then long-press the text field and choose Paste.",
+    },
+    {
+      q: "Is there an upside down font?",
+      a: "No. The text is made of normal Unicode characters that look like upside down letters, such as ɐ for a and ʇ for t. That is why it keeps its look when you paste it somewhere else, unlike a font, which only changes how your own screen draws the text.",
+    },
+    {
+      q: "Why are some letters shown as boxes?",
+      a: "The device showing the text has no font with that character. The lowercase letters use widely supported phonetic characters; a few capitals and digits come from less common blocks and may appear as boxes on older systems.",
+    },
+    {
+      q: "Can I turn upside down text back?",
+      a: "Yes. Paste upside down text into the first box and it turns back, because each replacement maps back to its original letter. Letters that look the same both ways, such as l, o and x, stay as they are.",
+    },
+    {
+      q: "Is the text I type uploaded or saved?",
+      a: "No. The conversion runs in JavaScript inside this tab, and the page never sends or stores your text. It only remembers the Reverse the order option, in this browser. Page views are counted with Cloudflare Web Analytics, which never sees what you type.",
+    },
+  ],
+};
+enFlip.jsonLd = [webApp("en", enFlip, flips), faqLd(enFlip.faq)];
+
+const trFlip = {
+  kind: "tool",
+  tool: "flip",
+  script: "upside-down-text.js",
+  lang: "tr",
+  path: flips.tr.path,
+  alternates: pair(flips),
+  og: "ters-yazi",
+  title: "Ters Yazı Yazma: Metni Baş Aşağı Çevir ve Kopyala",
+  ogTitle: "Ters yazı",
+  description: "Yazını baş aşağı çevir, kopyala ve WhatsApp'tan Instagram'a istediğin yere yapıştır. Türkçe harfler ve büyük harfler de dönüyor. Tarayıcında çalışır.",
+  h1: "Yazını ters çevir, kopyala, yapıştır",
+  lede: "Yazdıkça metnin baş aşağı hâli çıkar; mesaja, profile ya da oyun ismine kopyalamaya hazır. Her harf gerçek bir Unicode karakteri, bu yüzden resim olarak değil yazı olarak yapışır. Yazdığın hiçbir şey bu sekmeden çıkmaz.",
+  ui: {
+    toolLabel: "Ters yazı aracı",
+    input: "Metin",
+    paste: "Panodan yapıştır",
+    clear: "Temizle",
+    placeholder: "Ters çevrilecek metni yaz ya da yapıştır.",
+    output: "Ters yazı",
+    outPlaceholder: flipText("ters yazı"),
+    copy: "Metni kopyala",
+    copied: "Kopyalandı",
+    zero: "0 karakter · 0 kelime · 0 satır",
+    options: "Seçenekler",
+    reset: "Varsayılanlara dön",
+    noscript: "Bu araç JavaScript ister. Aşağıdaki tabloda her harfin ters karşılığı var; metni elle de oluşturabilirsin.",
+    messages: flipMessages.tr,
+  },
+  options: [{ key: "reverse", label: "Sırayı da ters çevir", hint: "Açıkken ekran döndürülünce doğru okunur. Kapalıyken her harf yerinde döner.", default: true }],
+  sourceLabel: "Kaynaklar",
+  sections: [
+    {
+      id: "how",
+      title: "Ters yazı nasıl oluyor?",
+      paragraphs: [
+        `Baş aşağı bir yazı tipi yok. Araç her harfi, 180 derece dönmüş gibi görünen başka bir Unicode karakteriyle değiştirir, sonra sırayı ters çevirir; ekranı döndürünce yazı doğru okunur. Kullanılan harflerin çoğu, ${a(FLIP_SRC.namesList, "Unicode adı")} da bunu söyleyen gerçek fonetik harfler: ɐ LATIN SMALL LETTER TURNED A, ʇ LATIN SMALL LETTER TURNED T, Ɐ da LATIN CAPITAL LETTER TURNED A. Bunlar ${a(FLIP_SRC.ipa, "IPA Uzantıları")} ve Latin ek bloklarından geliyor.`,
+        `Dönük hâli olmayan harfler benzerini ödünç alır. b ile q, d ile p, n ile u, 6 ile 9 yer değiştirir. Büyük B, D, J ve R, harfleri dönmüş Latin büyük harflerine benzeyen ${a(FLIP_SRC.lisu, "Lisu")} alfabesinden; F, G, Y ve & işareti ${a(FLIP_SRC.letterlike, "Harf Benzeri Semboller")} bloğundan gelir. o, s, x ve z gibi simetrik harfler aynen kalır.`,
+        `Türkçe harflerdeki işaretler de harfin öbür yanına geçer: ü iki noktası altta bir n olur, ö iki noktası altta bir o, ğ altında ters bir yay işareti olan ƃ olur. İ, altı noktalı I'ya; ı yine ı'ya döner, ç ve ş'deki çengel de üste ters bir virgül olarak çıkar. Bunun için Unicode'daki ${a(FLIP_SRC.marks, "birleşen işaretler")} kullanılır. Emojiler ve dönük karşılığı olmayan karakterler aynen kalır, yalnızca yerleri değişir.`,
+      ],
+    },
+    {
+      id: "fonts",
+      title: "Nerede düzgün görünür?",
+      paragraphs: [
+        "Sonuç sıradan bir metin olduğu için yazı yapıştırılabilen her yere yapışır: WhatsApp, Instagram biyografisi, yorumlar, oyun isimleri, belgeler. Her karakterin görünüp görünmemesi, metni okuyan cihazın yazı tiplerine bağlı. Çoğu telefon ve bilgisayarda, küçük harflerin çoğunda kullanılan IPA harfleri için yazı tipi bulunur. Dönük rakamlar ↊ ve ↋ ya da Lisu büyük harfleri gibi daha nadir karakterler eski sistemlerde boş kutu olarak görünebilir.",
+        "Bazı siteler kullanıcı adlarında yalnızca düz Latin harflerine izin verir; mesaj kutusunun kabul ettiği ters yazıyı kullanıcı adı alanı reddedebilir.",
+        `Bir belgedeki yazıyı görsel olarak döndürmek istiyorsan yazıyı bir metin kutusuna koyup kutuyu döndür: ${a(FLIP_SRC.word.tr, "Word, PowerPoint ve Excel")}'de döndürme tutamacını sürükleyebilir ya da Diğer Döndürme Seçenekleri'nde açıyı 180 yapabilirsin.`,
+      ],
+    },
+    {
+      id: "table",
+      title: "Her harf ve ters hâli",
+      paragraphs: ["Araç bu tabloyu kullanır. Üçüncü sütunda yerine konan Unicode karakterinin adı yazar."],
+      html: flipTable(["Harf", "Ters hâli", "Unicode karakteri"]),
+    },
+  ],
+  faqTitle: "Sorular",
+  faq: [
+    {
+      q: "Ters yazı nasıl yazılır?",
+      a: "Metni ilk kutuya yaz ya da yapıştır. Ters hâli sen yazdıkça ikinci kutuda çıkar. Metni kopyala'ya tıkla, sonra istediğin yere Ctrl+V ile yapıştır (Mac'te Command+V). Telefonda Metni kopyala'ya dokun, sonra metin alanına basılı tutup Yapıştır'ı seç.",
+    },
+    {
+      q: "WhatsApp'ta ters yazı nasıl yapılır?",
+      a: "Mesajını bu sayfada ters çevir, Metni kopyala'ya dokun ve WhatsApp'ta mesaj kutusuna yapıştır. Ters yazı sıradan Unicode karakterlerinden oluştuğu için karşı taraf da aynı şekilde görür; çok eski bir telefonda birkaç nadir karakter kutu olarak çıkabilir.",
+    },
+    {
+      q: "Ters yazı fontu var mı?",
+      a: "Hayır. Metin, ters harflere benzeyen sıradan Unicode karakterlerinden oluşur: a için ɐ, t için ʇ gibi. Bu yüzden başka bir yere yapıştırınca da görünüşünü korur. Yazı tipi ise yalnızca kendi ekranının metni nasıl çizdiğini değiştirirdi.",
+    },
+    {
+      q: "Türkçe karakterler de ters dönüyor mu?",
+      a: "Evet. ç, ğ, ı, İ, ö, ş ve ü da dönüyor; noktalar ve çengeller harfin öbür yanına geçiyor. ü, iki noktası altta bir n olarak, ğ de altında işaret olan ƃ olarak çıkar.",
+    },
+    {
+      q: "Yazdığım metin bir yere yükleniyor mu?",
+      a: "Hayır. Dönüştürme bu sekmenin içinde JavaScript ile çalışır, sayfa metnini hiçbir yere göndermez ve saklamaz. Yalnızca Sırayı da ters çevir seçeneğini bu tarayıcıda hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır; yazdığın metni görmez.",
+    },
+  ],
+};
+trFlip.jsonLd = [webApp("tr", trFlip, flips), faqLd(trFlip.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",
