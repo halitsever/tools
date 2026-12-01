@@ -606,6 +606,83 @@ kbd {
   font-size: 12px;
 }
 
+/* quick shortcut table above the tool */
+.quick {
+  padding-bottom: clamp(40px, 5vw, 56px);
+}
+
+.quick h2,
+.tool-head h2 {
+  font-size: clamp(20px, 2vw, 24px);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.quick-table {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.quick-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.quick-table th,
+.quick-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.quick-table tbody tr:last-child th,
+.quick-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.quick-table thead th {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.quick-table tbody th {
+  width: 34%;
+  font-weight: 600;
+}
+
+.quick-table td {
+  width: 33%;
+  color: var(--foreground-soft);
+}
+
+.quick-table .na {
+  color: var(--muted-foreground);
+}
+
+.quick .src {
+  margin-top: 12px;
+}
+
+.tool-head {
+  margin-bottom: 16px;
+}
+
+.tool-head p {
+  max-width: 42em;
+  margin-top: 6px;
+  color: var(--muted-foreground);
+}
+
 .faq {
   margin-top: clamp(28px, 3.5vw, 40px);
   border-top: 1px solid var(--border);
@@ -1392,6 +1469,42 @@ code {
 
   .key-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quick-table thead {
+    display: none;
+  }
+
+  .quick-table tr {
+    display: block;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .quick-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .quick-table tbody th,
+  .quick-table td {
+    display: grid;
+    grid-template-columns: 5.5em minmax(0, 1fr);
+    gap: 12px;
+    width: auto;
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .quick-table tbody th {
+    display: block;
+    padding-bottom: 4px;
+  }
+
+  .quick-table td::before {
+    content: attr(data-label);
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 1.7;
   }
 
   .calc {

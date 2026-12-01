@@ -109,6 +109,8 @@ for (const lang of ["en", "tr"]) {
     const label = `${lang} tool ${width}`;
     const { context, page, errors } = await open(width, TOOL[lang], label);
 
+    expect((await page.locator(".quick-table tbody tr").count()) === 11, `${label}: shortcut table rows`);
+    expect((await page.locator(".quick-table kbd").count()) > 20, `${label}: shortcut table keys`);
     const styled = '<meta charset="utf-8"><p style="font-family:Georgia;color:#c00;font-size:20px">Hello <b>bold</b> and <a href="https://example.com">a link</a>.</p><p>Second&nbsp;line\u200B here</p>';
     let out = await page.evaluate(pasteEvent({ "text/html": styled, "text/plain": "Hello bold and a link.\n\nSecond\u00A0line\u200B here" }));
     expect(out === "Hello bold and a link.\n\nSecond line here", `${label}: plain paste gave ${JSON.stringify(out)}`);
