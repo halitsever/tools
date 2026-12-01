@@ -512,11 +512,15 @@ ol {
   border-bottom: 1px solid var(--border);
 }
 
+.rep-bar > .field {
+  align-content: start;
+}
+
 .rep-bar > .field > legend {
   float: none;
 }
 
-.rep-bar .seg-wrap {
+.rep-bar .seg-radio.seg-wrap {
   grid-template-columns: repeat(auto-fit, minmax(5em, 1fr));
 }
 
