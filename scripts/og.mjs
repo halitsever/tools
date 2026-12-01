@@ -60,8 +60,16 @@ function linesDemo(t) {
 <div class="box plain"><span class="tag">${esc(t.demoAfter)}</span>${esc(t.demoLines.join(" "))}</div></div>`;
 }
 
+function caseDemo(t) {
+  return `<div class="demo"><div class="box plain"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoFrom)}</div>
+<div class="arrow">${arrow}</div>
+<div class="box plain"><span class="tag">${esc(t.demoAfter)}</span>${esc(t.demoTo)}</div></div>`;
+}
+
 function html({ label, title, sub, url, tool }) {
-  const demo = tool?.demo === "lines"
+  const demo = tool?.demo === "case"
+    ? caseDemo(tool)
+    : tool?.demo === "lines"
     ? linesDemo(tool)
     : tool?.demo === "yas"
     ? yasDemo(tool)
@@ -83,7 +91,7 @@ ${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
 }
 
 const [enHome, trHome] = pages.list;
-const [t, cmp, kdv, yas, days, lines] = TOOLS;
+const [t, cmp, kdv, yas, days, lines, cases] = TOOLS;
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -94,6 +102,8 @@ const cards = [
   { file: "yas-hesaplama", label: "Araçlar", title: yas.tr.name, sub: "Yaşını yıl, ay ve gün olarak, doğum gününe kalan günle birlikte gör.", url: "tools.halit.org/tr/yas-hesaplama", tool: { ...yas.tr, name: "" } },
   { file: "days-between-dates", label: "Tools", title: days.en.name, sub: "Count the days, weeks, months and years between two dates.", url: "tools.halit.org/days-between-dates", tool: { ...days.en, name: "" } },
   { file: "remove-line-breaks", label: "Tools", title: lines.en.name, sub: "Join broken lines from a PDF or email, keep the paragraphs.", url: "tools.halit.org/remove-line-breaks", tool: { ...lines.en, name: "" } },
+  { file: "title-case-converter", label: "Tools", title: cases.en.name, sub: "APA title case, sentence case, UPPERCASE and lowercase.", url: "tools.halit.org/title-case-converter", tool: { ...cases.en, name: "" } },
+  { file: "buyuk-kucuk-harf-cevirme", label: "Araçlar", title: cases.tr.name, sub: "Büyük harf, küçük harf ve başlık düzeni, Türkçe harflerle.", url: "tools.halit.org/tr/buyuk-kucuk-harf-cevirme", tool: { ...cases.tr, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 

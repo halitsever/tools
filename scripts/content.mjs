@@ -281,6 +281,37 @@ export const TOOLS = [
       badge: "İngilizce",
     },
   },
+  {
+    id: "case-converter",
+    en: {
+      path: "/title-case-converter/",
+      name: "Title case converter",
+      blurb: "Converts text to APA title case, sentence case, UPPERCASE or lowercase, keeping acronyms and handling Turkish dotted and dotless i.",
+      about: [
+        "Paste a headline or a list of titles and get them in APA title case, with short words like of, and and the kept lower case.",
+        "It also does sentence case, UPPERCASE, lowercase and Capitalize Each Word, and keeps acronyms like NASA and names like iPhone as typed.",
+      ],
+      demo: "case",
+      demoBefore: "Typed",
+      demoAfter: "Title Case (APA)",
+      demoFrom: "the lord of the rings",
+      demoTo: "The Lord of the Rings",
+    },
+    tr: {
+      path: "/tr/buyuk-kucuk-harf-cevirme/",
+      name: "Büyük küçük harf çevirme",
+      blurb: "Metni büyük harfe, küçük harfe, başlık ya da cümle düzenine çevirir; Türkçe İ, i, I ve ı harflerini karıştırmaz.",
+      about: [
+        "Metni yapıştır, büyük harfe ya da küçük harfe çevir. İ ve ı harfleri Türkçe kurala göre döner, \"istanbul\" ISTANBUL değil İSTANBUL olur.",
+        "Başlık düzeni TDK'nin kuralını izler: Suç ve Ceza, Leyla ile Mecnun. Cümle düzeni ve her kelimenin ilk harfini büyütme de var.",
+      ],
+      demo: "case",
+      demoBefore: "Yazılan",
+      demoAfter: "BÜYÜK HARF",
+      demoFrom: "istanbul'da ılık bir gün",
+      demoTo: "İSTANBUL'DA ILIK BİR GÜN",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -1556,8 +1587,279 @@ const enLines = {
 };
 enLines.jsonLd = [webApp("en", enLines, lines), faqLd(enLines.faq)];
 
+const cases = TOOLS[6];
+const CASE_SRC = {
+  apa: "https://apastyle.apa.org/style-grammar-guidelines/capitalization/title-case",
+  tdk: "https://tdk.gov.tr/icerik/yazim-kurallari/buyuk-harflerin-kullanildigi-yerler/",
+  unicode: "https://www.unicode.org/Public/UCD/latest/ucd/SpecialCasing.txt",
+  word: { en: "https://support.microsoft.com/en-us/word/change-the-capitalization-or-case-of-text", tr: "https://support.microsoft.com/tr-tr/word/change-the-capitalization-or-case-of-text" },
+  excel: { en: "https://support.microsoft.com/en-us/excel/change-the-case-of-text", tr: "https://support.microsoft.com/tr-tr/excel/change-the-case-of-text" },
+  proper: { en: "https://support.microsoft.com/en-us/office/proper-function-52a5a283-e8b2-49be-8506-b2887b889f94", tr: "https://support.microsoft.com/tr-tr/office/proper-function-52a5a283-e8b2-49be-8506-b2887b889f94" },
+  docs: { en: "https://support.google.com/docs/answer/1663349?hl=en", tr: "https://support.google.com/docs/answer/1663349?hl=tr" },
+};
+
+const caseMessages = {
+  en: {
+    characters: ["character", "characters"],
+    words: ["word", "words"],
+    lines: ["line", "lines"],
+    pasted: "Pasted from the clipboard.",
+    clipboardEmpty: "The clipboard has no text.",
+    pasteDenied: "The browser did not allow clipboard access. Click the box and press Ctrl+V (Command+V on a Mac).",
+    pasteUnsupported: "This browser cannot read the clipboard from a button. Click the box and press Ctrl+V (Command+V on a Mac).",
+    cleared: "Cleared.",
+    nothingToCopy: "Nothing to copy yet. Type or paste some text first.",
+    copied: "Text copied.",
+    copyFailed: "Copying failed. Select the text and press Ctrl+C (Command+C on a Mac).",
+  },
+  tr: {
+    characters: ["karakter", "karakter"],
+    words: ["kelime", "kelime"],
+    lines: ["satır", "satır"],
+    pasted: "Panodaki metin yapıştırıldı.",
+    clipboardEmpty: "Panoda metin yok.",
+    pasteDenied: "Tarayıcı panoya erişim izni vermedi. Kutuya tıklayıp Ctrl+V'ye bas (Mac'te Command+V).",
+    pasteUnsupported: "Bu tarayıcı panoyu bir düğmeyle okuyamıyor. Kutuya tıklayıp Ctrl+V'ye bas (Mac'te Command+V).",
+    cleared: "Temizlendi.",
+    nothingToCopy: "Kopyalanacak metin yok. Önce bir şey yaz ya da yapıştır.",
+    copied: "Metin kopyalandı.",
+    copyFailed: "Kopyalanamadı. Metni seçip Ctrl+C'ye bas (Mac'te Command+C).",
+  },
+};
+
+const enCase = {
+  kind: "tool",
+  tool: "case",
+  script: "case-converter.js",
+  lang: "en",
+  path: cases.en.path,
+  alternates: pair(cases),
+  og: "title-case-converter",
+  title: "Title Case Converter: APA Title Case and Sentence Case",
+  ogTitle: "Title case converter",
+  description: "Convert text to APA title case, sentence case, UPPERCASE or lowercase. Short words stay lower case and acronyms keep their capitals. Runs in your browser.",
+  h1: "Convert text to title case",
+  lede: "Paste a headline or a list of titles and get them in APA title case, sentence case, UPPERCASE or lowercase. Short words like of, and and the stay lower case, acronyms keep their capitals, and nothing leaves this tab.",
+  ui: {
+    toolLabel: "Case converter",
+    mode: "Convert to",
+    modes: [
+      ["title", "Title Case"],
+      ["sentence", "Sentence case"],
+      ["upper", "UPPERCASE"],
+      ["lower", "lowercase"],
+      ["capitalize", "Capitalize Each Word"],
+    ],
+    input: "Your text",
+    paste: "Paste from clipboard",
+    clear: "Clear",
+    placeholder: "Type or paste a title, a headline or a list with one title per line.",
+    output: "Converted",
+    outPlaceholder: "The converted text shows up here.",
+    copy: "Copy text",
+    copied: "Copied",
+    zero: "0 characters · 0 words · 0 lines",
+    options: "Options",
+    reset: "Reset options",
+    noscript: "This tool needs JavaScript. Without it, Shift+F3 in Word cycles selected text through lowercase, UPPERCASE and Capitalize Each Word.",
+    messages: caseMessages.en,
+  },
+  options: [
+    { key: "keepMixed", default: true, label: "Keep acronyms and brand names", hint: "NASA, PDF and iPhone stay as typed. Ignored on lines written all in capitals." },
+    { key: "turkish", default: false, label: "Turkish letters", hint: "i becomes İ and I becomes ı, and Title Case follows the Turkish rule." },
+  ],
+  sourceLabel: "Sources",
+  sections: [
+    {
+      id: "rules",
+      title: "The title case rules it follows",
+      paragraphs: [
+        `Title Case follows APA Style, 7th edition, section 6.17, as set out on ${a(CASE_SRC.apa, "APA's title case page")}. Every word of four letters or more is capitalized, and so are nouns, verbs, adjectives, adverbs and pronouns of any length. Words of three letters or fewer stay lower case when they are articles (a, an, the), short conjunctions (and, as, but, for, if, nor, or, so, yet) or short prepositions (as, at, by, for, in, of, off, on, per, to, up, via).`,
+        "The first word of a title is always capitalized, and so is the first word after a colon, an em dash or end punctuation, which covers subtitles. Both parts of a hyphenated major word get a capital: Self-Report, Well-Being. Each line counts as a separate title, so you can convert a whole list at once.",
+        "The converter goes by spelling, not grammar. In Log In or Set Up the short word is part of a verb and APA would capitalize it, but the converter treats it as a preposition, so check phrasal verbs. Other style guides, such as Chicago and AP, keep their own lists of minor words, and a title for a publication that follows one of them may need a small edit.",
+      ],
+    },
+    {
+      id: "modes",
+      title: "The other modes",
+      paragraphs: [
+        "Sentence case capitalizes the first word of each sentence and each line and lowercases the rest, except the pronoun I. It cannot recognise names, so put the capitals back on people, places and brands it does not already keep.",
+        "Capitalize Each Word gives every word a capital, short ones included, the way Word's Capitalize Each Word and Excel's PROPER function do. UPPERCASE and lowercase change every letter.",
+        'Turn on Turkish letters for Turkish text: i and İ, ı and I are separate letter pairs in Turkish, and Title Case then follows the Turkish Language Association\'s rule. The <a href="/tr/buyuk-kucuk-harf-cevirme/" hreflang="tr">Turkish version of this page</a> explains both.',
+      ],
+    },
+    {
+      id: "apps",
+      title: "Changing case in Word, Excel and Google Docs",
+      paragraphs: ["None of these apps has a title case that keeps short words lower case, but they all cover the simpler modes."],
+      rows: [
+        {
+          app: "Word",
+          lines: [`Select the text and go to Home &gt; Change Case. ${k("Shift", "F3")} cycles through lowercase, UPPERCASE and Capitalize Each Word (${k("fn", "Shift", "F3")} on a Mac).`],
+          sources: [["Microsoft Support", CASE_SRC.word.en]],
+        },
+        {
+          app: "Excel",
+          lines: [`${c("=UPPER(A2)")}, ${c("=LOWER(A2)")} and ${c("=PROPER(A2)")}. PROPER capitalizes every letter that follows a character other than a letter, so don't comes out as Don'T.`],
+          sources: [
+            ["Change the case of text", CASE_SRC.excel.en],
+            ["PROPER function", CASE_SRC.proper.en],
+          ],
+        },
+        {
+          app: "Google Docs",
+          lines: ["Select the text, then Format &gt; Text &gt; Capitalization: lowercase, UPPERCASE or Title Case."],
+          sources: [["Google Docs Editors Help", CASE_SRC.docs.en]],
+        },
+      ],
+      note: "Checked against APA's, Microsoft's and Google's own pages on 1 December 2026.",
+    },
+  ],
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "What is title case?",
+      a: "Title case is the capitalization used for the titles of books, articles and headings: the main words start with a capital letter and short minor words stay lower case, as in The Lord of the Rings. Sentence case, used for most headlines on the web, capitalizes only the first word and names.",
+    },
+    {
+      q: "Which words are not capitalized in a title?",
+      a: "In APA style, only articles (a, an, the), conjunctions of three letters or fewer (and, but, or, nor, for, so, yet, as, if) and prepositions of three letters or fewer (at, by, for, in, of, off, on, per, to, up, via). Even these get a capital when they are the first word of a title or subtitle.",
+    },
+    {
+      q: "Is \"with\" capitalized in a title?",
+      a: "In APA style it is, because APA capitalizes every word of four letters or more: With, From, Between and Into all get a capital. Some other style guides lowercase longer prepositions too, so check which guide your publication uses.",
+    },
+    {
+      q: "Does it keep acronyms like NASA?",
+      a: "Yes, with Keep acronyms and brand names on. Words written in capitals of up to five letters, such as NASA or HTML, and words with a capital inside, such as iPhone or McDonald, stay as typed. On a line written all in capitals the option is ignored, so a shouted headline still converts.",
+    },
+    {
+      q: "Is the text I paste sent or saved anywhere?",
+      a: "No. The conversion runs in JavaScript inside this tab, and the page never sends or stores your text. It only remembers the mode and options, in this browser. Page views are counted with Cloudflare Web Analytics, which never sees your text.",
+    },
+  ],
+};
+enCase.jsonLd = [webApp("en", enCase, cases), faqLd(enCase.faq)];
+
+const trCase = {
+  kind: "tool",
+  tool: "case",
+  script: "case-converter.js",
+  lang: "tr",
+  path: cases.tr.path,
+  alternates: pair(cases),
+  og: "buyuk-kucuk-harf-cevirme",
+  title: "Büyük Harfe Çevirme: Küçük Harf ve Başlık Düzeni",
+  ogTitle: "Büyük küçük harf çevirme",
+  description: "Metni büyük harfe, küçük harfe, başlık ya da cümle düzenine çevir. Türkçe İ, i, I ve ı harflerini doğru çevirir; yazdığın metin cihazından çıkmaz.",
+  h1: "Büyük harf küçük harf çevirici",
+  lede: "Metni yapıştır, büyük harf, küçük harf, başlık düzeni ve cümle düzeni arasında tek tıkla geç. Türkçe harfler yerinde kalır: i büyüyünce İ, I küçülünce ı olur. Metin bu sekmede işlenir, hiçbir yere gönderilmez.",
+  ui: {
+    toolLabel: "Büyük küçük harf çevirici",
+    mode: "Çevir",
+    modes: [
+      ["upper", "BÜYÜK HARF"],
+      ["lower", "küçük harf"],
+      ["title", "Başlık Düzeni"],
+      ["capitalize", "Her Kelime Büyük"],
+      ["sentence", "Cümle düzeni"],
+    ],
+    input: "Metnin",
+    paste: "Panodan yapıştır",
+    clear: "Temizle",
+    placeholder: "Çevirmek istediğin metni yaz ya da yapıştır.",
+    output: "Çevrilmiş metin",
+    outPlaceholder: "Çevrilmiş metin burada görünür.",
+    copy: "Metni kopyala",
+    copied: "Kopyalandı",
+    zero: "0 karakter · 0 kelime · 0 satır",
+    options: "Seçenekler",
+    reset: "Varsayılanlara dön",
+    noscript: "Bu araç JavaScript ister. JavaScript yoksa Word'de metni seçip Shift+F3'e basarak küçük harf, BÜYÜK HARF ve her kelimenin ilk harfi büyük arasında geçebilirsin.",
+    messages: caseMessages.tr,
+  },
+  options: [
+    { key: "turkish", default: true, label: "Türkçe harf kuralları", hint: "i → İ, I → ı. İngilizce bir metinde kapat; info, İNFO değil INFO olur." },
+    { key: "keepMixed", default: true, label: "Kısaltmaları ve marka adlarını koru", hint: "TBMM, PDF ve iPhone olduğu gibi kalır. Tamamı büyük harfle yazılmış satırlarda devreye girmez." },
+  ],
+  sourceLabel: "Kaynak",
+  sections: [
+    {
+      id: "turkce",
+      title: "Türkçede İ ve ı neden karışıyor?",
+      paragraphs: [
+        "Türkçede i'nin büyüğü İ, ı'nın büyüğü I. İngilizcede noktasız ı yok, i büyüyünce I oluyor. Harfleri İngilizce kuralla çeviren programlar bu yüzden \"istanbul\" kelimesini ISTANBUL, \"IŞIK\" kelimesini de \"işik\" yapıyor. Bazıları İ harfini küçültürken i'nin üstüne ayrı bir nokta işareti bırakıyor; ekranda çoğu zaman fark edilmeyen ama aramada eşleşmeyen bir \"i̇\" çıkıyor.",
+        `Unicode bu farkı yalnızca Türkçe ve Azerice için geçerli ayrı bir kural olarak tanımlıyor (${a(CASE_SRC.unicode, "SpecialCasing.txt")}). Bu araç o kuralı kullanır: i → İ, ı → I, İ → i, I → ı. Çevirdiğin metin İngilizceyse Türkçe harf kurallarını kapat; o zaman \"info\" büyük harfe INFO olarak döner.`,
+      ],
+    },
+    {
+      id: "baslik",
+      title: "Başlık düzeni: TDK'nin kuralı",
+      paragraphs: [
+        `${a(CASE_SRC.tdk, "TDK'nin yazım kurallarına")} göre kitap, dergi, gazete ve sanat eseri adlarında her kelime büyük harfle başlar. Aynı maddedeki uyarı, bu adlarda geçen ve, ile, ya, veya, yahut, ki, da, de sözleriyle mı, mi, mu, mü soru ekinin küçük yazılacağını söyler: Suç ve Ceza, Leyla ile Mecnun, Ben de Yazdım.`,
+        "Başlık Düzeni bu kuralı uygular, ilk kelimeyi ise her zaman büyük harfle başlatır: Ya Devlet Başa ya Kuzgun Leşe. Her Kelime Büyük istisna tanımaz, \"ve\" de \"Ve\" olur. Adın tamamı büyük harfle yazılacaksa BÜYÜK HARF seç; TDK'ye göre o zaman ve, ile gibi sözler de büyük yazılır.",
+        "Cümle düzeni her cümlenin ve her satırın ilk harfini büyütür, gerisini küçültür. Özel adları tanıyamaz; Ankara, Ayşe gibi adların baş harfini sonradan düzeltmen gerekebilir.",
+      ],
+    },
+    {
+      id: "uygulamalar",
+      title: "Word, Excel ve Google Dokümanlar'da büyük küçük harf",
+      paragraphs: ["Metin zaten bu uygulamalardan birindeyse harfleri orada da çevirebilirsin."],
+      rows: [
+        {
+          app: "Word",
+          lines: [`Metni seç, Giriş sekmesindeki Büyük/küçük harfi değiştir düğmesinden istediğin biçimi seç. ${k("Shift", "F3")} küçük harf, BÜYÜK HARF ve her kelimenin ilk harfi büyük arasında döner; Mac'te ${k("fn", "Shift", "F3")}.`],
+          sources: [["Microsoft Destek", CASE_SRC.word.tr]],
+        },
+        {
+          app: "Excel",
+          lines: [
+            `${c("=BÜYÜKHARF(A2)")} büyük harfe, ${c("=KÜÇÜKHARF(A2)")} küçük harfe, ${c("=YAZIM.DÜZENİ(A2)")} her kelimenin ilk harfi büyük düzene çevirir. Sonucu formül olmadan saklamak için kopyala, ${k("Ctrl", "Alt", "V")} ile Özel Yapıştır'ı aç ve ${k("V")} ile yalnızca değerleri yapıştır.`,
+            "YAZIM.DÜZENİ harf olmayan her karakterden sonraki harfi büyütür; bu yüzden kesme işaretinden sonrası da büyür ve \"ankara'da\" Ankara'Da olur.",
+          ],
+          sources: [
+            ["Metnin büyük/küçük harfini değiştirme", CASE_SRC.excel.tr],
+            ["YAZIM.DÜZENİ işlevi", CASE_SRC.proper.tr],
+            ["Excel kısayolları", SRC.excel.tr],
+          ],
+        },
+        {
+          app: "Google Dokümanlar",
+          lines: ["Metni seç, Biçim &gt; Metin &gt; Büyük/küçük harf kullanımı menüsünden tümü küçük harf, TÜMÜ BÜYÜK HARF ya da Yalnızca İlk Harfler Büyük seçeneğini seç."],
+          sources: [["Google Dokümanlar Yardım", CASE_SRC.docs.tr]],
+        },
+      ],
+      note: "1 Aralık 2026'da TDK, Unicode, Microsoft ve Google'ın kendi sayfalarından kontrol edildi.",
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Metni büyük harfe nasıl çeviririm?",
+      a: "Metni yukarıdaki kutuya yaz ya da yapıştır, BÜYÜK HARF'i seç ve Metni kopyala'ya bas. Word'de metni seçip Shift+F3'e, Excel'de =BÜYÜKHARF(A2) formülüne de başvurabilirsin.",
+    },
+    {
+      q: "Büyük harfi küçük harfe nasıl çeviririm?",
+      a: "Biçimlerden küçük harf'i seç; I harfleri ı, İ harfleri i olur. Excel'de aynı iş için =KÜÇÜKHARF(A2) formülü var.",
+    },
+    {
+      q: "Büyük harfe çevirince i neden I oluyor?",
+      a: "Çevirdiğin program İngilizce kuralı kullanıyor demektir. Bu sayfada Türkçe harf kuralları açıkken i harfi İ olur. Metnin İngilizceyse o seçeneği kapat, info yine INFO olsun.",
+    },
+    {
+      q: "Başlıkta \"ve\" büyük mü yazılır?",
+      a: "Hayır. TDK'ye göre kitap ve eser adlarında ve, ile, ya, veya, yahut, ki, da, de ile mı, mi, mu, mü küçük yazılır: Suç ve Ceza. Başlık Düzeni bunu kendisi yapar. Adın tamamı büyük harfle yazılıyorsa bu sözler de büyük olur: SUÇ VE CEZA.",
+    },
+    {
+      q: "Yazdığım metin bir yere gönderiliyor mu?",
+      a: "Hayır. Çeviri bu sekmedeki JavaScript ile yapılır; sayfa metni hiçbir yere göndermez, saklamaz. Yalnızca seçtiğin biçimi ve seçenekleri bu tarayıcıda hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, metnini görmez.",
+    },
+  ],
+};
+trCase.jsonLd = [webApp("tr", trCase, cases), faqLd(trCase.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

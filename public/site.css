@@ -503,6 +503,27 @@ ol {
   font-size: 13px;
 }
 
+/* case converter modes */
+.case-modes {
+  min-width: 0;
+  padding: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.seg-radio.seg-wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr));
+  gap: 2px;
+}
+
+.seg-radio.seg-wrap span {
+  height: auto;
+  min-height: 36px;
+  white-space: normal;
+  text-align: center;
+}
+
 /* remove line breaks options */
 .lb-grid {
   clear: both;
