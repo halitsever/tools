@@ -41,6 +41,7 @@ const KDV = "/tr/kdv-hesaplama/";
 const YAS = "/tr/yas-hesaplama/";
 const DAYS = "/days-between-dates/";
 const LINES = "/remove-line-breaks/";
+const CASE = { en: "/title-case-converter/", tr: "/tr/buyuk-kucuk-harf-cevirme/" };
 const HOME = { en: "/", tr: "/tr/" };
 const OTHER = ["/", "/tr/", "/missing-page"];
 
@@ -444,12 +445,63 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+for (const lang of ["en", "tr"]) {
+  for (const width of [1440, 390]) {
+    const label = `${lang} case ${width}`;
+    const { context, page, errors } = await open(width, CASE[lang], label);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "networkidle" });
+    const out = () => page.inputValue("#out");
+    const mode = (m) => page.click(`label:has(input[name="mode"][value="${m}"])`);
+    expect(await page.isChecked(`input[name="mode"][value="${lang === "en" ? "title" : "upper"}"]`), `${label}: wrong default mode`);
+    expect((await page.isChecked('input[data-option="turkish"]')) === (lang === "tr"), `${label}: wrong Turkish default`);
+    expect(await page.isChecked('input[data-option="keepMixed"]'), `${label}: keep acronyms off`);
+    await page.fill("#src", "istanbul ılık bir gün");
+    if (lang === "tr") expect((await out()) === "İSTANBUL ILIK BİR GÜN", `${label}: upper gave ${await out()}`);
+    else expect((await out()) === "Istanbul Ilık Bir Gün", `${label}: English title gave ${await out()}`);
+    await mode("lower");
+    await page.fill("#src", "İSTANBUL IŞIK");
+    expect((await out()) === (lang === "tr" ? "istanbul ışık" : "istanbul işik"), `${label}: lower gave ${await out()}`);
+    await page.click('input[data-option="turkish"]');
+    expect((await out()) === (lang === "tr" ? "istanbul işik" : "istanbul ışık"), `${label}: Turkish toggle gave ${await out()}`);
+    await page.click('input[data-option="turkish"]');
+    await mode("title");
+    await page.fill("#src", lang === "tr" ? "suç ve ceza\nleyla ile mecnun" : "the lord of the rings: a NASA story\nself-report measures");
+    const want = lang === "tr" ? "Suç ve Ceza\nLeyla ile Mecnun" : "The Lord of the Rings: A NASA Story\nSelf-Report Measures";
+    expect((await out()) === want, `${label}: title gave ${JSON.stringify(await out())}`);
+    await page.uncheck('input[data-option="keepMixed"]');
+    if (lang === "en") expect((await out()).includes("A Nasa Story"), `${label}: keep acronyms off gave ${await out()}`);
+    await mode("sentence");
+    await page.fill("#src", "HELLO THERE. HOW ARE YOU?");
+    expect((await out()) === "Hello there. How are you?", `${label}: sentence gave ${await out()}`);
+    await mode("capitalize");
+    expect((await out()) === "Hello There. How Are You?", `${label}: capitalize gave ${await out()}`);
+    await page.click("#copy");
+    await page.waitForTimeout(150);
+    expect((await page.evaluate(() => navigator.clipboard.readText())) === "Hello There. How Are You?", `${label}: clipboard`);
+    await page.reload({ waitUntil: "networkidle" });
+    expect(await page.isChecked('input[name="mode"][value="capitalize"]'), `${label}: mode not remembered`);
+    expect(!(await page.isChecked('input[data-option="keepMixed"]')), `${label}: option not remembered`);
+    expect((await page.inputValue("#src")) === "", `${label}: text was stored`);
+    await page.click("#reset");
+    expect(await page.isChecked('input[data-option="keepMixed"]'), `${label}: reset did not restore`);
+    await page.evaluate(() => navigator.clipboard.writeText("iyi günler"));
+    await page.click("#paste");
+    await page.waitForTimeout(150);
+    expect((await out()) === (lang === "tr" ? "İYİ GÜNLER" : "Iyi Günler"), `${label}: paste button gave ${await out()}`);
+    await page.screenshot({ path: `${shots}/${lang}-case-${width}.png`, fullPage: true });
+    await langMenu(page, label, lang, CASE, null);
+    finish(errors, label);
+    await context.close();
+  }
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 6, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 7, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
