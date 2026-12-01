@@ -32,6 +32,7 @@ p{margin-top:20px;color:#71717a;font-size:26px;line-height:1.4;max-width:24em}
 .diff{font-family:"DejaVu Sans Mono",monospace;font-size:17px}
 del{background:#fecaca;text-decoration:none;padding:0 3px;border-radius:2px}ins{background:#bbf7d0;text-decoration:none;padding:0 3px;border-radius:2px}
 .kdvbox strong{display:block;font-size:30px;font-weight:700;letter-spacing:-0.02em}.kdvbox .sub{display:block;margin-top:4px;color:#71717a;font-size:17px}
+.chip{display:block;height:22px;margin-top:10px;border-radius:4px;background:#1e90ff}
 .arrow{display:flex;justify-content:center}.arrow svg{transform:rotate(90deg)}
 .foot{display:flex;justify-content:space-between;padding-top:24px;border-top:1px solid #e4e4e7;color:#71717a;font-size:20px;font-weight:500}
 `;
@@ -66,8 +67,16 @@ function caseDemo(t) {
 <div class="box plain"><span class="tag">${esc(t.demoAfter)}</span>${esc(t.demoTo)}</div></div>`;
 }
 
+function colorDemo(t) {
+  return `<div class="demo"><div class="box kdvbox"><span class="tag">${esc(t.demoBefore)}</span><strong>${esc(t.demoHex)}</strong><span class="chip"></span></div>
+<div class="arrow">${arrow}</div>
+<div class="box kdvbox"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoRgb)}</strong></div></div>`;
+}
+
 function html({ label, title, sub, url, tool }) {
-  const demo = tool?.demo === "case"
+  const demo = tool?.demo === "color"
+    ? colorDemo(tool)
+    : tool?.demo === "case"
     ? caseDemo(tool)
     : tool?.demo === "lines"
     ? linesDemo(tool)
@@ -91,7 +100,7 @@ ${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
 }
 
 const [enHome, trHome] = pages.list;
-const [t, cmp, kdv, yas, days, lines, cases] = TOOLS;
+const [t, cmp, kdv, yas, days, lines, cases, colors] = TOOLS;
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -104,6 +113,7 @@ const cards = [
   { file: "remove-line-breaks", label: "Tools", title: lines.en.name, sub: "Join broken lines from a PDF or email, keep the paragraphs.", url: "tools.halit.org/remove-line-breaks", tool: { ...lines.en, name: "" } },
   { file: "title-case-converter", label: "Tools", title: cases.en.name, sub: "APA title case, sentence case, UPPERCASE and lowercase.", url: "tools.halit.org/title-case-converter", tool: { ...cases.en, name: "" } },
   { file: "buyuk-kucuk-harf-cevirme", label: "Araçlar", title: cases.tr.name, sub: "Büyük harf, küçük harf ve başlık düzeni, Türkçe harflerle.", url: "tools.halit.org/tr/buyuk-kucuk-harf-cevirme", tool: { ...cases.tr, name: "" } },
+  { file: "hex-to-rgb", label: "Tools", title: colors.en.name, sub: "Hex color codes to RGB and HSL, and RGB back to hex.", url: "tools.halit.org/hex-to-rgb", tool: { ...colors.en, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 

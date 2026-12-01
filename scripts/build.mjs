@@ -180,6 +180,13 @@ ${ARROW}
 <div class="demo-box demo-figure"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoGross)}</strong><span class="sub">${esc(t.demoVatLabel)} ${esc(t.demoVat)}</span></div>
 </div>`;
   }
+  if (t.demo === "color") {
+    return `<div class="demo" aria-hidden="true">
+<div class="demo-box demo-figure demo-color"><span class="tag">${esc(t.demoBefore)}</span><strong>${esc(t.demoHex)}</strong><span class="chip"></span></div>
+${ARROW}
+<div class="demo-box demo-figure"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoRgb)}</strong></div>
+</div>`;
+  }
   if (t.demo === "case") {
     return `<div class="demo" aria-hidden="true">
 <div class="demo-box demo-plain"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoFrom)}</div>
@@ -293,6 +300,35 @@ ${textPanes(u)}
 <div class="options-head"><legend>${esc(u.options)}</legend><button type="button" class="btn btn-quiet" id="reset">${esc(u.reset)}</button></div>
 <div class="opt-grid">${page.options.map(checkbox).join("")}</div>
 </fieldset>
+</section>`;
+}
+
+const COPY = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg>`;
+
+function colorTool(page) {
+  const u = page.ui;
+  const row = (id, label) =>
+    `<div class="calc-row color-row"><dt id="${id}-label">${esc(label)}</dt><dd><code id="${id}">-</code><button type="button" class="btn btn-quiet copy-mini" data-copy="${id}" aria-labelledby="copy-label ${id}-label">${COPY}</button></dd></div>`;
+  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
+<span id="copy-label" hidden>${esc(u.copy)}</span>
+<div class="calc">
+<div class="calc-in">
+<div class="field"><label for="hex">${esc(u.hex)}</label><div class="hex-row"><input id="hex" class="input mono" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="12" placeholder="${esc(u.hexPh)}" aria-describedby="hex-hint"><input id="picker" class="picker" type="color" value="#1e90ff" aria-label="${esc(u.picker)}"></div><small id="hex-hint">${esc(u.hexHint)}</small></div>
+<div class="field"><label for="rgb">${esc(u.rgb)}</label><input id="rgb" class="input mono" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${esc(u.rgbPh)}" aria-describedby="rgb-hint"><small id="rgb-hint">${esc(u.rgbHint)}</small></div>
+<label class="opt"><input type="checkbox" id="lower"><span>${esc(u.lower)}</span></label>
+</div>
+<div class="calc-out">
+<div class="swatch" aria-hidden="true"><div id="swatch"></div></div>
+<dl>
+${row("out-hex", u.outHex)}
+${row("out-rgb", u.outRgb)}
+${row("out-hsl", u.outHsl)}
+${row("out-nums", u.outNums)}
+</dl>
+<p class="formula" id="formula" aria-label="${esc(u.formula)}"></p>
+<p class="status calc-status" id="status" role="status" aria-live="polite"></p>
+</div>
+</div>
 </section>`;
 }
 
@@ -443,7 +479,7 @@ ${row("weekend", u.weekend)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -598,7 +634,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
 
 const built = [];
 for (const page of pages.list) {

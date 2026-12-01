@@ -41,6 +41,7 @@ const KDV = "/tr/kdv-hesaplama/";
 const YAS = "/tr/yas-hesaplama/";
 const DAYS = "/days-between-dates/";
 const LINES = "/remove-line-breaks/";
+const HEX = "/hex-to-rgb/";
 const CASE = { en: "/title-case-converter/", tr: "/tr/buyuk-kucuk-harf-cevirme/" };
 const HOME = { en: "/", tr: "/tr/" };
 const OTHER = ["/", "/tr/", "/missing-page"];
@@ -496,12 +497,51 @@ for (const lang of ["en", "tr"]) {
   }
 }
 
+for (const width of [1440, 390]) {
+  const label = `en hex ${width}`;
+  const { context, page, errors } = await open(width, HEX, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const txt = (id) => page.textContent(`#${id}`);
+  expect((await page.inputValue("#hex")).toUpperCase() === "#1E90FF" && (await txt("out-rgb")) === "rgb(30, 144, 255)", `${label}: default gave ${await txt("out-rgb")}`);
+  expect((await txt("formula")).includes("1E = 1 \u00D7 16 + 14 = 30"), `${label}: formula ${await txt("formula")}`);
+  expect((await page.evaluate(() => getComputedStyle(document.getElementById("swatch")).backgroundColor)) === "rgb(30, 144, 255)", `${label}: swatch not painted`);
+  await page.fill("#hex", "0f8");
+  expect((await txt("out-hex")) === "#00FF88" && (await page.inputValue("#rgb")) === "rgb(0, 255, 136)", `${label}: short hex gave ${await txt("out-hex")}`);
+  await page.fill("#hex", "#0000ffcc");
+  expect((await txt("out-rgb")) === "rgba(0, 0, 255, 0.8)" && (await txt("out-hsl")) === "hsla(240, 100%, 50%, 0.8)", `${label}: alpha gave ${await txt("out-rgb")} ${await txt("out-hsl")}`);
+  expect((await txt("formula")).includes("A: CC"), `${label}: alpha formula ${await txt("formula")}`);
+  await page.fill("#hex", "#12345");
+  expect((await txt("status")).includes("3, 4, 6 or 8 digits"), `${label}: bad hex status ${await txt("status")}`);
+  await page.fill("#rgb", "rgb(255 0 0 / 50%)");
+  expect((await page.inputValue("#hex")) === "#FF000080" && (await txt("status")) === "", `${label}: rgb gave ${await page.inputValue("#hex")}`);
+  await page.fill("#rgb", "300, 0, 0");
+  expect((await txt("status")).includes("0 to 255"), `${label}: bad rgb status ${await txt("status")}`);
+  await page.fill("#rgb", "5, 10, 15");
+  expect((await page.inputValue("#hex")) === "#050A0F", `${label}: padding gave ${await page.inputValue("#hex")}`);
+  await page.check("#lower");
+  expect((await txt("out-hex")) === "#050a0f" && (await page.inputValue("#hex")) === "#050a0f", `${label}: lowercase gave ${await txt("out-hex")}`);
+  await page.locator("#picker").evaluate((el) => { el.value = "#ff8800"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  expect((await page.inputValue("#hex")) === "#ff8800" && (await txt("out-rgb")) === "rgb(255, 136, 0)", `${label}: picker gave ${await page.inputValue("#hex")}`);
+  await page.click('[data-copy="out-rgb"]');
+  await page.waitForTimeout(150);
+  expect((await page.evaluate(() => navigator.clipboard.readText())) === "rgb(255, 136, 0)", `${label}: copy`);
+  await page.fill("#hex", "");
+  expect((await txt("out-hex")) === "-", `${label}: empty input kept a result`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await page.isChecked("#lower"), `${label}: lowercase not remembered`);
+  await page.screenshot({ path: `${shots}/en-hex-${width}.png`, fullPage: true });
+  await langMenu(page, label, "en", { en: HEX, tr: "/tr/" }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 7, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 8, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);

@@ -503,6 +503,84 @@ ol {
   font-size: 13px;
 }
 
+/* hex to rgb */
+.input.mono {
+  font-family: var(--font-mono);
+}
+
+.hex-row {
+  display: flex;
+  gap: 8px;
+}
+
+.hex-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.picker {
+  flex: none;
+  width: 44px;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  cursor: pointer;
+}
+
+.swatch {
+  height: 96px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background-color: #fff;
+  background-image: linear-gradient(45deg, #e4e4e7 25%, transparent 25%, transparent 75%, #e4e4e7 75%), linear-gradient(45deg, #e4e4e7 25%, transparent 25%, transparent 75%, #e4e4e7 75%);
+  background-position: 0 0, 8px 8px;
+  background-size: 16px 16px;
+}
+
+.swatch div {
+  height: 100%;
+}
+
+.color-row dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.color-row code {
+  font: 600 15px/1.4 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.copy-mini {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.copy-mini svg {
+  width: 16px;
+  height: 16px;
+}
+
+.copy-mini[data-state="copied"] {
+  color: var(--foreground);
+}
+
+.demo-color .chip {
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: #1e90ff;
+}
+
 /* case converter modes */
 .case-modes {
   min-width: 0;
