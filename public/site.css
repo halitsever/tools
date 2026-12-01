@@ -1781,6 +1781,31 @@ code {
   display: none;
 }
 
+/* word and character counter: the text gets the wider column */
+.counter {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+
+.counter .pane textarea {
+  min-height: 440px;
+}
+
+.counter-fields {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+@media (max-width: 833px) {
+  .counter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .counter .pane textarea {
+    min-height: 220px;
+  }
+}
+
 .field[hidden] {
   display: none;
 }
