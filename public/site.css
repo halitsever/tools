@@ -503,6 +503,16 @@ ol {
   font-size: 13px;
 }
 
+/* upside down text */
+.flip-table {
+  max-width: 42em;
+  margin-top: 24px;
+}
+
+.flip-to {
+  font-size: 17px;
+}
+
 /* text repeater */
 .rep-bar {
   display: grid;

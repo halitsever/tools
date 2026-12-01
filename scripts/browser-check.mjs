@@ -677,12 +677,47 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+const FLIP = { en: "/upside-down-text/", tr: "/tr/ters-yazi/" };
+for (const lang of ["en", "tr"]) {
+  for (const width of [1440, 390]) {
+    const label = `${lang} upside down ${width}`;
+    const { context, page, errors } = await open(width, FLIP[lang], label);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "networkidle" });
+    expect((await page.getAttribute("#out", "placeholder")).length > 5, `${label}: placeholder`);
+    await page.fill("#src", "Hello, World!");
+    expect((await page.inputValue("#out")) === "¡plɹoM 'ollǝH", `${label}: flip gave ${JSON.stringify(await page.inputValue("#out"))}`);
+    await page.fill("#src", "çğıİöşü");
+    expect((await page.inputValue("#out")) === "n\u0324s\u0312o\u0324Ịıƃ\u032Fɔ\u0312", `${label}: Turkish gave ${JSON.stringify(await page.inputValue("#out"))}`);
+    await page.fill("#src", "ab\ncd \u{1F600}");
+    expect((await page.inputValue("#out")) === "\u{1F600} pɔ\nqɐ", `${label}: lines gave ${JSON.stringify(await page.inputValue("#out"))}`);
+    await page.uncheck('input[data-option="reverse"]');
+    expect((await page.inputValue("#out")) === "ɐq\nɔp \u{1F600}", `${label}: no reverse gave ${JSON.stringify(await page.inputValue("#out"))}`);
+    await page.reload({ waitUntil: "networkidle" });
+    expect(!(await page.isChecked('input[data-option="reverse"]')), `${label}: option not remembered`);
+    await page.click("#reset");
+    expect(await page.isChecked('input[data-option="reverse"]'), `${label}: reset`);
+    expect((await page.locator(".flip-table tbody tr").count()) === 80, `${label}: table rows ${await page.locator(".flip-table tbody tr").count()}`);
+    await page.fill("#src", "upside down");
+    await page.click("#copy");
+    await page.waitForTimeout(150);
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied === "uʍop ǝpᴉsdn", `${label}: copy ${JSON.stringify(copied)}`);
+    await page.fill("#src", copied);
+    expect((await page.inputValue("#out")) === "upside down", `${label}: flip back gave ${await page.inputValue("#out")}`);
+    await page.screenshot({ path: `${shots}/${lang}-flip-${width}.png`, fullPage: true });
+    await langMenu(page, label, lang, FLIP, null);
+    finish(errors, label);
+    await context.close();
+  }
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 11, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 12, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
@@ -690,6 +725,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${INVISIBLE[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link the invisible character page`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/text-repeater/"]').count()) === 1, `${label}: index does not link the text repeater`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/reverse-text/"]').count()) === 1, `${label}: index does not link reverse text`);
+    if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${FLIP[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link upside down text`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

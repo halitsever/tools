@@ -126,7 +126,7 @@ ${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
 }
 
 const [enHome, trHome] = pages.list;
-const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal] = TOOLS;
+const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal, flips] = TOOLS;
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -144,6 +144,8 @@ const cards = [
   { file: "gorunmez-harf", label: "Araçlar", title: blanks.tr.name, sub: "Gerçek boş Unicode karakterlerini kopyala, metindeki gizlileri bul.", url: "tools.halit.org/tr/gorunmez-harf", tool: { ...blanks.tr, name: "" } },
   { file: "text-repeater", label: "Tools", title: repeater.en.name, sub: "Repeat any text or emoji up to 10,000 times, with any separator.", url: "tools.halit.org/text-repeater", tool: { ...repeater.en, name: "" } },
   { file: "reverse-text", label: "Tools", title: reversal.en.name, sub: "Write text backwards by letter, word or line. Emoji stay whole.", url: "tools.halit.org/reverse-text", tool: { ...reversal.en, name: "" } },
+  { file: "upside-down-text", label: "Tools", title: flips.en.name, sub: "Flip text with Unicode letters that look rotated, then paste it.", url: "tools.halit.org/upside-down-text", tool: { ...flips.en, name: "" } },
+  { file: "ters-yazi", label: "Araçlar", title: flips.tr.name, sub: "Yazını baş aşağı çevir; Türkçe harfler de döner.", url: "tools.halit.org/tr/ters-yazi", tool: { ...flips.tr, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 
