@@ -376,6 +376,39 @@ export const TOOLS = [
       demoTo: "şifre",
     },
   },
+  {
+    id: "text-repeater",
+    en: {
+      path: "/text-repeater/",
+      name: "Text repeater",
+      blurb: "Repeats a word, a sentence or an emoji up to 10,000 times, on new lines, with spaces, with nothing between or your own separator, optionally numbered.",
+      about: [
+        "Type a word, a sentence or an emoji and get it repeated as many times as you need, up to 10,000.",
+        "Put each copy on a new line, separate them with spaces or your own text, number them, or repeat every line of a list in place.",
+      ],
+      demo: "repeat",
+      demoBefore: "Text",
+      demoAfter: "3 times",
+      demoFrom: "Hello",
+      demoCount: 3,
+    },
+    tr: {
+      path: "/text-repeater/",
+      lang: "en",
+      name: "Text repeater (İngilizce)",
+      blurb: "Bir kelimeyi, cümleyi ya da emojiyi 10.000 kereye kadar tekrarlar; alt alta, boşlukla ya da kendi ayıracınla, istersen numaralı. Sayfa İngilizce.",
+      about: [
+        "Bir kelime, cümle ya da emoji yaz, istediğin kadar tekrarlansın; en fazla 10.000 kez.",
+        "Her kopyayı yeni satıra koyabilir, boşlukla ayırabilir ya da numaralandırabilirsin. Sayfa yalnızca İngilizce.",
+      ],
+      demo: "repeat",
+      demoBefore: "Metin",
+      demoAfter: "3 kez",
+      demoFrom: "Merhaba",
+      demoCount: 3,
+      badge: "İngilizce",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -2348,8 +2381,148 @@ const trInvisible = {
 };
 trInvisible.jsonLd = [webApp("tr", trInvisible, blanks), faqLd(trInvisible.faq)];
 
+const repeater = TOOLS[9];
+const REP_SRC = {
+  excel: "https://support.microsoft.com/en-us/office/rept-function-04c4d778-e712-43b4-9c15-d656582bb061",
+  sheets: "https://support.google.com/docs/answer/3094134?hl=en",
+  js: "https://tc39.es/ecma262/#sec-string.prototype.repeat",
+  python: "https://docs.python.org/3/library/stdtypes.html#common-sequence-operations",
+};
+
+const enRepeat = {
+  kind: "tool",
+  tool: "repeater",
+  script: "text-repeater.js",
+  lang: "en",
+  path: repeater.en.path,
+  og: "text-repeater",
+  title: "Text Repeater: Repeat Text or Emoji up to 10,000 Times",
+  ogTitle: "Text repeater",
+  description: "Repeat any text, word or emoji up to 10,000 times, on new lines, with spaces or your own separator, numbered if you like. It runs in your browser.",
+  h1: "Repeat text as many times as you need",
+  lede: "Type or paste the text, pick how many copies and what goes between them, and copy the result. Each line of a list can also be repeated in place. Nothing you type leaves this tab.",
+  ui: {
+    toolLabel: "Text repeater",
+    times: "Repeat",
+    timesHint: "From 1 to 10,000 times.",
+    presets: [10, 100, 1000],
+    separator: "Between copies",
+    separators: [
+      ["newline", "New line"],
+      ["space", "Space"],
+      ["none", "Nothing"],
+      ["comma", "Comma"],
+      ["custom", "Other"],
+    ],
+    custom: "Your separator",
+    customPh: " | ",
+    input: "Text to repeat",
+    paste: "Paste from clipboard",
+    clear: "Clear",
+    placeholder: "Type a word, a sentence or an emoji.",
+    output: "Repeated text",
+    outPlaceholder: "The repeated text shows up here.",
+    copy: "Copy text",
+    copied: "Copied",
+    zero: "0 copies · 0 characters · 0 words",
+    options: "Options",
+    reset: "Reset options",
+    noscript: "This tool needs JavaScript. In Excel or Google Sheets, =REPT(\"text \", 10) repeats text 10 times.",
+    messages: {
+      copies: ["copy", "copies"],
+      characters: ["character", "characters"],
+      words: ["word", "words"],
+      limited: "Made {count} copies instead of {asked}, because the result is capped at 5 million characters.",
+      pasted: "Pasted from the clipboard.",
+      clipboardEmpty: "The clipboard has no text.",
+      pasteDenied: "The browser did not allow clipboard access. Click the box and press Ctrl+V (Command+V on a Mac).",
+      pasteUnsupported: "This browser cannot read the clipboard from a button. Click the box and press Ctrl+V (Command+V on a Mac).",
+      cleared: "Cleared.",
+      nothingToCopy: "Nothing to copy yet. Type some text first.",
+      copied: "Text copied.",
+      copyFailed: "Copying failed. Select the text and press Ctrl+C (Command+C on a Mac).",
+    },
+  },
+  options: [
+    { key: "numbered", label: "Number each copy", hint: "1. Hello, 2. Hello and so on." },
+    { key: "perLine", label: "Repeat each line separately", hint: "For a list: every line is repeated where it stands." },
+  ],
+  sourceLabel: "Source",
+  sections: [
+    {
+      id: "how",
+      title: "How the text is repeated",
+      paragraphs: [
+        "The text is copied exactly as you typed it, spaces and line breaks included, and the separator goes between the copies, never after the last one. New line puts each copy on its own line, which is what most chat apps and lists need. Nothing joins the copies directly, so \"ha\" ten times becomes one long \"hahaha...\".",
+        "Repeat each line separately is for lists. With the lines \"a\" and \"b\" and 2 copies, the result is a, a, b, b rather than a, b, a, b. Number each copy puts 1., 2., 3. in front of every copy, and in list mode the numbering starts again for each line.",
+        "Emoji, accented letters and any other Unicode text repeat as they are, since the tool copies the text and does not split it into characters. The counter under the result counts characters the way you see them, so a family emoji built from several code points counts as one.",
+      ],
+    },
+    {
+      id: "limits",
+      title: "Limits",
+      paragraphs: [
+        "You can ask for up to 10,000 copies. The result is also capped at 5 million characters so the page stays responsive; if a long text times the count would go past that, the tool makes as many copies as fit and says so under the result.",
+        "The app you paste into may have a lower limit on message or field length. The character count under the result shows how long the text is before you paste it.",
+      ],
+    },
+    {
+      id: "other",
+      title: "Other ways to repeat text",
+      paragraphs: ["Spreadsheets and most programming languages have a repeat function of their own."],
+      rows: [
+        {
+          app: "Microsoft Excel",
+          lines: ['<code>=REPT("ha", 3)</code> gives hahaha. Excel truncates a decimal count, and the result cannot be longer than 32,767 characters.'],
+          sources: [["Microsoft Support", REP_SRC.excel]],
+        },
+        {
+          app: "Google Sheets",
+          lines: ['<code>=REPT("ha", 3)</code> works the same way. REPT adds no space between copies, so put the space inside the text: <code>=REPT("ha ", 3)</code>. The result is limited to 32,000 characters.'],
+          sources: [["Google Docs Editors Help", REP_SRC.sheets]],
+        },
+        {
+          app: "JavaScript",
+          lines: ['<code>"ha".repeat(3)</code> returns "hahaha". A negative or infinite count throws a RangeError.'],
+          sources: [["ECMAScript specification", REP_SRC.js]],
+        },
+        {
+          app: "Python",
+          lines: ['<code>"ha" * 3</code> returns "hahaha", and <code>"\\n".join(["ha"] * 3)</code> puts each copy on its own line.'],
+          sources: [["Python documentation", REP_SRC.python]],
+        },
+      ],
+      note: "Each example was checked against the vendor's documentation on 1 December 2026.",
+    },
+  ],
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "How do I repeat text many times?",
+      a: "Type the text in the first box, enter how many times to repeat it, and choose what goes between the copies: a new line, a space, nothing, a comma or your own text. The result appears in the second box as you type. Copy text puts it on your clipboard.",
+    },
+    {
+      q: "How many times can I repeat text?",
+      a: "Up to 10,000 times, as long as the result stays under 5 million characters. A short word fits 10,000 times easily; a long paragraph may be cut to fewer copies, and the page tells you when that happens.",
+    },
+    {
+      q: "Can I repeat an emoji?",
+      a: "Yes. Paste or type the emoji and set the count. Emoji built from several characters, such as flags, skin tones and families, are copied whole, so they never break apart.",
+    },
+    {
+      q: "How do I put each copy on a new line?",
+      a: "Choose New line under Between copies. It is the default. Space puts the copies on one line separated by spaces, and Nothing joins them directly.",
+    },
+    {
+      q: "Is the text I type uploaded or saved?",
+      a: "No. The repeating runs in JavaScript inside this tab, and the page never sends or stores your text. It only remembers the count, the separator and the options, in this browser. Page views are counted with Cloudflare Web Analytics, which never sees what you type.",
+    },
+  ],
+};
+enRepeat.jsonLd = [webApp("en", enRepeat, repeater), faqLd(enRepeat.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",
