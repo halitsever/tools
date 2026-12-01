@@ -312,6 +312,39 @@ export const TOOLS = [
       demoTo: "İSTANBUL'DA ILIK BİR GÜN",
     },
   },
+  {
+    id: "hex-to-rgb",
+    en: {
+      path: "/hex-to-rgb/",
+      name: "Hex to RGB",
+      blurb: "Converts hex color codes to RGB and HSL and back, with 3, 4, 6 and 8 digit hex, alpha, a color picker and the working shown.",
+      about: [
+        "Type or paste a hex color code and get its RGB and HSL values, or type RGB and get the hex code back.",
+        "Short and 8-digit hex codes with transparency work too, and the page shows how each pair of digits turns into a number.",
+      ],
+      demo: "color",
+      demoBefore: "Hex",
+      demoAfter: "RGB",
+      demoHex: "#1E90FF",
+      demoRgb: "rgb(30, 144, 255)",
+    },
+    tr: {
+      path: "/hex-to-rgb/",
+      lang: "en",
+      name: "Hex to RGB (İngilizce)",
+      blurb: "Hex renk kodlarını RGB ve HSL değerlerine, RGB'yi de hex koduna çevirir; 3, 4, 6 ve 8 haneli kodları ve saydamlığı tanır. Sayfa İngilizce.",
+      about: [
+        "Bir hex renk kodu yaz, RGB ve HSL karşılığını gör; RGB yazarsan hex kodunu verir.",
+        "Kısa ve saydamlık içeren 8 haneli kodları da tanır. Sayfa yalnızca İngilizce.",
+      ],
+      demo: "color",
+      demoBefore: "Hex",
+      demoAfter: "RGB",
+      demoHex: "#1E90FF",
+      demoRgb: "rgb(30, 144, 255)",
+      badge: "İngilizce",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -1858,8 +1891,103 @@ const trCase = {
 };
 trCase.jsonLd = [webApp("tr", trCase, cases), faqLd(trCase.faq)];
 
+const colors = TOOLS[7];
+const COLOR_SRC = {
+  css: "https://www.w3.org/TR/css-color-4/#hex-notation",
+  rgb: "https://www.w3.org/TR/css-color-4/#rgb-functions",
+  hsl: "https://www.w3.org/TR/css-color-4/#the-hsl-notation",
+};
+
+const enHex = {
+  kind: "tool",
+  tool: "color",
+  script: "hex-to-rgb.js",
+  lang: "en",
+  path: colors.en.path,
+  og: "hex-to-rgb",
+  title: "Hex to RGB Converter: Hex Color Codes to RGB and Back",
+  ogTitle: "Hex to RGB",
+  description: "Convert hex color codes to RGB and HSL, or RGB to hex. Works with 3, 4, 6 and 8 digit codes and alpha, and shows the math. Runs in your browser.",
+  h1: "Convert a hex color code to RGB",
+  lede: "Type or paste a hex code like #1E90FF to get rgb(30, 144, 255), or type an RGB value to get the hex code. Short codes, transparency and HSL are covered, and the working is shown under the result.",
+  ui: {
+    toolLabel: "Hex to RGB converter",
+    hex: "Hex code",
+    hexPh: "#1E90FF",
+    hexHint: "3, 4, 6 or 8 digits, with or without #.",
+    picker: "Pick a color",
+    rgb: "RGB",
+    rgbPh: "30, 144, 255",
+    rgbHint: "rgb(30, 144, 255), 30 144 255 or rgba with alpha.",
+    lower: "Lowercase hex letters",
+    outHex: "Hex",
+    outRgb: "CSS rgb()",
+    outHsl: "CSS hsl()",
+    outNums: "R, G, B",
+    copy: "Copy",
+    formula: "How it was worked out",
+    noscript: "This converter needs JavaScript. By hand: split the code into pairs and read each pair in base 16, so 1E is 1 × 16 + 14 = 30.",
+    messages: {
+      badHex: "A hex code has 3, 4, 6 or 8 digits from 0 to 9 and A to F, like #1E90FF or #FFF.",
+      badRgb: "Enter three numbers from 0 to 255, like 30, 144, 255. An optional fourth value from 0 to 1 sets the alpha.",
+      nothingToCopy: "Nothing to copy yet. Enter a hex code or an RGB value first.",
+      copied: "Copied {value}.",
+      copyFailed: "Copying failed. Select the value and press Ctrl+C (Command+C on a Mac).",
+    },
+  },
+  sourceLabel: "Sources",
+  sections: [
+    {
+      id: "math",
+      title: "How to convert hex to RGB by hand",
+      paragraphs: [
+        "A six-digit hex code is three pairs of base 16 digits: red, green and blue. The digits run from 0 to 9 and then A to F, where A is 10 and F is 15. Multiply the first digit of a pair by 16 and add the second to get a value from 0 to 255.",
+        "Take #1E90FF. Red is 1E: 1 × 16 + 14 = 30. Green is 90: 9 × 16 + 0 = 144. Blue is FF: 15 × 16 + 15 = 255. So #1E90FF is rgb(30, 144, 255), a bright blue. The tool prints these steps under every result.",
+        "Going the other way, divide each RGB value by 16. The whole part is the first hex digit and the remainder is the second: 144 / 16 = 9 remainder 0, so 144 is 90. Values under 16 need a leading zero, so 5 is 05, not 5.",
+      ],
+    },
+    {
+      id: "forms",
+      title: "Short, long and transparent hex codes",
+      paragraphs: [
+        `${a(COLOR_SRC.css, "CSS Color Module Level 4")} allows hex codes of 3, 4, 6 or 8 digits, and the letters can be upper or lower case. A three-digit code doubles each digit, so #0F8 is #00FF88. Four and eight digits add an alpha channel at the end, where 00 is fully transparent and FF is fully opaque: #0000FFCC is blue at 80% opacity, rgb(0 0 255 / 80%) in modern CSS.`,
+        "Alpha in hex has 256 steps, so most percentages do not land on an exact pair. 50% is 128 / 255 in this tool, written 80, which reads back as 0.502. The converter keeps three decimals for alpha.",
+        `The ${a(COLOR_SRC.hsl, "hsl()")} value gives the same color as hue, saturation and lightness, which is easier to adjust by hand: raise the last number for a lighter shade of the same color.`,
+      ],
+    },
+  ],
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "What is the RGB value of a hex color?",
+      a: "Split the hex code into three pairs and read each pair as a base 16 number from 0 to 255: the first is red, the second green, the third blue. #FF0000 is rgb(255, 0, 0), #000000 is black, rgb(0, 0, 0), and #FFFFFF is white, rgb(255, 255, 255).",
+    },
+    {
+      q: "How do I convert RGB to hex?",
+      a: "Type the three values into the RGB box, such as 30, 144, 255, and the hex code appears in the hex box: #1E90FF. Each value becomes two hex digits, with a leading zero for values under 16.",
+    },
+    {
+      q: "Is #FFF the same as #FFFFFF?",
+      a: "Yes. A three-digit hex code is shorthand where each digit is doubled, so #FFF is #FFFFFF (white) and #1A3 is #11AA33. Only colors whose pairs repeat a digit can be written the short way.",
+    },
+    {
+      q: "What do the last two digits of an 8-digit hex code mean?",
+      a: "They are the alpha channel, the opacity. 00 is fully transparent, FF is fully opaque and 80 is about half. #1E90FF80 is the same blue as #1E90FF at about 50% opacity, rgba(30, 144, 255, 0.502).",
+    },
+    {
+      q: "Are hex codes case sensitive?",
+      a: "No. #1e90ff and #1E90FF are the same color in CSS and in design tools. Tick Lowercase hex letters if your code style prefers lower case.",
+    },
+    {
+      q: "Is anything I enter sent or saved?",
+      a: "No. The conversion runs in JavaScript inside this tab. The page only remembers the lowercase option, in this browser. Page views are counted with Cloudflare Web Analytics, which does not see the colors you enter.",
+    },
+  ],
+};
+enHex.jsonLd = [webApp("en", enHex, colors), faqLd(enHex.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",
