@@ -769,6 +769,145 @@ ol {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* chmod calculator */
+.field-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.presets .btn {
+  height: 34px;
+  padding: 0 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.perm-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.perm-grid th,
+.perm-grid td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.perm-grid tbody tr:last-child th,
+.perm-grid tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.perm-grid th {
+  font-weight: 500;
+}
+
+.perm-grid thead th {
+  color: var(--foreground-soft);
+}
+
+.perm-grid tbody th {
+  text-align: left;
+}
+
+.perm-grid small {
+  margin-left: 6px;
+  color: var(--muted-foreground);
+  font: 400 12px var(--font-mono);
+}
+
+/* the whole cell is the hit area, the letter shows the bit when it is on */
+.perm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 56px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.perm:hover {
+  background: var(--muted);
+}
+
+.perm input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.perm span {
+  width: 1ch;
+  color: var(--muted-foreground);
+  font: 500 14px var(--font-mono);
+}
+
+.perm input:not(:checked) + span {
+  visibility: hidden;
+}
+
+.mode-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 12px;
+}
+
+.mode-fields .field {
+  align-content: start;
+}
+
+#octal {
+  height: 52px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+#symbolic {
+  height: 52px;
+  font-size: 18px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.age-main strong.mono {
+  font-size: 34px;
+  letter-spacing: 0;
+}
+
+.age-main p.mono {
+  font-size: 16px;
+  color: var(--foreground-soft);
+}
+
+.mode-table td:nth-child(3),
+.mode-table td:nth-child(4) {
+  min-width: 14em;
+}
+
+@media (max-width: 520px) {
+  .mode-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .perm {
+    min-width: 44px;
+  }
+}
+
 /* hex to rgb */
 .input.mono {
   font-family: var(--font-mono);

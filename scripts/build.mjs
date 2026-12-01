@@ -356,6 +356,51 @@ ${row("out-nums", u.outNums)}
 </section>`;
 }
 
+/** Checkbox grid, number and letters stay in sync; the outputs on the right are what people copy into a terminal. */
+function chmodTool(page) {
+  const u = page.ui;
+  const classes = [["u", u.owner, 6], ["g", u.group, 3], ["o", u.others, 0]];
+  const perms = [["r", u.read, 4], ["w", u.write, 2], ["x", u.execute, 1]];
+  const head = classes.map(([c, name]) => `<th scope="col">${esc(name)}<small>${c}</small></th>`).join("");
+  const body = perms
+    .map(([p, name, v]) => `<tr><th scope="row">${esc(name)}<small>${v}</small></th>${classes.map(([c, cname, shift]) => `<td><label class="perm"><input type="checkbox" data-bit="${v << shift}" aria-label="${esc(`${cname}: ${name}`)}"><span aria-hidden="true">${p}</span></label></td>`).join("")}</tr>`)
+    .join("");
+  const special = u.specials.map(([bit, label, hint]) => `<label class="opt"><input type="checkbox" data-bit="${bit}"><span>${esc(label)}<small>${esc(hint)}</small></span></label>`).join("");
+  const copyRow = (id, label) =>
+    `<div class="calc-row color-row"><dt id="${id}-label">${esc(label)}</dt><dd><code id="${id}">-</code><button type="button" class="btn btn-quiet copy-mini" data-copy="${id}" aria-labelledby="copy-label ${id}-label">${COPY}</button></dd></div>`;
+  const row = (id, label) => `<div class="calc-row"><dt>${esc(label)}</dt><dd id="${id}">-</dd></div>`;
+  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
+<span id="copy-label" hidden>${esc(u.copy)}</span>
+<div class="calc">
+<div class="calc-in">
+<div class="mode-fields">
+<div class="field"><label for="octal">${esc(u.octal)}</label><input id="octal" class="input mono" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="4" placeholder="755" aria-describedby="octal-hint"><small id="octal-hint">${esc(u.octalHint)}</small></div>
+<div class="field"><label for="symbolic">${esc(u.symbolic)}</label><input id="symbolic" class="input mono" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="rwxr-xr-x" aria-describedby="symbolic-hint"><small id="symbolic-hint">${esc(u.symbolicHint)}</small></div>
+</div>
+<div class="field"><span class="field-label" id="presets-label">${esc(u.presets)}</span><div class="presets" role="group" aria-labelledby="presets-label">${u.presetModes.map((m) => `<button type="button" class="btn btn-outline" data-mode="${m}">${m}</button>`).join("")}</div></div>
+<fieldset class="field"><legend>${esc(u.grid)}</legend><table class="perm-grid"><thead><tr><td></td>${head}</tr></thead><tbody>${body}</tbody></table></fieldset>
+<fieldset class="field"><legend>${esc(u.special)}</legend><div class="opt-grid one">${special}</div></fieldset>
+<div class="field"><label for="change">${esc(u.change)}</label><div class="hex-row"><input id="change" class="input mono" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="g+w,o-rwx" aria-describedby="change-hint"><button type="button" class="btn btn-outline" id="apply">${esc(u.apply)}</button></div><small id="change-hint">${esc(u.changeHint)}</small></div>
+<div class="field"><label for="file">${esc(u.file)}</label><input id="file" class="input mono" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${esc(u.filePh)}"></div>
+<div class="opt-grid one">${page.options.map(checkbox).join("")}</div>
+</div>
+<div class="calc-out">
+<div class="age-main"><span>${esc(u.modeLabel)}</span><strong id="out-octal" class="mono">-</strong><p id="out-ls" class="mono"></p></div>
+<dl>
+${copyRow("out-cmd", u.outCmd)}
+${copyRow("out-sym", u.outSym)}
+${row("out-u", u.owner)}
+${row("out-g", u.group)}
+${row("out-o", u.others)}
+${row("out-s", u.special)}
+</dl>
+<p class="formula" id="formula" aria-label="${esc(u.formula)}"></p>
+<p class="status calc-status" id="status" role="status" aria-live="polite"></p>
+</div>
+</div>
+</section>`;
+}
+
 /** Copy cards for the blank characters, then the detector; card facts come from src/invisible.js so the page and the tests agree. */
 function invisibleTool(page) {
   const u = page.ui;
@@ -565,7 +610,7 @@ ${row("weekend", u.weekend)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -721,7 +766,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
 
 const built = [];
 for (const page of pages.list) {
