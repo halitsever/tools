@@ -643,18 +643,53 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+const REVERSE = "/reverse-text/";
+for (const width of [1440, 390]) {
+  const label = `en reverse ${width}`;
+  const { context, page, errors } = await open(width, REVERSE, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const mode = (m) => page.locator(`input[name="mode"][value="${m}"]`).check({ force: true });
+  await page.fill("#src", "Hello, (world) \u{1F468}\u200D\u{1F469}\u200D\u{1F467}!\nsecond line");
+  expect((await page.inputValue("#out")) === "enil dnoces\n!\u{1F468}\u200D\u{1F469}\u200D\u{1F467} )dlrow( ,olleH", `${label}: whole text gave ${JSON.stringify(await page.inputValue("#out"))}`);
+  await page.check('input[data-option="mirror"]');
+  expect((await page.inputValue("#out")).includes(" (dlrow) "), `${label}: mirror gave ${JSON.stringify(await page.inputValue("#out"))}`);
+  await mode("words");
+  expect((await page.inputValue("#out")) === "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}! (world) Hello,\nline second", `${label}: words gave ${JSON.stringify(await page.inputValue("#out"))}`);
+  await mode("letters");
+  expect((await page.inputValue("#out")).startsWith("olleH, (dlrow)"), `${label}: letters gave ${JSON.stringify(await page.inputValue("#out"))}`);
+  await mode("lines");
+  expect((await page.inputValue("#out")) === "second line\nHello, (world) \u{1F468}\u200D\u{1F469}\u200D\u{1F467}!", `${label}: lines gave ${JSON.stringify(await page.inputValue("#out"))}`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.isChecked('input[name="mode"][value="lines"]')) && (await page.isChecked('input[data-option="mirror"]')), `${label}: options not remembered`);
+  await page.click("#reset");
+  expect((await page.isChecked('input[name="mode"][value="characters"]')) && !(await page.isChecked('input[data-option="mirror"]')), `${label}: reset`);
+  await page.fill("#src", "İstanbul");
+  await page.click("#copy");
+  await page.waitForTimeout(150);
+  expect((await page.evaluate(() => navigator.clipboard.readText())) === "lubnatsİ", `${label}: copy`);
+  await page.fill("#src", "");
+  expect((await page.inputValue("#out")) === "", `${label}: empty`);
+  await page.fill("#src", "Hello, world!");
+  await page.screenshot({ path: `${shots}/en-reverse-${width}.png`, fullPage: true });
+  await langMenu(page, label, "en", { en: REVERSE, tr: "/tr/" }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 10, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 11, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/remove-line-breaks/"]').count()) === 1, `${label}: index does not link remove line breaks`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${INVISIBLE[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link the invisible character page`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/text-repeater/"]').count()) === 1, `${label}: index does not link the text repeater`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/reverse-text/"]').count()) === 1, `${label}: index does not link reverse text`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

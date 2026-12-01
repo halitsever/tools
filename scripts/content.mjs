@@ -409,6 +409,39 @@ export const TOOLS = [
       badge: "İngilizce",
     },
   },
+  {
+    id: "reverse-text",
+    en: {
+      path: "/reverse-text/",
+      name: "Reverse text",
+      blurb: "Writes text backwards: the whole text letter by letter, the word order, the letters of each word or the order of lines, with emoji and accents kept whole.",
+      about: [
+        "Type or paste text and get it backwards: letter by letter, word order, each word on its own or line order.",
+        "Emoji, flags and accented letters stay whole, and brackets can be turned back the right way.",
+      ],
+      demo: "pair",
+      demoBefore: "Text",
+      demoAfter: "Reversed",
+      demoFromText: "Hello, world!",
+      demoToText: "!dlrow ,olleH",
+    },
+    tr: {
+      path: "/reverse-text/",
+      lang: "en",
+      name: "Reverse text (İngilizce)",
+      blurb: "Metni tersten yazar: harf harf, kelime sırası, her kelimenin harfleri ya da satır sırası; emojiler ve aksanlı harfler bozulmaz. Sayfa İngilizce.",
+      about: [
+        "Metni yaz ya da yapıştır, tersten yazılmış hâlini al: harf harf, kelime sırasıyla ya da satır satır.",
+        "Emojiler ve aksanlı harfler bozulmaz. Sayfa yalnızca İngilizce.",
+      ],
+      demo: "pair",
+      demoBefore: "Metin",
+      demoAfter: "Tersten",
+      demoFromText: "Merhaba dünya",
+      demoToText: "aynüd abahreM",
+      badge: "İngilizce",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -2521,8 +2554,129 @@ const enRepeat = {
 };
 enRepeat.jsonLd = [webApp("en", enRepeat, repeater), faqLd(enRepeat.faq)];
 
+const reversal = TOOLS[10];
+const REV_SRC = {
+  uax29: "https://www.unicode.org/reports/tr29/",
+  mirroring: "https://www.unicode.org/Public/UCD/latest/ucd/BidiMirroring.txt",
+  word: "https://support.microsoft.com/en-us/word/reverse-or-mirror-text",
+  python: "https://docs.python.org/3/library/stdtypes.html#common-sequence-operations",
+  segmenter: "https://tc39.es/ecma402/#segmenter-objects",
+};
+
+const enReverse = {
+  kind: "tool",
+  tool: "reverse",
+  script: "reverse-text.js",
+  lang: "en",
+  path: reversal.en.path,
+  og: "reverse-text",
+  title: "Reverse Text Generator: Write Text Backwards",
+  ogTitle: "Reverse text",
+  description: "Reverse text letter by letter, flip the word order, reverse each word or the order of lines. Emoji and accents stay intact. Runs in your browser.",
+  h1: "Reverse text, words or lines",
+  lede: "Type or paste text and get it backwards as you type. Reverse the whole thing letter by letter, flip the order of the words, reverse the letters inside each word, or turn a list upside down line by line. Nothing you paste leaves this tab.",
+  ui: {
+    toolLabel: "Text reverser",
+    mode: "Reverse",
+    modes: [
+      ["characters", "Whole text"],
+      ["words", "Word order"],
+      ["letters", "Each word"],
+      ["lines", "Line order"],
+    ],
+    input: "Text",
+    paste: "Paste from clipboard",
+    clear: "Clear",
+    placeholder: "Type or paste the text to reverse.",
+    output: "Reversed",
+    outPlaceholder: "The reversed text shows up here.",
+    copy: "Copy text",
+    copied: "Copied",
+    zero: "0 characters · 0 words · 0 lines",
+    options: "Options",
+    reset: "Reset options",
+    noscript: "This tool needs JavaScript. In Python, text[::-1] reverses a string.",
+    messages: {
+      characters: ["character", "characters"],
+      words: ["word", "words"],
+      lines: ["line", "lines"],
+      pasted: "Pasted from the clipboard.",
+      clipboardEmpty: "The clipboard has no text.",
+      pasteDenied: "The browser did not allow clipboard access. Click the box and press Ctrl+V (Command+V on a Mac).",
+      pasteUnsupported: "This browser cannot read the clipboard from a button. Click the box and press Ctrl+V (Command+V on a Mac).",
+      cleared: "Cleared.",
+      nothingToCopy: "Nothing to copy yet. Type some text first.",
+      copied: "Text copied.",
+      copyFailed: "Copying failed. Select the text and press Ctrl+C (Command+C on a Mac).",
+    },
+  },
+  options: [{ key: "mirror", label: "Keep brackets facing the right way", hint: "(hello) becomes (olleh), not )olleh(.", default: false }],
+  sourceLabel: "Source",
+  sections: [
+    {
+      id: "modes",
+      title: "Four ways to reverse text",
+      paragraphs: [
+        "Whole text reads everything from the last character to the first, so \"Hello, world!\" becomes \"!dlrow ,olleH\". Line breaks are reversed too, which puts the last line first.",
+        "Word order keeps every word as it is and reverses their order within each line: \"one two three\" becomes \"three two one\". The spaces between words stay where they were.",
+        "Each word reverses the letters inside every word but keeps the words, the punctuation and the spaces in place: \"Hello, world!\" becomes \"olleH, dlrow!\". Line order reverses a list, so the last line comes first and each line reads as before.",
+      ],
+    },
+    {
+      id: "emoji",
+      title: "Why emoji and accents survive",
+      paragraphs: [
+        `Reversing a string one code unit at a time, as a quick script would, breaks anything built from several code points: a family emoji falls apart into single people, a flag into two letters, and an accent jumps onto the wrong letter. This tool reverses ${a(REV_SRC.uax29, "grapheme clusters")}, the characters as you see them, found with the browser's ${a(REV_SRC.segmenter, "Intl.Segmenter")}. Each emoji, flag and accented letter moves as one piece.`,
+        `Brackets need one more step. Reversed, "(hello)" reads ")olleh(", because the opening bracket is now on the right. Keep brackets facing the right way swaps each bracket for its mirror image from the Unicode ${a(REV_SRC.mirroring, "Bidi_Mirroring_Glyph")} list: round, square, curly and angle brackets, guillemets and the CJK brackets.`,
+      ],
+    },
+    {
+      id: "elsewhere",
+      title: "Reverse text in other apps",
+      paragraphs: ["The letters themselves can also be mirrored or reversed in a document or in code."],
+      rows: [
+        {
+          app: "Microsoft Word, Excel, PowerPoint",
+          lines: ["Put the text in a text box (Insert &gt; Text Box), right-click it and choose Format Shape. Under Effects &gt; 3-D Rotation, set X Rotation to 180. The text shows mirrored; it is still stored the right way round."],
+          sources: [["Microsoft Support", REV_SRC.word]],
+        },
+        {
+          app: "Python",
+          lines: ['<code>"Hello"[::-1]</code> returns "olleH". It reverses code points, so emoji built from several of them break apart.'],
+          sources: [["Python documentation", REV_SRC.python]],
+        },
+      ],
+      note: "Each step was checked against the vendor's documentation on 1 December 2026.",
+    },
+  ],
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "How do I write text backwards?",
+      a: "Type or paste it into the first box. The reversed text appears in the second box as you type, and Copy text puts it on your clipboard. Whole text is selected by default; the buttons above the boxes switch to reversing the word order, each word or the line order.",
+    },
+    {
+      q: "How do I reverse the order of words in a sentence?",
+      a: "Choose Word order. \"The cat sat\" becomes \"sat cat The\". Each line is handled on its own, so the lines stay in place.",
+    },
+    {
+      q: "Can I reverse a list?",
+      a: "Yes. Choose Line order and paste the list with one item per line. The last item comes first, and each item reads as before.",
+    },
+    {
+      q: "Does it work with emoji and other languages?",
+      a: "Yes. The tool reverses characters as you see them, so emoji with skin tones, families, flags, accented letters and Turkish İ and ş come through intact. Arabic and Hebrew text is reversed in the order the letters are stored, like any other text.",
+    },
+    {
+      q: "Is the text I paste uploaded or saved?",
+      a: "No. The reversing runs in JavaScript inside this tab, and the page never sends or stores your text. It only remembers the chosen mode and option, in this browser. Page views are counted with Cloudflare Web Analytics, which never sees what you paste.",
+    },
+  ],
+};
+enReverse.jsonLd = [webApp("en", enReverse, reversal), faqLd(enReverse.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",
