@@ -180,6 +180,13 @@ ${ARROW}
 <div class="demo-box demo-figure"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoGross)}</strong><span class="sub">${esc(t.demoVatLabel)} ${esc(t.demoVat)}</span></div>
 </div>`;
   }
+  if (t.demo === "lines") {
+    return `<div class="demo" aria-hidden="true">
+<div class="demo-box demo-plain"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoLines.join("\n"))}</div>
+${ARROW}
+<div class="demo-box demo-plain"><span class="tag">${esc(t.demoAfter)}</span>${esc(t.demoLines.join(" "))}</div>
+</div>`;
+  }
   if (t.demo === "diff") {
     return `<div class="demo" aria-hidden="true">
 <div class="demo-box demo-diff"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoLine1)} <del>${esc(t.demoOld)}</del> ${esc(t.demoLine2)}</div>
@@ -227,10 +234,9 @@ ${s.how.map((p) => `<p>${p}</p>`).join("\n")}
 const checkbox = (o) =>
   `<label class="opt"><input type="checkbox" data-option="${o.key}"><span>${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ""}</span></label>`;
 
-function pasteTool(page) {
-  const u = page.ui;
-  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
-<div class="panes">
+/** Input and output panes shared by the text cleaning tools. */
+function textPanes(u) {
+  return `<div class="panes">
 <div class="pane">
 <div class="pane-head"><label for="src">${esc(u.input)}</label><div class="pane-actions"><button type="button" class="btn btn-outline" id="paste">${esc(u.paste)}</button><button type="button" class="btn btn-quiet" id="clear">${esc(u.clear)}</button></div></div>
 <textarea id="src" spellcheck="false" autocomplete="off" placeholder="${esc(u.placeholder)}"></textarea>
@@ -240,9 +246,32 @@ function pasteTool(page) {
 <textarea id="out" readonly spellcheck="false" placeholder="${esc(u.outPlaceholder)}"></textarea>
 </div>
 </div>
-<div class="meta-row"><span id="counts">${esc(u.zero)}</span><span class="status" id="status" role="status" aria-live="polite"></span></div>
+<div class="meta-row"><span id="counts">${esc(u.zero)}</span><span class="status" id="status" role="status" aria-live="polite"></span></div>`;
+}
+
+function pasteTool(page) {
+  const u = page.ui;
+  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
+${textPanes(u)}
 <fieldset class="options">
 <div class="options-head"><legend>${esc(u.options)}</legend><button type="button" class="btn btn-quiet" id="reset">${esc(u.reset)}</button></div>
+<div class="opt-grid">${page.options.map(checkbox).join("")}</div>
+</fieldset>
+</section>`;
+}
+
+function lineBreaksTool(page) {
+  const u = page.ui;
+  const group = (name, legend, items) => `<fieldset class="field"><legend>${esc(legend)}</legend><div class="seg seg-radio">${items.map(([v, l], i) => radio(name, v, l, i === 0)).join("")}</div>`;
+  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
+${textPanes(u)}
+<fieldset class="options">
+<div class="options-head"><legend>${esc(u.options)}</legend><button type="button" class="btn btn-quiet" id="reset">${esc(u.reset)}</button></div>
+<div class="lb-grid">
+${group("mode", u.mode, u.modes)}</fieldset>
+${group("joiner", u.joiner, u.joiners)}
+<div class="field custom" id="custom-field" hidden><label for="custom">${esc(u.custom)}</label><input id="custom" class="input" type="text" autocomplete="off" spellcheck="false" placeholder="${esc(u.customPh)}"></div></fieldset>
+</div>
 <div class="opt-grid">${page.options.map(checkbox).join("")}</div>
 </fieldset>
 </section>`;
@@ -395,7 +424,7 @@ ${row("weekend", u.weekend)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -550,7 +579,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
 
 const built = [];
 for (const page of pages.list) {

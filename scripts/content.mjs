@@ -250,6 +250,37 @@ export const TOOLS = [
       badge: "İngilizce",
     },
   },
+  {
+    id: "remove-line-breaks",
+    en: {
+      path: "/remove-line-breaks/",
+      name: "Remove line breaks",
+      blurb: "Joins the broken lines of text copied from a PDF, an email or a narrow column, keeping the paragraphs or making one long line.",
+      about: [
+        "Paste text copied from a PDF, a plain text email or a narrow web column and get it back without the hard breaks in the middle of each sentence.",
+        "Keep the paragraphs or join everything into one line, with a space, nothing, a comma or your own text in place of each break.",
+      ],
+      demo: "lines",
+      demoBefore: "Copied from a PDF",
+      demoAfter: "Line breaks removed",
+      demoLines: ["Ship the beta on", "Friday and tell", "the team."],
+    },
+    tr: {
+      path: "/remove-line-breaks/",
+      lang: "en",
+      name: "Satır sonlarını kaldırma (İngilizce)",
+      blurb: "PDF'ten ya da e-postadan kopyalanan metindeki satır sonlarını kaldırır; paragrafları korur ya da her şeyi tek satıra indirir. Sayfa İngilizce.",
+      about: [
+        "PDF'ten, düz metin e-postadan ya da dar bir sütundan kopyaladığın metni yapıştır; cümlelerin ortasındaki satır sonları gitsin.",
+        "Paragrafları koruyabilir ya da her şeyi tek satıra indirebilirsin. Sayfa yalnızca İngilizce.",
+      ],
+      demo: "lines",
+      demoBefore: "PDF'ten kopyalandı",
+      demoAfter: "Satır sonları kaldırıldı",
+      demoLines: ["Betayı cuma", "günü yayınla,", "ekibe haber ver."],
+      badge: "İngilizce",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -520,7 +551,7 @@ const enTool = {
     },
     {
       q: "How do I convert formatted text to plain text?",
-      a: "Paste it into the converter on this page and copy the result. Paragraphs and list items stay on their own lines, and the fonts, colours, sizes and links are gone. The options can also straighten curly quotes, remove zero-width characters and join everything into one line.",
+      a: "Paste it into the converter on this page and copy the result. Paragraphs and list items stay on their own lines, and the fonts, colours, sizes and links are gone. The options can also straighten curly quotes, remove zero-width characters and join everything into one line. For text from a PDF with a break at the end of every line, <a href=\"/remove-line-breaks/\">Remove line breaks</a> joins the lines and keeps the paragraphs.",
     },
     {
       q: "Is the text I paste sent or saved anywhere?",
@@ -718,7 +749,7 @@ const trTool = {
     },
     {
       q: "Biçimli metni düz metne nasıl çeviririm?",
-      a: "Bu sayfadaki çeviriciye yapıştır, sonucu kopyala. Paragraflar ve liste maddeleri kendi satırlarında kalır; yazı tipi, renk, boyut ve bağlantılar gider. Seçeneklerle akıllı tırnakları düzeltebilir, sıfır genişlikli karakterleri silebilir, her şeyi tek satıra indirebilirsin.",
+      a: "Bu sayfadaki çeviriciye yapıştır, sonucu kopyala. Paragraflar ve liste maddeleri kendi satırlarında kalır; yazı tipi, renk, boyut ve bağlantılar gider. Seçeneklerle akıllı tırnakları düzeltebilir, sıfır genişlikli karakterleri silebilir, her şeyi tek satıra indirebilirsin. Her satırın sonunda kırılan PDF metinleri için İngilizce <a href=\"/remove-line-breaks/\" hreflang=\"en\">Remove line breaks</a> aracı satırları birleştirir, paragrafları korur.",
     },
     {
       q: "Yapıştırdığım metin bir yere gönderiliyor ya da kaydediliyor mu?",
@@ -1376,8 +1407,157 @@ const enDays = {
 };
 enDays.jsonLd = [webApp("en", enDays, days), faqLd(enDays.faq)];
 
+const lines = TOOLS[5];
+const LB_SRC = {
+  rfc5322: "https://www.rfc-editor.org/rfc/rfc5322#section-2.1.1",
+  wordFind: "https://support.microsoft.com/en-us/office/find-and-replace-text-c6728c16-469e-43cd-afe4-7708c6c779b7",
+  wordCodes: "https://learn.microsoft.com/en-us/previous-versions/technet-magazine/ff956107(v=msdn.10)",
+  excelClean: "https://support.microsoft.com/en-us/office/clean-function-26f3d7c5-475f-4a9c-90e5-4b8ba987ba41",
+  excelSubstitute: "https://support.microsoft.com/en-us/office/substitute-function-6434944e-a904-4336-a9b0-1e58df3bc332",
+  npp: "https://npp-user-manual.org/docs/editing/",
+};
+
+const enLines = {
+  kind: "tool",
+  tool: "linebreaks",
+  script: "remove-line-breaks.js",
+  lang: "en",
+  path: lines.en.path,
+  og: "remove-line-breaks",
+  title: "Remove Line Breaks Online: Join Lines, Keep Paragraphs",
+  ogTitle: "Remove line breaks",
+  description: "Remove line breaks from text copied out of a PDF, an email or a web page. Keep the paragraphs or make one line. It runs in your browser and uploads nothing.",
+  h1: "Remove line breaks from text",
+  lede: "Paste text with lines broken in the middle of sentences, from a PDF, an email or a narrow column. You get it back as clean paragraphs or as one long line. It all happens in this tab and nothing is uploaded.",
+  ui: {
+    toolLabel: "Line break remover",
+    input: "Paste here",
+    paste: "Paste from clipboard",
+    clear: "Clear",
+    placeholder: "Paste text copied from a PDF, an email or a web page.",
+    output: "Without line breaks",
+    outPlaceholder: "The joined text shows up here.",
+    copy: "Copy text",
+    copied: "Copied",
+    zero: "0 line breaks removed · 0 characters · 0 words",
+    options: "Options",
+    reset: "Reset options",
+    mode: "Line breaks",
+    modes: [
+      ["paragraphs", "Keep paragraphs"],
+      ["all", "Remove all"],
+    ],
+    joiner: "Replace each break with",
+    joiners: [
+      ["space", "Space"],
+      ["none", "Nothing"],
+      ["comma", "Comma"],
+      ["custom", "Other"],
+    ],
+    custom: "Your text",
+    customPh: " | ",
+    noscript: "This tool needs JavaScript. Without it, Word's Replace dialog can do the same: search for ^p and replace it with a space.",
+    messages: {
+      removed: ["line break removed", "line breaks removed"],
+      characters: ["character", "characters"],
+      words: ["word", "words"],
+      pasted: "Pasted from the clipboard.",
+      clipboardEmpty: "The clipboard has no text.",
+      pasteDenied: "The browser did not allow clipboard access. Click the box and press Ctrl+V (Command+V on a Mac).",
+      pasteUnsupported: "This browser cannot read the clipboard from a button. Click the box and press Ctrl+V (Command+V on a Mac).",
+      cleared: "Cleared.",
+      nothingToCopy: "Nothing to copy yet. Paste some text first.",
+      copied: "Text copied.",
+      copyFailed: "Copying failed. Select the text and press Ctrl+C (Command+C on a Mac).",
+    },
+  },
+  options: [
+    { key: "collapseSpaces", label: "Collapse repeated spaces and tabs" },
+    { key: "joinHyphens", label: "Rejoin words split by a hyphen", hint: "\"exam-\" and \"ple\" on the next line become \"example\"." },
+  ],
+  sections: [
+    {
+      id: "how",
+      title: "How the line breaks are removed",
+      paragraphs: [
+        `Text copied from a PDF keeps the line ends of the page it came from, so every line stops where the PDF's column stopped. Plain text emails are often wrapped too, because the email standard asks for lines of ${a(LB_SRC.rfc5322, "no more than 78 characters")}. Paste either into a document or a form and you get a hard break in the middle of each sentence.`,
+        "With Keep paragraphs on, an empty line marks the end of a paragraph. The lines inside each paragraph are joined with a space, and one empty line stays between paragraphs. Remove all joins everything into a single line, which suits a form field, a spreadsheet cell or a list you want separated by commas.",
+        "The spaces at the start and end of every line go before the lines are joined, so you never get two spaces where a break was. Windows (CR LF), Unix and macOS (LF) and old Mac (CR) line endings are all handled, and so are the Unicode line and paragraph separators some PDFs use.",
+      ],
+    },
+    {
+      id: "hyphens",
+      title: "Words split by a hyphen",
+      paragraphs: [
+        "Books, papers and other justified PDFs often split a long word at the end of a line, leaving \"exam-\" on one line and \"ple\" on the next. Turn on Rejoin words split by a hyphen and the tool drops the hyphen and joins the two halves whenever the next line starts with a lower-case letter.",
+        "It is off by default because it cannot tell a split word from a real compound that happens to break at a line end, like \"well-\" and \"known\", which would come out as \"wellknown\". After using it, check the compound words.",
+      ],
+    },
+    {
+      id: "apps",
+      title: "Removing line breaks in Word, Excel and Notepad++",
+      paragraphs: ["If the text is already in one of these apps, you can join the lines there."],
+      rows: [
+        {
+          app: "Word",
+          lines: [
+            `Press ${k("Ctrl", "H")} for Replace. Put ^p (paragraph mark) or ^l (manual line break, a lower-case L) in Find what, type a space in Replace with, then choose Replace All. The Special menu in the dialog inserts the same codes.`,
+            "To keep paragraphs, first replace ^p^p with a placeholder such as ##, then replace ^p with a space, then replace ## with ^p^p.",
+          ],
+          sources: [
+            ["Find and replace text", LB_SRC.wordFind],
+            ["Search strings for special characters", LB_SRC.wordCodes],
+          ],
+        },
+        {
+          app: "Excel",
+          lines: [
+            `A line break inside a cell is the line feed character, CHAR(10). ${c("=SUBSTITUTE(A2,CHAR(10),\" \")")} puts a space in place of each one.`,
+            `${c("=CLEAN(A2)")} also removes them, along with the other nonprinting characters 0 to 31, but it leaves no space between the words.`,
+          ],
+          sources: [
+            ["SUBSTITUTE function", LB_SRC.excelSubstitute],
+            ["CLEAN function", LB_SRC.excelClean],
+          ],
+        },
+        {
+          app: "Notepad++",
+          lines: ["Select the lines and choose Edit &gt; Line Operations &gt; Join Lines. For the whole file, Edit &gt; Blank Operations &gt; EOL to Space replaces every line ending with a space."],
+          sources: [["Notepad++ User Manual", LB_SRC.npp]],
+        },
+      ],
+      note: "Checked against Microsoft's and the Notepad++ documentation on 1 December 2026.",
+    },
+  ],
+  sourceLabel: "Sources",
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "How do I remove line breaks from text copied from a PDF?",
+      a: "Paste the text into the box on this page with Keep paragraphs on. The lines inside each paragraph are joined with spaces and the paragraphs stay apart. If the PDF splits words with hyphens at line ends, also turn on Rejoin words split by a hyphen.",
+    },
+    {
+      q: "How do I turn a list into one line separated by commas?",
+      a: "Paste the list with one item per line, choose Remove all and pick Comma under Replace each break with. Apples, pears and plums on three lines come out as \"apples, pears, plums\". Other lets you use any separator, such as a semicolon or a pipe.",
+    },
+    {
+      q: "What is the difference between a line break and a paragraph break?",
+      a: "A line break ends a line and a paragraph break ends a paragraph, but in plain text both are the same newline character. That is why this tool treats an empty line, two newlines in a row, as the end of a paragraph. In Word they are different marks: ^l for a manual line break and ^p for a paragraph mark.",
+    },
+    {
+      q: "Can I remove the formatting as well?",
+      a: 'Yes. The text you paste here is already plain, so fonts, colours and links are dropped. To clean up the formatting but keep the line breaks, use <a href="/paste-without-formatting/">Paste without formatting</a>.',
+    },
+    {
+      q: "Is the text I paste sent or saved anywhere?",
+      a: "No. The line breaks are removed by JavaScript inside this tab, and the page never sends or stores your text. It only remembers your options, in this browser. Page views are counted with Cloudflare Web Analytics, which never sees what you paste.",
+    },
+  ],
+};
+enLines.jsonLd = [webApp("en", enLines, lines), faqLd(enLines.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",
