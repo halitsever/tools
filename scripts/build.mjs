@@ -3,6 +3,7 @@ import { mkdir, writeFile, cp, readFile, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { pages, TOOLS, SITE } from "./content.mjs";
 import { FLAGS } from "./flags.mjs";
+import { BLANKS, MAX_COPIES, describe } from "../src/invisible.js";
 
 const ORIGIN = "https://tools.halit.org";
 const REPO = "https://github.com/halitsever/tools";
@@ -180,6 +181,14 @@ ${ARROW}
 <div class="demo-box demo-figure"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoGross)}</strong><span class="sub">${esc(t.demoVatLabel)} ${esc(t.demoVat)}</span></div>
 </div>`;
   }
+  if (t.demo === "invisible") {
+    const [before, code, after] = t.demoFrom;
+    return `<div class="demo" aria-hidden="true">
+<div class="demo-box demo-plain"><span class="tag">${esc(t.demoBefore)}</span>${esc(before)}<mark class="hid">${esc(code)}</mark>${esc(after)}</div>
+${ARROW}
+<div class="demo-box demo-plain"><span class="tag">${esc(t.demoAfter)}</span>${esc(t.demoTo)}</div>
+</div>`;
+  }
   if (t.demo === "color") {
     return `<div class="demo" aria-hidden="true">
 <div class="demo-box demo-figure demo-color"><span class="tag">${esc(t.demoBefore)}</span><strong>${esc(t.demoHex)}</strong><span class="chip"></span></div>
@@ -332,6 +341,51 @@ ${row("out-nums", u.outNums)}
 </section>`;
 }
 
+/** Copy cards for the blank characters, then the detector; card facts come from src/invisible.js so the page and the tests agree. */
+function invisibleTool(page) {
+  const u = page.ui;
+  const yes = (v) => (v ? u.yes : u.no);
+  const cards = BLANKS.map((cp) => {
+    const d = describe(cp);
+    const use = page.blanks[d.hex];
+    if (!use) throw new Error(`${page.path}: no copy text for ${d.hex}`);
+    const fact = (label, value) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`;
+    return `<li class="blank-card">
+<div class="blank-head"><code class="blank-cp">${d.hex}</code><span class="blank-name">${esc(d.name)}</span></div>
+<div class="blank-preview" aria-hidden="true"><span class="edge"></span><span class="glyph">&#x${cp.toString(16)};</span><span class="edge"></span></div>
+<p class="blank-use">${use}</p>
+<dl class="blank-facts">${fact(u.category, `${d.category}, ${u.categories[d.category]}`)}${fact(u.whiteSpace, yes(d.whiteSpace))}${fact(u.ignorable, yes(d.ignorable))}${fact(u.trim, yes(d.trimmed))}</dl>
+<button type="button" class="btn btn-outline blank-copy" data-cp="${cp}" aria-label="${esc(u.copyOne.replace("{hex}", d.hex).replace("{name}", d.name))}">${COPY}<span>${esc(u.copyCard)}</span></button>
+</li>`;
+  }).join("\n");
+  return `<section class="tool-block" aria-labelledby="copy-title">
+<div class="tool-head"><h2 id="copy-title">${esc(u.copyTitle)}</h2><p>${esc(u.copyIntro)}</p></div>
+<div class="blank-bar"><div class="field"><label for="times">${esc(u.times)}</label><input id="times" class="input" type="number" inputmode="numeric" min="1" max="${MAX_COPIES}" step="1" value="1"></div><p class="status" id="copy-status" role="status" aria-live="polite"></p></div>
+<ul class="blank-grid">
+${cards}
+</ul>
+</section>
+<section class="tool-block" aria-labelledby="detect-title">
+<div class="tool-head"><h2 id="detect-title">${esc(u.detectTitle)}</h2><p>${esc(u.detectIntro)}</p></div>
+<div class="tool" role="group" aria-label="${esc(u.toolLabel)}">
+${textPanes(u)}
+<div class="reveal-wrap">
+<h3 class="reveal-title">${esc(u.revealTitle)}</h3>
+<div class="reveal" id="reveal" aria-live="off">${esc(u.revealEmpty)}</div>
+<p class="tag-text" id="tag-text" hidden></p>
+<div class="found-wrap" id="found-wrap" hidden><table class="found"><thead><tr><th scope="col">${esc(u.colChar)}</th><th scope="col">${esc(u.colName)}</th><th scope="col">${esc(u.colKind)}</th><th scope="col" class="n">${esc(u.colCount)}</th></tr></thead><tbody id="found"></tbody></table></div>
+</div>
+<fieldset class="options">
+<div class="options-head"><legend>${esc(u.options)}</legend><button type="button" class="btn btn-quiet" id="reset">${esc(u.reset)}</button></div>
+<div class="lb-grid">
+<fieldset class="field"><legend>${esc(u.spaces)}</legend><div class="seg seg-radio">${u.spaceModes.map(([v, l], i) => radio("spaces", v, l, i === 0)).join("")}</div></fieldset>
+<div class="opt-grid one">${checkbox({ key: "keepEmoji", label: u.keepEmoji, hint: u.keepEmojiHint, default: true })}</div>
+</div>
+</fieldset>
+</div>
+</section>`;
+}
+
 const SWAP = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13"/></svg>`;
 const OPEN = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 2.5H4.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V6M9 2.5 12.5 6M9 2.5V6h3.5"/></svg>`;
 const MINUS = `<svg class="sign" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3 6h6"/></svg>`;
@@ -479,7 +533,7 @@ ${row("weekend", u.weekend)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -634,7 +688,7 @@ await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
 await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
+for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "nav.js"]) await cp(new URL(`../src/${f}`, import.meta.url), new URL(f, OUT));
 
 const built = [];
 for (const page of pages.list) {

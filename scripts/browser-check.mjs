@@ -536,16 +536,73 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+const INVISIBLE = { en: "/invisible-character/", tr: "/tr/gorunmez-harf/" };
+const tagText = (s) => [...s].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join("");
+for (const lang of ["en", "tr"]) {
+  for (const width of [1440, 390]) {
+    const label = `${lang} invisible ${width}`;
+    const { context, page, errors } = await open(width, INVISIBLE[lang], label);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "networkidle" });
+    const cards = await page.locator(".blank-card").evaluateAll((els) => els.map((el) => ({ cp: Number(el.querySelector(".blank-copy").dataset.cp), glyph: el.querySelector(".glyph").textContent.codePointAt(0), hex: el.querySelector(".blank-cp").textContent })));
+    expect(cards.length === 15 && cards.every((c) => c.cp === c.glyph && c.hex === "U+" + c.cp.toString(16).toUpperCase().padStart(4, "0")), `${label}: cards ${JSON.stringify(cards.slice(0, 3))}`);
+    expect(cards[0].cp === 0x3164 && cards[1].cp === 0x2800, `${label}: card order`);
+    await page.fill("#times", "3");
+    await page.click('.blank-copy[data-cp="12644"]');
+    await page.waitForTimeout(150);
+    expect((await page.evaluate(() => navigator.clipboard.readText())) === "\u3164\u3164\u3164", `${label}: copy x3`);
+    expect((await page.textContent("#copy-status")).includes("U+3164"), `${label}: copy status ${await page.textContent("#copy-status")}`);
+    await page.fill("#times", "5000");
+    await page.locator("#times").dispatchEvent("change");
+    expect((await page.inputValue("#times")) === "1000", `${label}: times not capped`);
+    await page.fill("#times", "1");
+    await page.click('.blank-copy[data-cp="8203"]');
+    await page.waitForTimeout(150);
+    expect((await page.evaluate(() => navigator.clipboard.readText())) === "\u200B", `${label}: copy zwsp`);
+    expect((await page.textContent("#reveal")).length > 10 && (await page.locator("#found-wrap").isHidden()), `${label}: empty state`);
+    const dirty = "pass\u200Bword\u00A0here \u{1F468}\u200D\u{1F469}" + tagText("hi") + "\u2028end";
+    await page.fill("#src", dirty);
+    expect((await page.inputValue("#out")) === "password here \u{1F468}\u200D\u{1F469}\nend", `${label}: cleaned ${JSON.stringify(await page.inputValue("#out"))}`);
+    const marks = await page.locator("#reveal mark.hid").evaluateAll((ms) => ms.map((m) => `${m.textContent}:${m.dataset.kind}`));
+    expect(marks.join(",") === "200B:format,00A0:space,200D:emoji,E0068:tag,E0069:tag,2028:space", `${label}: marks ${marks}`);
+    expect((await page.locator("#found tr").count()) === 6, `${label}: table rows ${await page.locator("#found tr").count()}`);
+    expect((await page.textContent("#found")).includes("ZERO WIDTH SPACE"), `${label}: table names`);
+    expect((await page.isVisible("#tag-text")) && (await page.textContent("#tag-text")).includes('"hi"'), `${label}: tag text ${await page.textContent("#tag-text")}`);
+    expect((await page.textContent("#counts")).startsWith("6 "), `${label}: counts ${await page.textContent("#counts")}`);
+    await page.uncheck('input[data-option="keepEmoji"]');
+    expect(!(await page.inputValue("#out")).includes("\u200D"), `${label}: emoji joiner kept with option off`);
+    await page.locator('input[name="spaces"][value="remove"]').check({ force: true });
+    expect((await page.inputValue("#out")).startsWith("passwordhere "), `${label}: remove spaces gave ${JSON.stringify(await page.inputValue("#out"))}`);
+    await page.reload({ waitUntil: "networkidle" });
+    expect(!(await page.isChecked('input[data-option="keepEmoji"]')) && (await page.isChecked('input[name="spaces"][value="remove"]')), `${label}: options not remembered`);
+    await page.click("#reset");
+    expect((await page.isChecked('input[data-option="keepEmoji"]')) && (await page.isChecked('input[name="spaces"][value="normal"]')), `${label}: reset`);
+    await page.fill("#src", "a\u202Eb\u0000c" + "x".repeat(60000));
+    expect((await page.locator("#reveal mark.hid").count()) === 2 && (await page.locator("#reveal .reveal-more").count()) === 1, `${label}: long text`);
+    await page.fill("#src", "no hidden characters here");
+    expect((await page.locator("#reveal mark").count()) === 0 && (await page.locator("#found-wrap").isHidden()) && (await page.isHidden("#tag-text")), `${label}: clean text flagged`);
+    await page.fill("#src", "x\u200By");
+    await page.click("#copy");
+    await page.waitForTimeout(150);
+    expect((await page.evaluate(() => navigator.clipboard.readText())) === "xy", `${label}: copy cleaned`);
+    await page.screenshot({ path: `${shots}/${lang}-invisible-${width}.png`, fullPage: true });
+    await langMenu(page, label, lang, INVISIBLE, null);
+    finish(errors, label);
+    await context.close();
+  }
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 8, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 9, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/remove-line-breaks/"]').count()) === 1, `${label}: index does not link remove line breaks`);
+    if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${INVISIBLE[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link the invisible character page`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);
