@@ -541,6 +541,37 @@ export const TOOLS = [
       badge: "İngilizce",
     },
   },
+  {
+    id: "remove-special-characters",
+    en: {
+      path: "/remove-special-characters/",
+      name: "Remove special characters",
+      blurb: "Removes punctuation, symbols and emoji from text and turns accented letters into plain ones, with a list of characters to keep. Handles Turkish ı and İ too.",
+      about: [
+        "Paste text and get it back with only letters, digits and spaces, or keep the characters you list.",
+        "Accents come off too: é becomes e, ş becomes s and ı becomes i.",
+      ],
+      demo: "pair",
+      demoBefore: "Text",
+      demoAfter: "Cleaned",
+      demoFromText: "Crème brûlée, 100%!",
+      demoToText: "Creme brulee 100",
+    },
+    tr: {
+      path: "/tr/turkce-karakter-temizleme/",
+      name: "Türkçe karakter temizleme",
+      blurb: "ç, ğ, ı, İ, ö, ş ve ü harflerini c, g, i, I, o, s ve u yapar. İstersen özel karakterleri siler, Ã¼ gibi bozuk görünen harfleri düzeltir.",
+      about: [
+        "Metni yapıştır, Türkçe harfleri İngilizce karakterlere çevrilmiş hâlini al.",
+        "Özel karakterleri silebilir, Ã¼ ve Ä± gibi bozuk görünen harfleri de düzeltebilirsin.",
+      ],
+      demo: "pair",
+      demoBefore: "Metin",
+      demoAfter: "Temiz",
+      demoFromText: "Çiğdem Işık'ın şiiri",
+      demoToText: "Cigdem Isik'in siiri",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -3261,7 +3292,7 @@ const enSlug = {
     },
     {
       q: "How are Turkish letters handled?",
-      a: "ç, ğ, ı, ö, ş and ü become c, g, i, o, s and u, and İ becomes i, so İstanbul'da Işık becomes istanbulda-isik. Turn on Keep accented letters to keep them in the slug instead.",
+      a: "ç, ğ, ı, ö, ş and ü become c, g, i, o, s and u, and İ becomes i, so İstanbul'da Işık becomes istanbulda-isik. Turn on Keep accented letters to keep them in the slug instead. To convert Turkish or accented letters in ordinary text without making a slug, use <a href=\"/remove-special-characters/\">Remove special characters</a>.",
     },
     {
       q: "Should I remove stop words from slugs?",
@@ -3275,8 +3306,306 @@ const enSlug = {
 };
 enSlug.jsonLd = [webApp("en", enSlug, slugs), faqLd(enSlug.faq)];
 
+const specials = TOOLS[14];
+const SPECIAL_SRC = {
+  nfkd: "https://www.unicode.org/reports/tr15/",
+  uax44: "https://www.unicode.org/reports/tr44/",
+  regex: "https://support.microsoft.com/en-us/excel/functions/regexreplace-function",
+  substitute: { en: "https://support.microsoft.com/en-us/excel/functions/substitute-function", tr: "https://support.microsoft.com/tr-tr/excel/functions/substitute-function" },
+  csv: "https://support.microsoft.com/tr-tr/excel/get-started/import-or-export-text-txt-or-csv-files",
+  mdn: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize",
+  python: "https://docs.python.org/3/library/unicodedata.html",
+  gsm: "https://www.3gpp.org/DynaReport/23038.htm",
+};
+
+/** The Turkish letters, the plain letter that replaces each and a word that shows it. */
+const TR_LETTERS = [
+  ["ç", "c", "çiçek", "cicek"],
+  ["Ç", "C", "Çorum", "Corum"],
+  ["ğ", "g", "dağ", "dag"],
+  ["Ğ", "G", "DOĞU", "DOGU"],
+  ["ı", "i", "ışık", "isik"],
+  ["İ", "I", "İzmir", "Izmir"],
+  ["ö", "o", "göz", "goz"],
+  ["Ö", "O", "Ödemiş", "Odemis"],
+  ["ş", "s", "şiş", "sis"],
+  ["Ş", "S", "Şile", "Sile"],
+  ["ü", "u", "üzüm", "uzum"],
+  ["Ü", "U", "Ünye", "Unye"],
+  ["â, î, û", "a, i, u", "hâlâ", "hala"],
+];
+const trLetterTable = `<div class="found-wrap flip-table"><table class="found"><thead><tr><th scope="col">Harf</th><th scope="col">Yerine</th><th scope="col">Örnek</th><th scope="col">Sonuç</th></tr></thead><tbody>${TR_LETTERS.map(([from, to, word, plain]) => `<tr><td class="mono">${from}</td><td class="mono">${to}</td><td>${word}</td><td>${plain}</td></tr>`).join("")}</tbody></table></div>`;
+
+const specialMessages = {
+  en: {
+    fixed: ["character repaired", "characters repaired"],
+    converted: ["letter converted", "letters converted"],
+    removed: ["character removed", "characters removed"],
+    characters: ["character", "characters"],
+    pasted: "Pasted from the clipboard.",
+    clipboardEmpty: "The clipboard has no text.",
+    pasteDenied: "The browser did not allow clipboard access. Click the box and press Ctrl+V (Command+V on a Mac).",
+    pasteUnsupported: "This browser cannot read the clipboard from a button. Click the box and press Ctrl+V (Command+V on a Mac).",
+    cleared: "Cleared.",
+    nothingToCopy: "Nothing to copy yet. Paste some text first.",
+    copied: "Text copied.",
+    copyFailed: "Copying failed. Select the text and press Ctrl+C (Command+C on a Mac).",
+  },
+  tr: {
+    fixed: ["harf düzeltildi", "harf düzeltildi"],
+    converted: ["harf çevrildi", "harf çevrildi"],
+    removed: ["karakter silindi", "karakter silindi"],
+    characters: ["karakter", "karakter"],
+    pasted: "Panodan yapıştırıldı.",
+    clipboardEmpty: "Panoda metin yok.",
+    pasteDenied: "Tarayıcı panoya erişim izni vermedi. Kutuya tıklayıp Ctrl+V'ye bas (Mac'te Command+V).",
+    pasteUnsupported: "Bu tarayıcı panoyu bir düğmeyle okuyamıyor. Kutuya tıklayıp Ctrl+V'ye bas (Mac'te Command+V).",
+    cleared: "Temizlendi.",
+    nothingToCopy: "Kopyalanacak bir şey yok. Önce metni yapıştır.",
+    copied: "Metin kopyalandı.",
+    copyFailed: "Kopyalanamadı. Metni seçip Ctrl+C'ye bas (Mac'te Command+C).",
+    garbled: "Metinde Ã¼ gibi bozuk görünen harfler var. Önce Bozuk görünen harfleri düzelt seçeneğini aç.",
+  },
+};
+
+const enSpecial = {
+  kind: "tool",
+  tool: "special",
+  script: "remove-special-characters.js",
+  lang: "en",
+  path: specials.en.path,
+  alternates: pair(specials),
+  og: "remove-special-characters",
+  title: "Remove Special Characters, Punctuation and Accents",
+  ogTitle: "Remove special characters",
+  description: "Remove special characters, punctuation, symbols and emoji from text, and strip accents and diacritics so é becomes e. Keep the characters you choose.",
+  h1: "Remove special characters and accents from text",
+  lede: "Paste text and get it back with only letters, digits and spaces. Accented letters turn into plain ones, so Crème brûlée becomes Creme brulee, and the keep list saves characters such as @ or the hyphen. Nothing you paste leaves this tab.",
+  ui: {
+    toolLabel: "Special character remover",
+    input: "Text",
+    paste: "Paste from clipboard",
+    clear: "Clear",
+    placeholder: "Type or paste text with special characters or accents.",
+    output: "Cleaned text",
+    outPlaceholder: "Creme brulee 100",
+    copy: "Copy text",
+    copied: "Copied",
+    zero: "0 letters converted · 0 characters removed · 0 characters",
+    options: "Options",
+    reset: "Reset options",
+    keep: "Characters to keep",
+    keepPh: "@ . - _",
+    keepHint: "Special characters that should stay, such as @ and . for email addresses. Spaces between them are ignored.",
+    noscript: "This tool needs JavaScript. In Excel for Microsoft 365, =REGEXREPLACE(A2,\"[^A-Za-z0-9 ]\",\"\") keeps only English letters, digits and spaces.",
+    messages: specialMessages.en,
+  },
+  options: [
+    { key: "accents", label: "Remove accents", hint: "é to e, ñ to n, ş to s, ß to ss, and Turkish ı and İ to i and I.", default: true },
+    { key: "symbols", label: "Remove special characters", hint: "Punctuation, symbols, emoji and invisible characters. Letters, digits and spaces stay.", default: true },
+    { key: "space", label: "Put a space in their place", hint: "one/two becomes one two instead of onetwo. Apostrophes still join: don't becomes dont.", default: false },
+    { key: "spaces", label: "Collapse spaces", hint: "One space between words, none at the start or end of a line. Line breaks stay.", default: true },
+    { key: "lowercase", label: "Lowercase", hint: "Crème Brûlée becomes creme brulee.", default: false },
+    { key: "ascii", label: "Only a to z and 0 to 9", hint: "Also drops letters from other scripts, such as Cyrillic, Greek or Chinese.", default: false },
+    { key: "german", label: "German umlauts as ae, oe, ue", hint: "Über becomes Ueber instead of Uber.", default: false },
+  ],
+  sourceLabel: "Sources",
+  sections: [
+    {
+      id: "what",
+      title: "What counts as a special character",
+      paragraphs: [
+        "Here a special character is anything that is not a letter, a digit or white space: punctuation such as . , ! ? ; : and quotes, symbols such as @ # $ % &amp; * + = &lt; &gt; | ~ ^, brackets, dashes, emoji, and invisible characters such as the zero width space. Letters from every script count as letters, so Cyrillic, Greek or Arabic words stay unless Only a to z and 0 to 9 is on.",
+        `The test uses the character categories from the ${a(SPECIAL_SRC.uax44, "Unicode Character Database")} rather than a fixed list of symbols, so it works the same for any language. Characters in the keep list are never removed: add @ and . to keep email addresses whole, or the hyphen to keep dates like 2026-12-01.`,
+        "Removed characters leave nothing behind by default, so e-mail becomes email. Turn on Put a space in their place when the symbols separate words, as in one/two/three. Collapse spaces then tidies the double spaces that removing a dash or an emoji leaves between words.",
+      ],
+    },
+    {
+      id: "accents",
+      title: "How accents and diacritics are removed",
+      paragraphs: [
+        `Each letter is split into its base letter and its accent marks with ${a(SPECIAL_SRC.nfkd, "Unicode compatibility decomposition (NFKD)")}, and the marks are dropped: é becomes e, ñ becomes n, ç becomes c and ş becomes s. The same step turns ligatures and full-width letters into plain ones, so ﬁ becomes fi, Ａ becomes A and a superscript ² becomes 2.`,
+        "Some letters have no accent to take off, because Unicode does not build them from a base letter: the Turkish dotless ı, ß, æ, ø, ł, đ and þ. They get a fixed replacement: i, ss, ae, o, l, d and th. German ä, ö and ü become a, o and u, or ae, oe and ue with the German option.",
+        `For URLs, the <a href="/slug-generator/">slug generator</a> uses the same letter conversion and joins the words with hyphens. For Turkish text, the <a href="/tr/turkce-karakter-temizleme/" hreflang="tr">Turkish version of this page</a> also repairs garbled letters such as Ã¼ and Ä±.`,
+      ],
+    },
+    {
+      id: "code",
+      title: "Removing special characters in Excel, JavaScript and Python",
+      paragraphs: ["The same cleanup as a formula or one line of code, for text that is already in a spreadsheet or a program."],
+      rows: [
+        {
+          app: "Excel",
+          lines: [
+            `In Excel for Microsoft 365 and Excel for the web, ${c('=REGEXREPLACE(A2,"[^A-Za-z0-9 ]","")')} keeps only English letters, digits and spaces. Accented letters are removed rather than converted, so é disappears instead of becoming e.`,
+            `In older versions, ${c('=SUBSTITUTE(A2,"#","")')} removes one character at a time; nest one SUBSTITUTE inside another for several.`,
+          ],
+          sources: [
+            ["REGEXREPLACE function", SPECIAL_SRC.regex],
+            ["SUBSTITUTE function", SPECIAL_SRC.substitute.en],
+          ],
+        },
+        {
+          app: "JavaScript",
+          lines: [
+            `${c('text.replace(/ı/g, "i").normalize("NFD").replace(/\\p{M}/gu, "").replace(/[^\\p{L}\\p{N}\\s]/gu, "")')} removes accents, then everything except letters, digits and white space.`,
+            "The first replace is needed because ı has no accent to strip: without it, Işık becomes Isık.",
+          ],
+          sources: [["MDN: String.prototype.normalize()", SPECIAL_SRC.mdn]],
+        },
+        {
+          app: "Python",
+          lines: [
+            `${c('re.sub(r"[^\\w\\s]", "", "".join(ch for ch in unicodedata.normalize("NFD", text.replace("ı", "i")) if not unicodedata.combining(ch)))')} does the same with the re and unicodedata modules.`,
+            `Python's ${c("\\w")} also matches the underscore, so underscores stay.`,
+          ],
+          sources: [["Python docs: unicodedata", SPECIAL_SRC.python]],
+        },
+      ],
+      note: "Each line was run and checked against the vendor's documentation on 1 December 2026.",
+    },
+  ],
+  faqTitle: "Questions",
+  faq: [
+    {
+      q: "How do I remove special characters from text?",
+      a: "Paste the text into the first box. Punctuation, symbols and emoji are removed as you type, and Copy text puts the result on your clipboard. Letters, digits and spaces stay, plus any characters you add to Characters to keep.",
+    },
+    {
+      q: "How do I remove accents but keep the punctuation?",
+      a: "Leave Remove accents on and turn off Remove special characters. Crème brûlée, s'il vous plaît! then becomes Creme brulee, s'il vous plait! with its commas and apostrophes in place.",
+    },
+    {
+      q: "How do I remove punctuation but keep accented letters?",
+      a: "Turn off Remove accents and leave Remove special characters on. Commas, full stops, quotes and brackets go, together with symbols and emoji, while é and ü stay. To keep some punctuation, such as the full stop or the hyphen, type it into Characters to keep.",
+    },
+    {
+      q: "Does it work with Turkish letters?",
+      a: 'Yes. ç, ğ, ö, ş and ü become c, g, o, s and u, İ becomes I and ı becomes i. Many accent removers only strip marks and leave ı as it is, because it has no mark to strip. The <a href="/tr/turkce-karakter-temizleme/" hreflang="tr">Turkish page</a> uses the same engine and can also repair garbled Turkish text.',
+    },
+    {
+      q: "How do I remove special characters in Excel?",
+      a: "In Excel for Microsoft 365, =REGEXREPLACE(A2,\"[^A-Za-z0-9 ]\",\"\") removes everything except English letters, digits and spaces. It deletes accented letters instead of converting them, so for text with accents, clean it here and paste it back.",
+    },
+    {
+      q: "Is the text I paste uploaded or saved?",
+      a: "No. The cleaning runs in JavaScript inside this tab, and the page never sends or stores your text. It only remembers the options and the keep list, in this browser. Page views are counted with Cloudflare Web Analytics, which never sees what you type.",
+    },
+  ],
+};
+enSpecial.jsonLd = [webApp("en", enSpecial, specials), faqLd(enSpecial.faq)];
+
+const trSpecial = {
+  kind: "tool",
+  tool: "special",
+  script: "remove-special-characters.js",
+  lang: "tr",
+  path: specials.tr.path,
+  alternates: pair(specials),
+  og: "turkce-karakter-temizleme",
+  title: "Türkçe Karakter Temizleme: İngilizce Karaktere Çevir",
+  ogTitle: "Türkçe karakter temizleme",
+  description: "Türkçe karakterleri İngilizce karakterlere çevir: ç, ğ, ı, ö, ş ve ü harfleri c, g, i, o, s ve u olur. Özel karakterleri sil, Ã¼ gibi bozuk harfleri düzelt.",
+  h1: "Türkçe karakterleri İngilizce karakterlere çevir",
+  lede: "Metni yapıştır; ç, ğ, ı, ö, ş ve ü harfleri hemen c, g, i, o, s ve u olur, İ de I olur. İstersen noktalama işaretlerini ve sembolleri silebilir, Ã¼ ya da Ä± gibi bozuk görünen harfleri düzeltebilirsin. Yapıştırdığın metin bu sekmeden çıkmaz.",
+  ui: {
+    toolLabel: "Türkçe karakter temizleyici",
+    input: "Metin",
+    paste: "Panodan yapıştır",
+    clear: "Temizle",
+    placeholder: "Türkçe karakterli metni yaz ya da yapıştır.",
+    output: "Temizlenmiş metin",
+    outPlaceholder: "Cigdem Isik'in siiri",
+    copy: "Metni kopyala",
+    copied: "Kopyalandı",
+    zero: "0 harf çevrildi · 0 karakter",
+    options: "Seçenekler",
+    reset: "Varsayılanlara dön",
+    keep: "Silinmeyecek karakterler",
+    keepPh: "@ . - _",
+    keepHint: "Özel karakterleri silerken kalmasını istediklerin; e-posta adresleri için @ ve nokta gibi. Aradaki boşluklar sayılmaz.",
+    noscript: "Bu araç JavaScript ister. Elle yapmak için Word'de Ctrl+H ile Bul ve Değiştir'i aç; ç yerine c, ğ yerine g, ı yerine i, ö yerine o, ş yerine s, ü yerine u yazdır, büyük harfler için de tekrarla.",
+    messages: specialMessages.tr,
+  },
+  options: [
+    { key: "accents", label: "Türkçe harfleri çevir", hint: "ç, ğ, ı, ö, ş, ü yerine c, g, i, o, s, u; İ yerine I. â, î, û ve é gibi şapkalı ya da aksanlı harfler de sadeleşir.", default: true },
+    { key: "repair", label: "Bozuk görünen harfleri düzelt", hint: "Ã¼, Ä±, ÅŸ, Ý ya da &#305; gibi yanlış kodlamayla bozulmuş harfleri önce doğru Türkçe harfe döndürür.", default: false },
+    { key: "symbols", label: "Özel karakterleri sil", hint: "Noktalama işaretleri, semboller, emojiler ve görünmez karakterler gider; harf, rakam ve boşluk kalır.", default: false },
+    { key: "space", label: "Silinenlerin yerine boşluk koy", hint: "bir/iki, biriki yerine bir iki olur. Kesme işareti yine boşluksuz gider: İstanbul'da, Istanbulda olur.", default: false },
+    { key: "spaces", label: "Fazla boşlukları sil", hint: "Kelimeler arasında tek boşluk kalır, satır başındaki ve sonundaki boşluklar gider. Satırlar korunur.", default: false },
+    { key: "lowercase", label: "Küçük harfe çevir", hint: "Türkçe kurala göre küçültür: IŞIK önce ışık, sonra isik olur.", default: false },
+  ],
+  sourceLabel: "Kaynak",
+  sections: [
+    {
+      id: "harfler",
+      title: "Hangi harf neye dönüşür?",
+      paragraphs: [
+        "Türk alfabesindeki ç, ğ, ı, ö, ş ve ü harflerinin İngiliz alfabesinde karşılığı yok. Araç her birini en yakın Latin harfine çevirir, büyük harf büyük kalır. Noktalı İ, I olur; noktasız ı ise i olur.",
+        "Küçük harfe çevir açıksa harfler önce Türkçe kurala göre küçülür, yani I harfi ı, İ harfi i olur, sonra çevrilir. Böylece IŞIK isik, İZMİR izmir olur. Şapkalı harfler de sadeleşir: hâlâ hala, kâr kar olur.",
+      ],
+      html: trLetterTable,
+    },
+    {
+      id: "bozuk",
+      title: "Bozuk görünen Türkçe karakterleri düzeltme",
+      paragraphs: [
+        "Ã¼, Ä±, ÅŸ ya da Ä° gibi karakterler, UTF-8 ile kaydedilmiş bir metnin Windows-1254 ya da Windows-1252 olarak açıldığını gösterir. UTF-8'de ü harfi iki bayttır; eski kodlama bu iki baytı iki ayrı karakter sanır ve ü yerine Ã¼ görünür. Tersi de olur: Windows-1254 ile kaydedilmiş bir dosya Latin-1 olarak açılınca İ yerine Ý, ş yerine þ, ı yerine ý çıkar.",
+        "Bozuk görünen harfleri düzelt seçeneği bu iki hatayı geri alır. İki kez bozulmuş metni (ÃƒÂ¼ gibi) ve &amp;#305; gibi HTML karakter kodlarını da harfe çevirir. Türkçe harfleri çevir kapalıysa sonuç doğru yazılmış Türkçe metindir: BaÅŸÄ±mÄ±n aÄŸrÄ±sÄ± artÄ±yor, Başımın ağrısı artıyor olur. Ý, Þ, ý, þ, Ð ve ð harflerini de Türkçe karşılıklarına çevirdiği için İzlandaca gibi bu harfleri gerçekten kullanan bir metinde bu seçeneği kapalı tut.",
+        `Harflerin yerinde � ya da ? görünüyorsa asıl harf kaydedilirken kaybolmuştur, hiçbir araç geri getiremez. Excel'de bozuk açılan bir CSV dosyasında metni sonradan düzeltmek yerine dosyayı doğru kodlamayla aç: Veri sekmesinde ${a(SPECIAL_SRC.csv, "Metinden/CSV'den")} seçeneğine tıkla, dosyayı seç ve önizlemede dosya kaynağı olarak 65001: Unicode (UTF-8) seç.`,
+      ],
+    },
+    {
+      id: "excel",
+      title: "Excel'de Türkçe karakterleri İngilizce karakterlere çevirme",
+      paragraphs: [
+        `Excel'de bu işi tek başına yapan bir fonksiyon yok, ama ${a(SPECIAL_SRC.substitute.tr, "YERİNEKOY")} iç içe yazılınca her harfi sırayla değiştirir. A2 hücresindeki metin için:`,
+        c('=YERİNEKOY(YERİNEKOY(YERİNEKOY(YERİNEKOY(YERİNEKOY(YERİNEKOY(YERİNEKOY(YERİNEKOY(YERİNEKOY(YERİNEKOY(YERİNEKOY(YERİNEKOY(A2;"ç";"c");"Ç";"C");"ğ";"g");"Ğ";"G");"ı";"i");"İ";"I");"ö";"o");"Ö";"O");"ş";"s");"Ş";"S");"ü";"u");"Ü";"U")'),
+        `YERİNEKOY büyük ve küçük harfi ayrı tuttuğu için her harf iki kez geçer. Formülü aşağı sürükleyince bütün sütun çevrilir. Sonucu formülsüz saklamak için kopyala, ${k("Ctrl", "Alt", "V")} ile Özel Yapıştır'ı aç ve yalnızca değerleri yapıştır. Sütun uzunsa ya da özel karakterler de gidecekse metni buraya yapıştırıp geri kopyalamak daha hızlıdır.`,
+      ],
+    },
+    {
+      id: "nerede",
+      title: "Türkçe karakterler nerede sorun çıkarır?",
+      paragraphs: [
+        "Dosya ve klasör adlarında, başka sistemlere aktarılan CSV dosyalarında ve web adreslerinde Türkçe harfler hâlâ sorun çıkarabilir: dosyayı farklı bir kodlamayla okuyan program adları ve metni bozuk gösterir. Bu yüzden kullanıcı adları, dosya adları ve kodlar çoğu zaman Türkçe karaktersiz yazılır.",
+        `SMS'te de fark eder. ş, ğ, ı ve İ, GSM'in temel 7 bitlik alfabesinde yok (${a(SPECIAL_SRC.gsm, "3GPP TS 23.038")}). Bu harflerden biri geçen mesaj ya Türkçe dil tablosuyla ya da UCS-2 ile kodlanır; UCS-2'de tek bir SMS 160 yerine 70 karakter taşır.`,
+        `Bir başlığı web adresine çevireceksen <a href="/slug-generator/" hreflang="en">slug oluşturucu</a> harfleri aynı şekilde sadeleştirir, kelimeleri de tireyle birleştirir; sayfa İngilizce.`,
+      ],
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Türkçe karakterleri İngilizce karakterlere nasıl çeviririm?",
+      a: "Metni yukarıdaki kutuya yapıştır; ç, ğ, ı, ö, ş ve ü harfleri hemen c, g, i, o, s ve u olur. Metni kopyala'ya basıp istediğin yere yapıştır. Word'de aynı işi Ctrl+H ile açılan Bul ve Değiştir'le her harf için ayrı ayrı yapabilirsin.",
+    },
+    {
+      q: "Türkçe karakterler silinince İ ve ı ne olur?",
+      a: "İ harfi I, ı harfi i olur. Noktalı i ve noktasız I İngiliz alfabesinde de olduğu için değişmez. Küçük harfe çevir açıksa Türkçe kural kullanılır, IŞIK isik olur.",
+    },
+    {
+      q: "Türkçe karaktersiz metni Türkçe karakterli yapabilir miyim?",
+      a: "Bu sayfada hayır, araç tek yönde çalışır. Türkçe karaktersiz bir kelimenin birden fazla doğru karşılığı olabilir: aci hem acı hem açı, yasa hem yasa hem yaşa olabilir. Doğrusunu seçmek için sözlük ve cümlenin bağlamı gerekir, bu yüzden otomatik araçlar her zaman doğru harfi bulamaz.",
+    },
+    {
+      q: "Ã¼, Ä± gibi bozuk karakterleri nasıl düzeltirim?",
+      a: "Bozuk görünen harfleri düzelt seçeneğini aç, Türkçe harfleri çevir seçeneğini kapat; Ã¼ yeniden ü, Ä± yeniden ı olur. Bu karakterler UTF-8 metnin yanlış kodlamayla açıldığını gösterir. Harflerin yerinde � ya da ? varsa harf kaybolmuştur, düzeltilemez.",
+    },
+    {
+      q: "Özel karakterleri nasıl silerim?",
+      a: "Özel karakterleri sil seçeneğini aç: noktalama işaretleri, semboller, emojiler ve görünmez karakterler silinir; harfler, rakamlar ve boşluklar kalır. Kalmasını istediğin karakterleri, örneğin @ ve noktayı, Silinmeyecek karakterler kutusuna yaz.",
+    },
+    {
+      q: "Yapıştırdığım metin bir yere gönderiliyor mu?",
+      a: "Hayır. Temizleme bu sekmedeki JavaScript ile yapılır; sayfa metni hiçbir yere göndermez, saklamaz. Yalnızca seçenekleri ve silinmeyecek karakterleri bu tarayıcıda hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, metnini görmez.",
+    },
+  ],
+};
+trSpecial.jsonLd = [webApp("tr", trSpecial, specials), faqLd(trSpecial.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",
