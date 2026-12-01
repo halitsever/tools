@@ -40,6 +40,7 @@ const COMPARE = { en: "/text-compare/", tr: "/tr/metin-karsilastirma/" };
 const KDV = "/tr/kdv-hesaplama/";
 const YAS = "/tr/yas-hesaplama/";
 const DAYS = "/days-between-dates/";
+const LINES = "/remove-line-breaks/";
 const HOME = { en: "/", tr: "/tr/" };
 const OTHER = ["/", "/tr/", "/missing-page"];
 
@@ -398,15 +399,61 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+for (const width of [1440, 390]) {
+  const label = `en lines ${width}`;
+  const { context, page, errors } = await open(width, LINES, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const out = () => page.inputValue("#out");
+  await page.fill("#src", "The quick brown fox  \r\njumps over the lazy\r\ndog.\r\n\r\n  A second exam-\nple paragraph.");
+  expect((await out()) === "The quick brown fox jumps over the lazy dog.\n\nA second exam- ple paragraph.", `${label}: default gave ${JSON.stringify(await out())}`);
+  expect((await page.textContent("#counts")).startsWith("3 line breaks removed"), `${label}: counts ${await page.textContent("#counts")}`);
+  await page.check('input[data-option="joinHyphens"]');
+  expect((await out()).endsWith("A second example paragraph."), `${label}: hyphen option gave ${JSON.stringify(await out())}`);
+  await page.click('label:has(input[name="mode"][value="all"])');
+  expect(!(await out()).includes("\n"), `${label}: remove all left a break`);
+  await page.fill("#src", "apples\npears\nplums");
+  await page.click('label:has(input[name="joiner"][value="comma"])');
+  expect((await out()) === "apples, pears, plums", `${label}: comma gave ${JSON.stringify(await out())}`);
+  expect(await page.isHidden("#custom-field"), `${label}: custom field shown`);
+  await page.click('label:has(input[name="joiner"][value="custom"])');
+  expect(await page.isVisible("#custom-field"), `${label}: custom field hidden`);
+  expect((await out()) === "apples | pears | plums", `${label}: custom default gave ${JSON.stringify(await out())}`);
+  await page.fill("#custom", "; ");
+  expect((await out()) === "apples; pears; plums", `${label}: custom gave ${JSON.stringify(await out())}`);
+  await page.click('label:has(input[name="joiner"][value="none"])');
+  expect((await out()) === "applespearsplums", `${label}: nothing gave ${JSON.stringify(await out())}`);
+
+  await page.click("#copy");
+  await page.waitForTimeout(150);
+  expect((await page.evaluate(() => navigator.clipboard.readText())) === "applespearsplums", `${label}: clipboard`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await page.isChecked('input[name="mode"][value="all"]'), `${label}: mode not remembered`);
+  expect(await page.isChecked('input[name="joiner"][value="none"]') && (await page.inputValue("#custom")) === "; ", `${label}: joiner not remembered`);
+  expect((await page.inputValue("#src")) === "", `${label}: text was stored`);
+  await page.click("#reset");
+  expect(await page.isChecked('input[name="mode"][value="paragraphs"]') && await page.isChecked('input[name="joiner"][value="space"]') && !(await page.isChecked('input[data-option="joinHyphens"]')), `${label}: reset did not restore`);
+
+  await page.evaluate(() => navigator.clipboard.writeText("one\ntwo\n\nthree"));
+  await page.click("#paste");
+  await page.waitForTimeout(150);
+  expect((await out()) === "one two\n\nthree", `${label}: paste button gave ${JSON.stringify(await out())}`);
+  await page.screenshot({ path: `${shots}/en-lines-${width}.png`, fullPage: true });
+  await langMenu(page, label, "en", { en: LINES, tr: "/tr/" }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 5, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 6, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/remove-line-breaks/"]').count()) === 1, `${label}: index does not link remove line breaks`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

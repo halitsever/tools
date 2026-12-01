@@ -503,6 +503,24 @@ ol {
   font-size: 13px;
 }
 
+/* remove line breaks options */
+.lb-grid {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin-bottom: 12px;
+}
+
+.lb-grid .field > legend {
+  float: none;
+  margin-bottom: 8px;
+}
+
+.lb-grid .field.custom {
+  margin-top: 12px;
+}
+
 .noscript {
   margin-top: 16px;
   color: var(--muted-foreground);
@@ -1463,7 +1481,8 @@ code {
     min-height: 200px;
   }
 
-  .opt-grid {
+  .opt-grid,
+  .lb-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
