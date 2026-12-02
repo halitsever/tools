@@ -42,6 +42,7 @@ const YAS = "/tr/yas-hesaplama/";
 const YUZDE = "/tr/yuzde-hesaplama/";
 const ORTALAMA = "/tr/ortalama-hesaplama/";
 const GUN = "/tr/gun-hesaplama/";
+const ISG = "/tr/is-gunu-hesaplama/";
 const DAYS = "/days-between-dates/";
 const LINES = "/remove-line-breaks/";
 const HEX = "/hex-to-rgb/";
@@ -1131,8 +1132,87 @@ for (const width of [1440, 390]) {
   await setDate("start", 15, 5, 1990);
   await setDate("end", 30, 7, 2026);
   await page.fill("#shift-days", "90");
+  expect((await page.locator(`a[href="${ISG}"]`).count()) >= 2, `${label}: no link to iş günü hesaplama`);
   await page.screenshot({ path: `${shots}/tr-gun-${width}.png`, fullPage: true });
   await langMenu(page, label, "tr", { en: DAYS, tr: GUN }, null);
+  finish(errors, label);
+  await context.close();
+}
+
+for (const width of [1440, 390]) {
+  const label = `isg ${width}`;
+  const { context, page, errors } = await open(width, ISG, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+  const setDate = async (p, d, m, y) => {
+    await page.fill(`#${p}-d`, String(d));
+    await page.selectOption(`#${p}-m`, String(m));
+    await page.fill(`#${p}-y`, String(y));
+  };
+  const pick = (name, value) => page.locator(`label:has(input[name="${name}"][value="${value}"]) span`).click();
+  expect((await page.inputValue("#start-y")) === String(new Date().getFullYear()), `${label}: start is not today`);
+  expect((await page.locator(".hol-table tbody tr").count()) === 14, `${label}: bayram table rows`);
+  expect((await page.locator('a[href="/tr/gun-hesaplama/"]').count()) >= 1, `${label}: no link to gün hesaplama`);
+
+  await setDate("start", 1, 1, 2026);
+  await setDate("end", 31, 1, 2026);
+  expect((await val("count-main")) === "21 iş günü" && (await val("we")) === "9 gün" && (await val("hol")) === "1 gün", `${label}: January gave ${await val("count-main")}`);
+  expect((await page.locator("#hol-body tr").count()) === 1 && (await val("hol-body")).includes("Yılbaşı"), `${label}: holiday list`);
+  await setDate("start", 2, 1, 2026);
+  expect((await val("count-main")) === "21 iş günü", `${label}: from 2 January gave ${await val("count-main")}`);
+  await page.uncheck("#include-start");
+  expect((await val("count-main")) === "20 iş günü" && (await val("range")).includes("hariç"), `${label}: excluded start gave ${await val("count-main")}`);
+  await page.check("#include-start");
+
+  await setDate("start", 1, 1, 2026);
+  await setDate("end", 31, 12, 2026);
+  expect((await val("count-main")) === "249,5 iş günü" && (await val("half")) === "3 gün", `${label}: 2026 gave ${await val("count-main")}`);
+  await pick("arefe", "work");
+  expect((await val("count-main")) === "251 iş günü", `${label}: arefe as work gave ${await val("count-main")}`);
+  await pick("arefe", "off");
+  expect((await val("count-main")) === "248 iş günü", `${label}: arefe off gave ${await val("count-main")}`);
+  await pick("arefe", "half");
+  await page.check("#saturday");
+  expect((await val("count-main")) === "299,5 iş günü", `${label}: saturday gave ${await val("count-main")}`);
+  await page.uncheck("#saturday");
+  await page.uncheck("#holidays");
+  expect((await val("count-main")) === "261 iş günü" && !(await page.isVisible("#hol-wrap")), `${label}: no holidays gave ${await val("count-main")}`);
+  await page.check("#holidays");
+
+  await setDate("start", 1, 12, 2035);
+  await setDate("end", 10, 1, 2037);
+  expect((await val("years-note")).includes("2036-2037"), `${label}: uncovered years not noted: ${await val("years-note")}`);
+  await setDate("start", 31, 1, 2026);
+  await setDate("end", 1, 1, 2026);
+  expect((await val("count-main")) === "21 iş günü" && (await val("status")).length > 10, `${label}: swap gave ${await val("count-main")}`);
+  await setDate("end", 31, 2, 2023);
+  expect((await val("status")).includes("28 gün"), `${label}: missing day not reported`);
+
+  await setDate("base", 2, 12, 2026);
+  await page.fill("#shift-days", "20");
+  expect((await val("shift-out")) === "30 Aralık 2026" && (await val("shift-sub")) === "Çarşamba, 28 takvim günü sonra", `${label}: add gave ${await val("shift-out")} ${await val("shift-sub")}`);
+  await setDate("base", 18, 3, 2026);
+  await page.fill("#shift-days", "1");
+  expect((await val("shift-out")) === "23 Mart 2026" && (await val("shift-status")).includes("1,5") && (await page.locator("#shift-hol-body tr").count()) === 4, `${label}: arefe shift gave ${await val("shift-out")}`);
+  await pick("op", "sub");
+  await setDate("base", 23, 3, 2026);
+  expect((await val("shift-out")) === "18 Mart 2026" && (await val("shift-formula")).includes("- 1 iş günü"), `${label}: sub gave ${await val("shift-out")}`);
+  await page.fill("#shift-days", "abc");
+  expect((await val("shift-out")) === "-" && (await val("shift-status")).length > 10, `${label}: bad shift not reported`);
+  await pick("arefe", "work");
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await page.isChecked('input[name="op"][value="sub"]'), `${label}: op not remembered`);
+  expect(await page.isChecked('input[name="arefe"][value="work"]'), `${label}: arefe not remembered`);
+
+  await pick("op", "add");
+  await pick("arefe", "half");
+  await setDate("start", 1, 3, 2026);
+  await setDate("end", 31, 5, 2026);
+  await setDate("base", 2, 12, 2026);
+  await page.fill("#shift-days", "20");
+  await page.screenshot({ path: `${shots}/tr-isg-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: "/", tr: ISG }, null);
   finish(errors, label);
   await context.close();
 }
@@ -1142,7 +1222,7 @@ for (const path of OTHER) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 19, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 20, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${path === "/tr/" ? GUN : DAYS}"]`).count()) === 1, `${label}: index does not link days between dates`);
@@ -1158,6 +1238,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/word-frequency-counter/"]').count()) === 1, `${label}: index does not link the word frequency counter`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yuzde-hesaplama/"]').count()) === 1, `${label}: index does not link yüzde hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/ortalama-hesaplama/"]').count()) === 1, `${label}: index does not link ortalama hesaplama`);
+    if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${ISG}"]`).count()) === 1, `${label}: index does not link iş günü hesaplama`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

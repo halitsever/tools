@@ -824,7 +824,65 @@ ${dateFields("base", u.base, u, { today: u.today })}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool };
+/** Holiday rows for one result; the page script fills the body and keeps the wrapper hidden while it is empty. */
+function holTable(id, title, u) {
+  return `<div class="found-wrap isg-hol" id="${id}-wrap" hidden><table class="found"><caption>${esc(title)}</caption><thead><tr><th scope="col">${esc(u.holDate)}</th><th scope="col">${esc(u.holName)}</th><th scope="col">${esc(u.holEffect)}</th></tr></thead><tbody id="${id}-body"></tbody></table><p class="isg-more" id="${id}-more"></p></div>`;
+}
+
+/** Business days: shared counting options on top, then the range count and the date shift, as on the gün hesaplama page. */
+function isgunuTool(page) {
+  const u = page.ui;
+  const row = (id, label) => `<div class="calc-row"><dt>${esc(label)}</dt><dd id="${id}">-</dd></div>`;
+  const check = (id, label, hint, on) => `<label class="opt"><input type="checkbox" id="${id}"${on ? " checked" : ""}><span>${esc(label)}<small>${esc(hint)}</small></span></label>`;
+  return `<section class="tool pct isg" aria-label="${esc(u.toolLabel)}">
+<div class="isg-bar" role="group" aria-label="${esc(u.optionsLabel)}">
+${check("holidays", u.holidays, u.holidaysHint, true)}
+${check("saturday", u.saturday, u.saturdayHint, false)}
+<div class="isg-arefe"><span class="field-label" id="arefe-label">${esc(u.arefe)}</span><div class="seg seg-radio" role="radiogroup" aria-labelledby="arefe-label">${u.arefes.map(([v, l], i) => radio("arefe", v, l, i === 0)).join("")}</div></div>
+</div>
+<div class="calc pct-card" id="between">
+<div class="calc-in">
+<div class="pct-head"><h3>${esc(u.between.title)}</h3><p>${esc(u.between.question)}</p></div>
+${dateFields("start", u.start, u, { today: u.today })}
+${dateFields("end", u.end, u, { today: u.today })}
+${check("include-start", u.includeStart, u.includeStartHint, true)}
+</div>
+<div class="calc-out">
+<div class="age-main"><span>${esc(u.resultLabel)}</span><strong id="count-main">-</strong><p id="range"></p></div>
+<dl>
+${row("cal", u.calendar)}
+${row("we", u.weekend)}
+${row("hol", u.holidayRow)}
+${row("half", u.halfRow)}
+</dl>
+<p class="formula" id="formula" aria-label="${esc(u.formula)}"></p>
+<p class="status calc-status" id="status" role="status" aria-live="polite"></p>
+<p class="calc-status isg-note" id="years-note"></p>
+${holTable("hol", u.holTitle, u)}
+</div>
+</div>
+<div class="calc pct-card" id="shift">
+<div class="calc-in">
+<div class="pct-head"><h3>${esc(u.shift.title)}</h3><p>${esc(u.shift.question)}</p></div>
+${dateFields("base", u.base, u, { today: u.today })}
+<div class="seg seg-radio pct-dir" role="radiogroup" aria-label="${esc(u.opLabel)}">${u.ops.map(([v, l], i) => radio("op", v, l, i === 0)).join("")}</div>
+<div class="field"><label for="shift-days">${esc(u.shiftDays)}</label><input id="shift-days" class="input" type="text" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="${esc(u.shiftPh)}"></div>
+</div>
+<div class="calc-out">
+<div class="age-main"><span>${esc(u.shift.result)}</span><strong id="shift-out">-</strong><p id="shift-sub"></p></div>
+<dl>
+${row("shift-cal", u.shiftCalendar)}
+</dl>
+<p class="formula" id="shift-formula" aria-label="${esc(u.formula)}"></p>
+<p class="status calc-status" id="shift-status" role="status" aria-live="polite"></p>
+<p class="calc-status isg-note" id="shift-years"></p>
+${holTable("shift-hol", u.shiftHolTitle, u)}
+</div>
+</div>
+</section>`;
+}
+
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, isgunu: isgunuTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -995,7 +1053,7 @@ function manifest(lang) {
   };
 }
 
-const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "nav.js"];
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "nav.js"];
 const sha = (...parts) => {
   const h = createHash("sha256");
   for (const p of parts) h.update(p);
