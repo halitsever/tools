@@ -2,6 +2,8 @@
 import { flipText, FLIP_TABLE } from "../src/flip.js";
 import { toSymbolic } from "../src/chmod.js";
 import { STOPWORDS } from "../src/frequency.js";
+import { BAYRAMS, BAYRAM_NAMES, SOURCE_YEARS, countBusinessDays, yearTotal, formatValue } from "../src/is-gunu.js";
+import { MONTHS as AYLAR, WEEKDAYS as GUNLER, addDays, weekday, formatDate as tarih } from "../src/yas.js";
 
 const k = (...keys) => keys.map((key) => `<kbd>${key}</kbd>`).join("+");
 const a = (href, text) => `<a href="${href}" rel="noopener">${text}</a>`;
@@ -707,6 +709,39 @@ export const TOOLS = [
       demoBirth: "70; 80; 90",
       demoAfter: "Ortalama",
       demoAge: "80",
+    },
+  },
+  {
+    id: "is-gunu-hesaplama",
+    en: {
+      path: "/tr/is-gunu-hesaplama/",
+      lang: "tr",
+      name: "Business day calculator (Turkish)",
+      blurb: "Counts the work days between two dates without weekends and Turkish public holidays, and adds work days to a date. In Turkish.",
+      about: [
+        "Counts Monday to Friday between two dates and takes out Turkish public holidays, with the bayram dates Diyanet publishes for 2022 to 2035.",
+        "Adds or subtracts work days, with options for Saturday work and the half-day arefe. The page is in Turkish only.",
+      ],
+      demo: "yas",
+      demoBefore: "January 2026",
+      demoBirth: "31 days",
+      demoAfter: "Work days",
+      demoAge: "21",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/is-gunu-hesaplama/",
+      name: "İş günü hesaplama",
+      blurb: "İki tarih arasındaki iş gününü hafta sonu ve resmî tatiller hariç sayar, bir tarihe iş günü ekler ya da çıkarır; arefe yarım gün sayılır.",
+      about: [
+        "İki tarih arasındaki iş gününü hafta sonlarını ve resmî tatilleri düşerek sayar. 2022-2035 bayram tarihleri Diyanet'in resmî tatil listelerinden gelir.",
+        "Bir tarihe iş günü ekler ya da çıkarır. Cumartesiyi iş günü sayabilir, arefeyi yarım gün, tam gün ya da tatil olarak seçebilirsin.",
+      ],
+      demo: "yas",
+      demoBefore: "Ocak 2026",
+      demoBirth: "31 gün",
+      demoAfter: "İş günü",
+      demoAge: "21",
     },
   },
 ];
@@ -4485,7 +4520,7 @@ const trGun = {
       title: "Hafta içi günler ve resmî tatiller",
       paragraphs: [
         "Hafta içi satırı aradaki pazartesi-cuma günlerini, hafta sonu satırı cumartesi ve pazarları sayar. Bitiş gününü de say işaretliyse bitiş günü de bu sayıma girer.",
-        `Resmî tatiller düşülmez. ${a(GUN_SRC.tatil, "2429 sayılı Kanun'a")} göre 1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos ve 29 Ekim genel tatildir; 29 Ekim tatili 28 Ekim saat 13.00'te başlar. Ramazan Bayramı arefe günü öğleden sonrasıyla 3,5 gün, Kurban Bayramı 4,5 gün sürer. Bu iki bayram ay takvimine göre belirlendiği için her yıl yaklaşık 11 gün öne kayar. İş günü sayıyorsan aralığa düşen tatil günlerini hafta içi sayısından kendin çıkar.`,
+        `Resmî tatiller düşülmez. ${a(GUN_SRC.tatil, "2429 sayılı Kanun'a")} göre 1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos ve 29 Ekim genel tatildir; 29 Ekim tatili 28 Ekim saat 13.00'te başlar. Ramazan Bayramı arefe günü öğleden sonrasıyla 3,5 gün, Kurban Bayramı 4,5 gün sürer. Bu iki bayram ay takvimine göre belirlendiği için her yıl yaklaşık 11 gün öne kayar. Tatilleri ve arefe yarım günlerini de düşen sayım için <a href="/tr/is-gunu-hesaplama/">İş günü hesaplama</a> sayfasını kullan.`,
       ],
       note: "2429 sayılı Kanun 2 Aralık 2026'da mevzuat.gov.tr'deki güncel metinden kontrol edildi.",
     },
@@ -4528,7 +4563,7 @@ const trGun = {
     },
     {
       q: "İş günü hesaplanabilir mi?",
-      a: "Hafta içi satırı pazartesi-cuma günlerini sayar. Resmî tatiller ülkeye ve yıla göre değiştiği için düşülmez; aralığa giren bayram ve tatil günlerini bu sayıdan kendin çıkar.",
+      a: 'Hafta içi satırı pazartesi-cuma günlerini sayar, resmî tatilleri düşmez. Hafta sonu ve resmî tatiller hariç iş günü sayısı için <a href="/tr/is-gunu-hesaplama/">İş günü hesaplama</a> sayfasını kullan; o sayfa bayram tarihlerini Diyanet\'in listesinden alır ve arefeyi yarım gün sayar.',
     },
     {
       q: "Excel'de iki tarih arasındaki gün nasıl bulunur?",
@@ -4542,8 +4577,234 @@ const trGun = {
 };
 trGun.jsonLd = [toolPage("tr", trGun, days), faqLd(trGun.faq)];
 
+const isGunu = TOOLS.find((t) => t.id === "is-gunu-hesaplama");
+const ISG_SRC = {
+  tatil: GUN_SRC.tatil,
+  netdays: "https://support.microsoft.com/tr-tr/excel/functions/networkdays-intl-function",
+  workday: "https://support.microsoft.com/tr-tr/excel/functions/workday-intl-function",
+};
+
+/** Diyanet's yearly "Resmi Tatil Günleri" pages; 2022 has its own address, later years are content pages. */
+const DIYANET_YEAR = Object.fromEntries(
+  [2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035].map((y, i) => [
+    y,
+    y === 2022 ? "https://vakithesaplama.diyanet.gov.tr/resmitatiller.php?yil=2022" : `https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=${[155, 156, 157, 158, 159, 193, 194, 195, 196, 197, 198, 199, 200][i - 1]}`,
+  ]),
+);
+
+/** "19-22 Mart" or "28 Şubat - 4 Mart": the arefe through the last bayram day. */
+function bayramSpan(b) {
+  const end = addDays(b.arefe, b.kind === "ramazan" ? 3 : 4);
+  return end.m === b.arefe.m ? `${b.arefe.d}-${end.d} ${AYLAR[end.m - 1]}` : `${b.arefe.d} ${AYLAR[b.arefe.m - 1]} - ${end.d} ${AYLAR[end.m - 1]}`;
+}
+
+function bayramTable() {
+  const rows = [];
+  for (let y = SOURCE_YEARS.first; y <= SOURCE_YEARS.last; y++) {
+    const cell = (kind) =>
+      BAYRAMS.filter((b) => b.kind === kind && b.arefe.y === y)
+        .map(bayramSpan)
+        .join(", ") || "-";
+    rows.push(`<tr><th scope="row"><a href="${DIYANET_YEAR[y]}" rel="noopener">${y}</a></th><td>${cell("ramazan")}</td><td>${cell("kurban")}</td><td class="n">${formatValue(yearTotal(y))}</td></tr>`);
+  }
+  return `<div class="found-wrap hol-table"><table class="found"><caption>Arefe günüyle birlikte bayram tarihleri ve yılın iş günü sayısı (cumartesi tatil, arefe ve 28 Ekim yarım gün). Yıl bağlantısı Diyanet'in o yılki listesini açar.</caption><thead><tr><th scope="col">Yıl</th><th scope="col">${BAYRAM_NAMES.ramazan}</th><th scope="col">${BAYRAM_NAMES.kurban}</th><th scope="col" class="n">İş günü</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+}
+
+const ramazan27 = BAYRAMS.find((b) => b.kind === "ramazan" && b.arefe.y === 2027);
+const kurban27 = BAYRAMS.find((b) => b.kind === "kurban" && b.arefe.y === 2027);
+const bayramDays = (b) => {
+  const first = addDays(b.arefe, 1);
+  const last = addDays(b.arefe, b.kind === "ramazan" ? 3 : 4);
+  return `${first.d}-${last.d} ${AYLAR[last.m - 1]}`;
+};
+const y2026 = countBusinessDays({ y: 2026, m: 1, d: 1 }, { y: 2026, m: 12, d: 31 });
+const jan2026 = countBusinessDays({ y: 2026, m: 1, d: 1 }, { y: 2026, m: 1, d: 31 });
+
+const trIsGunu = {
+  kind: "tool",
+  tool: "isgunu",
+  script: "is-gunu-hesaplama.js",
+  lang: "tr",
+  path: isGunu.tr.path,
+  og: "is-gunu-hesaplama",
+  title: "İş günü hesaplama: resmî tatiller ve hafta sonu hariç",
+  ogTitle: "İş günü hesaplama",
+  description: "İki tarih arasındaki iş gününü hafta sonu ve resmî tatiller hariç hesapla, tarihe iş günü ekle. Bayramlar Diyanet listesinden, arefe yarım gün.",
+  h1: "İki tarih arası iş günü hesaplama",
+  lede: `Başlangıç ve bitiş tarihini seç; hafta sonları ve resmî tatiller düşülmüş iş günü sayısı çıksın, aralığa denk gelen tatiller de tek tek listelensin. Alttaki hesaplayıcı bir tarihe iş günü ekler ya da çıkarır. ${SOURCE_YEARS.first}-${SOURCE_YEARS.last} arasındaki Ramazan ve Kurban bayramı tarihleri Diyanet İşleri Başkanlığı'nın resmî tatil listelerinden alındı. Girdiğin tarihler hiçbir yere gönderilmez.`,
+  ui: {
+    toolLabel: "İş günü hesaplama",
+    optionsLabel: "Sayım ayarları",
+    holidays: "Resmî tatilleri düş",
+    holidaysHint: "2429 sayılı Kanun'daki genel tatiller ve bayramlar.",
+    saturday: "Cumartesi iş günü",
+    saturdayHint: "Haftada altı gün çalışılan işyerleri için.",
+    arefe: "Arefe ve 28 Ekim",
+    arefes: [
+      ["half", "Yarım gün"],
+      ["work", "Tam iş günü"],
+      ["off", "Tatil"],
+    ],
+    start: "Başlangıç tarihi",
+    end: "Bitiş tarihi",
+    base: "Tarih",
+    day: "Gün",
+    month: "Ay",
+    year: "Yıl",
+    dayPh: "GG",
+    monthPh: "Ay seç",
+    yearPh: "YYYY",
+    months: [...AYLAR],
+    today: "Bugün",
+    includeStart: "Başlangıç gününü de say",
+    includeStartHint: "Bitiş günü her zaman sayılır. Süre başlangıcın ertesi gününden işliyorsa işareti kaldır.",
+    between: {
+      title: "İki tarih arası iş günü",
+      question: "Örnek: 1-31 Ocak 2026 arasında kaç iş günü var?",
+    },
+    shift: {
+      title: "Tarihe iş günü ekle ya da çıkar",
+      question: "Örnek: 2 Aralık 2026'dan 20 iş günü sonra hangi tarih?",
+      result: "Sonuç tarihi",
+    },
+    opLabel: "İş günü eklensin mi çıkarılsın mı?",
+    ops: [
+      ["add", "İş günü ekle"],
+      ["sub", "İş günü çıkar"],
+    ],
+    shiftDays: "İş günü sayısı",
+    shiftPh: "Örneğin 20",
+    resultLabel: "İş günü sayısı",
+    calendar: "Takvim günü",
+    weekend: "Hafta sonu",
+    holidayRow: "Hafta içine denk gelen tatil",
+    halfRow: "Yarım gün (arefe, 28 Ekim)",
+    shiftCalendar: "Takvim günü farkı",
+    holTitle: "Aralıktaki tatiller",
+    shiftHolTitle: "Atlanan tatiller",
+    holDate: "Tarih",
+    holName: "Tatil",
+    holEffect: "Sayıma etkisi",
+    formula: "Hesap",
+    noscript: "Bu hesaplayıcı JavaScript ister. Elle saymak için aradaki takvim günlerinden cumartesi ve pazarları, sonra hafta içine denk gelen resmî tatilleri çıkar; arefe ve 28 Ekim yarım gün sayılır.",
+    messages: {
+      workDays: "{n} iş günü",
+      range: "{from} ile {to} arası, iki gün de dahil.",
+      rangeNoStart: "{from} hariç, {to} dahil.",
+      days: "{n} gün",
+      formulaCal: "{n} takvim günü",
+      formulaWeekend: "{n} hafta sonu",
+      formulaHoliday: "{n} tatil",
+      formulaHalf: "{n} yarım gün x 0,5",
+      formulaResult: "{n} iş günü",
+      effectOff: "Düşüldü",
+      effectHalf: "Yarım gün sayıldı",
+      effectWork: "İş günü sayıldı",
+      effectWeekend: "Hafta sonuna denk geldi",
+      more: "Listede ilk {shown} tatil var, aralıkta toplam {n} tatil günü bulunuyor.",
+      fixedOnly: "{years} için bayram tarihleri elimizde yok: bu yıllarda yalnızca sabit tarihli tatiller düşüldü, Ramazan ve Kurban bayramları düşülmedi.",
+      none: "{years} için tatil düşülmedi, yalnızca hafta sonları çıkarıldı: bugünkü tatil listesi 2017'den beri geçerli.",
+      formulaAdd: "{base} + {n} iş günü = {out}",
+      formulaSub: "{base} - {n} iş günü = {out}",
+      after: "{weekday}, {n} takvim günü sonra",
+      before: "{weekday}, {n} takvim günü önce",
+      halfOver: "Arada yarım gün olduğu için bu tarihe kadar {n} iş günü geçmiş olur; {goal} iş günü bu günde dolar.",
+      badStart: "Başlangıç tarihini gün, ay ve dört haneli yıl olarak gir, örneğin 1 Ocak 2026.",
+      badEnd: "Bitiş tarihini gün, ay ve dört haneli yıl olarak gir.",
+      badBase: "Tarihi gün, ay ve dört haneli yıl olarak gir.",
+      needStart: "Başlangıç tarihini de gir.",
+      needEnd: "Bitiş tarihini de gir.",
+      needBase: "Tarihi de gir.",
+      badShift: "İş günü sayısını 20 gibi bir tam sayı olarak yaz.",
+      noSuchDay: "{month} {year} {days} gün çekiyor, bu ayda o gün yok.",
+      outOfRange: "Tarihler 1 ile 9999 yılları arasında kalmalı.",
+      swapped: "Bitiş tarihi başlangıçtan önceydi, hesaplayıcı ikisinin yerini değiştirdi.",
+    },
+  },
+  sections: [
+    {
+      id: "nasil",
+      title: "İş günü nasıl hesaplanır?",
+      paragraphs: [
+        `İş günü, hafta sonu ya da resmî tatil olmayan gündür. İki tarih arasındaki iş gününü bulmak için aradaki takvim günlerinden önce cumartesi ve pazarlar, sonra hafta içine denk gelen resmî tatiller çıkarılır. Ocak 2026'nın ${jan2026.calendarDays} gününden ${jan2026.weekendDays}'u hafta sonu, 1 Ocak da tatil olduğu için ayda ${formatValue(jan2026.value)} iş günü vardır.`,
+        "Hesaplayıcı başlangıç ve bitiş gününü de sayar; ikisi aynı iş günüyse sonuç 1 iş günüdür. İlk günün sayılmadığı, sürenin ertesi günden işlediği durumlarda Başlangıç gününü de say işaretini kaldır.",
+        `İş günü eklerken başlangıç tarihi sayılmaz, sayım ertesi günden başlar. 2 Aralık 2026'ya 20 iş günü eklenince 30 Aralık 2026 çıkar: araya giren dört hafta sonu atlanır. Araya bir bayram girerse sonuç o kadar ileri kayar.`,
+        "Arefe yarım gün sayıldığında eklenen iş günü her zaman tam bir güne denk gelmez. Böyle bir durumda sonuç, istenen iş gününün dolduğu ilk gündür. 18 Mart 2026'ya 1 iş günü eklenince 23 Mart çıkar, çünkü 19 Mart Ramazan Bayramı arefesi, 20 Mart da bayramın ilk günüdür.",
+      ],
+    },
+    {
+      id: "tatiller",
+      title: "Resmî tatiller ve arefe günleri",
+      paragraphs: [
+        `${a(ISG_SRC.tatil, "2429 sayılı Ulusal Bayram ve Genel Tatiller Hakkında Kanun'a")} göre her yıl aynı tarihte gelen genel tatiller 1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos ve 29 Ekim'dir. Cumhuriyet Bayramı 28 Ekim saat 13.00'te başlar.`,
+        `Kanuna göre Ramazan Bayramı arefe günü saat 13.00'ten itibaren 3,5 gün, Kurban Bayramı 4,5 gün sürer. Bu bayramlar hicri takvime göre belirlendiği için her yıl yaklaşık 11 gün öne kayar. Hesaplayıcı ${SOURCE_YEARS.first}-${SOURCE_YEARS.last} bayram tarihlerini Diyanet İşleri Başkanlığı'nın yıllık resmî tatil listelerinden alır. Bu aralığın dışındaki yıllarda yalnızca sabit tarihli tatiller düşülür ve sonucun altında bunu söyleyen bir uyarı çıkar. 15 Temmuz tatili 2016'da 6752 sayılı Kanun'la eklendiği için 2017'den önceki yıllarda hiç tatil düşülmez.`,
+        "Arefe günleri ve 28 Ekim, sabah çalışılan ve saat 13.00'ten sonra tatil olan yarım günlerdir. Hesaplayıcı bunları varsayılan olarak yarım iş günü sayar, bu yüzden sonuç 249,5 gibi buçuklu çıkabilir. Bu günleri tam gün çalışılmış ya da tamamen tatil saymak istersen Arefe ve 28 Ekim seçeneğini değiştir.",
+        "Bayram hafta içine uzandığında kamu personeline Cumhurbaşkanlığı genelgesiyle idari izin verilebilir. İdari izin resmî tatil değildir; hesaplayıcı bu günleri iş günü sayar.",
+      ],
+      html: bayramTable(),
+      note: `2429 sayılı Kanun 2 Aralık 2026'da mevzuat.gov.tr'deki güncel metinden, bayram tarihleri aynı gün Diyanet İşleri Başkanlığı'nın ${SOURCE_YEARS.first}-${SOURCE_YEARS.last} resmî tatil listelerinden kontrol edildi.`,
+    },
+    {
+      id: "cumartesi",
+      title: "Cumartesi iş günü sayılır mı?",
+      paragraphs: [
+        "Hesaplayıcı cumartesi ve pazarı varsayılan olarak hafta sonu sayar. Cumartesi de çalışılan bir işyeri için Cumartesi iş günü seçeneğini aç: yalnızca pazarlar düşülür, cumartesiye denk gelen bayram günleri ise tatil olarak çıkarılır.",
+        "2429 sayılı Kanun'un 2. maddesi, cuma akşamı sona eren bir bayram ya da genel tatilden sonraki cumartesinin de tamamen tatil yapılacağını söyler. Hesaplayıcı bu cumartesileri ayrıca düşmez; cumartesiyi iş günü sayıyorsan ve aralıkta böyle bir hafta varsa sonucu buna göre kontrol et.",
+      ],
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "İş günü nasıl hesaplanır?",
+      a: `İki tarih arasındaki takvim günlerinden hafta sonları ve hafta içine denk gelen resmî tatiller çıkarılır. Arefe ve 28 Ekim yarım gün sayılırsa her biri yarım gün düşer. 1-31 Ocak 2026 arasında ${jan2026.calendarDays} takvim gününden ${jan2026.weekendDays} hafta sonu günü ve 1 Ocak çıkınca ${formatValue(jan2026.value)} iş günü kalır.`,
+    },
+    {
+      q: "İki tarih arasında iş günü nasıl hesaplanır?",
+      a: "Başlangıç ve bitiş tarihini gir; iki gün de sayıma girer. İlk gün sayılmayacaksa Başlangıç gününü de say işaretini kaldır. Sonucun altında takvim günü, hafta sonu ve tatil sayısı ile aralıktaki her tatilin sayıma etkisi görünür.",
+    },
+    {
+      q: "1 haftada kaç iş günü var?",
+      a: "Cumartesi ve pazarın tatil olduğu düzende haftada 5, cumartesi de çalışılan düzende 6 iş günü vardır. Haftaya bir tatil denk gelirse sayı düşer: 25-29 Mayıs 2026 haftasında yalnızca pazartesi tam iş günüdür, salı Kurban Bayramı arefesi olduğu için yarım gündür ve toplam 1,5 iş günü eder.",
+    },
+    {
+      q: "İş günü cumartesi dahil mi?",
+      a: "Cumartesinin iş günü sayılıp sayılmadığı işyerinin çalışma düzenine bağlıdır. Hesaplayıcı cumartesiyi varsayılan olarak tatil sayar; altı gün çalışılan bir işyeri için Cumartesi iş günü seçeneğini aç.",
+    },
+    {
+      q: "Resmî tatil iş günü sayılır mı?",
+      a: "Hayır. Hafta içine denk gelen resmî tatil iş günü sayılmaz ve hesaplayıcı onu düşer. Hafta sonuna denk gelen tatil zaten iş günü olmadığı için sonucu değiştirmez; listede Hafta sonuna denk geldi olarak görünür.",
+    },
+    {
+      q: "Arefe günü iş günü mü?",
+      a: "Ramazan ve Kurban bayramı arefesi ile 28 Ekim, saat 13.00'e kadar çalışılan yarım günlerdir. Hesaplayıcı bunları yarım iş günü sayar; istersen tam iş günü ya da tatil olarak da seçebilirsin.",
+    },
+    {
+      q: "Resmî tatil günleri nasıl belirlenir?",
+      a: `Sabit tarihli tatiller 2429 sayılı Kanun'da yazılıdır ve her yıl aynı tarihe gelir. Ramazan ve Kurban bayramı hicri takvime göre belirlenir, tarihlerini Diyanet İşleri Başkanlığı yayımlar. 2027'de Ramazan Bayramı ${bayramDays(ramazan27)}, Kurban Bayramı ${bayramDays(kurban27)} tarihlerindedir; arefeleri ${tarih(ramazan27.arefe)} ${GUNLER[weekday(ramazan27.arefe)]} ve ${tarih(kurban27.arefe)} ${GUNLER[weekday(kurban27.arefe)]} günüdür.`,
+    },
+    {
+      q: "2026 yılında kaç iş günü var?",
+      a: `Cumartesi tatil, arefe ve 28 Ekim yarım gün sayıldığında 2026'da ${formatValue(yearTotal(2026))}, 2027'de ${formatValue(yearTotal(2027))} iş günü vardır. 2026'da hafta içine ${y2026.holidayDays} tam gün tatil ve ${y2026.halfDays} yarım gün denk gelir. Öteki yıllar yukarıdaki tabloda.`,
+    },
+    {
+      q: "Excel'de iş günü nasıl hesaplanır?",
+      a: `${a(ISG_SRC.netdays, "TAMİŞGÜNÜ.ULUSL")} işlevi iki tarih arasındaki iş gününü, ${a(ISG_SRC.workday, "İŞGÜNÜ.ULUSL")} bir tarihe iş günü eklenmiş tarihi verir. İşlevler resmî tatilleri kendiliğinden bilmez; tarihlerini bir hücre aralığına yazıp tatiller bağımsız değişkenine vermen gerekir. Hafta sonu bağımsız değişkenine 11 yazarsan yalnızca pazar tatil sayılır. Bu işlevler tam günlerle çalışır; arefe gibi yarım günleri ya iş günü ya da tatil olarak girebilirsin.`,
+    },
+    {
+      q: "İki tarih arasında kaç gün var?",
+      a: 'Takvim günü satırı, hafta sonları ve tatiller dahil aradaki gün sayısını verir. Yıl, ay ve hafta olarak süre için <a href="/tr/gun-hesaplama/">Gün hesaplama</a> sayfasını kullan.',
+    },
+    {
+      q: "Girdiğim tarihler bir yere kaydediliyor mu?",
+      a: "Hayır. Hesap bu sekmedeki JavaScript ile yapılır, tarihler hiçbir sunucuya gönderilmez. Sayfa yalnızca seçtiğin ayarları bu tarayıcıda hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, girdiğin tarihleri görmez.",
+    },
+  ],
+};
+trIsGunu.jsonLd = [toolPage("tr", trIsGunu, isGunu), faqLd(trIsGunu.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun, trIsGunu],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

@@ -1953,6 +1953,86 @@ code {
   overflow-wrap: anywhere;
 }
 
+/* iş günü hesaplama: options shared by both cards, holiday lists under each result */
+.isg-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 12px 24px;
+  align-items: start;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.isg-bar .opt {
+  padding: 0;
+}
+
+.isg-arefe {
+  display: grid;
+  gap: 6px;
+}
+
+.isg-arefe .seg-radio span {
+  padding: 0 8px;
+}
+
+.isg-note {
+  color: var(--muted-foreground);
+}
+
+.isg-hol {
+  margin-top: 16px;
+}
+
+.found caption {
+  padding-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.isg-hol td:first-child {
+  white-space: nowrap;
+}
+
+.isg-more {
+  margin-top: 8px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.isg-more:empty {
+  display: none;
+}
+
+.hol-table {
+  max-width: 42em;
+  margin-top: 24px;
+}
+
+.hol-table caption {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.hol-table td,
+.hol-table th[scope="row"] {
+  white-space: nowrap;
+}
+
+@media (max-width: 833px) {
+  .isg-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .isg-hol td:first-child,
+  .hol-table td {
+    white-space: normal;
+  }
+}
+
 .avg-list {
   height: auto;
   min-height: 9.5em;
