@@ -1893,6 +1893,66 @@ code {
   display: none;
 }
 
+/* yüzde hesaplama: one card per question, stacked in a single panel */
+.pct-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.pct-bar p {
+  flex: 1 1 16em;
+  color: var(--muted-foreground);
+}
+
+.pct-bar label {
+  font-weight: 600;
+}
+
+.pct-bar select {
+  width: auto;
+  height: 36px;
+  padding: 0 8px;
+}
+
+.pct-card + .pct-card {
+  border-top: 1px solid var(--border);
+}
+
+.pct-card:last-child .calc-out {
+  border-bottom-right-radius: var(--radius);
+}
+
+.pct-head h3 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.pct-head p {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.pct-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.pct-dir {
+  max-width: 16em;
+}
+
+.pct .age-main strong {
+  overflow-wrap: anywhere;
+}
+
 /* word frequency counter: the table scrolls inside the output pane */
 .pane-title {
   font-size: 14px;

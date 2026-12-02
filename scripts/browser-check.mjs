@@ -39,6 +39,7 @@ const TOOL = { en: "/paste-without-formatting/", tr: "/tr/duz-metin-olarak-yapis
 const COMPARE = { en: "/text-compare/", tr: "/tr/metin-karsilastirma/" };
 const KDV = "/tr/kdv-hesaplama/";
 const YAS = "/tr/yas-hesaplama/";
+const YUZDE = "/tr/yuzde-hesaplama/";
 const DAYS = "/days-between-dates/";
 const LINES = "/remove-line-breaks/";
 const HEX = "/hex-to-rgb/";
@@ -973,12 +974,72 @@ for (const width of [1280, 390]) {
   await context.close();
 }
 
+for (const width of [1440, 390]) {
+  const label = `yuzde ${width}`;
+  const { context, page, errors } = await open(width, YUZDE, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+  const pick = (name, value) => page.locator(`label:has(input[name="${name}"][value="${value}"]) span`).click();
+
+  await page.fill("#oran-a", "200");
+  await page.fill("#oran-b", "%15");
+  expect((await val("oran-out")) === "30" && (await val("oran-formula")).includes("200 × 15 ÷ 100 = 30"), `${label}: oran gave ${await val("oran-out")}`);
+  await page.fill("#kaci-a", "1");
+  await page.fill("#kaci-b", "3");
+  expect((await val("kaci-out")) === "%33,33" && (await val("kaci-formula")).includes("≈"), `${label}: kaci gave ${await val("kaci-out")}`);
+  await page.fill("#kaci-b", "0");
+  expect((await val("kaci-out")) === "-" && (await val("kaci-status")).includes("sıfıra"), `${label}: zero not reported`);
+  await page.fill("#degisim-a", "100");
+  await page.fill("#degisim-b", "80");
+  expect((await val("degisim-out")) === "%20" && (await val("degisim-sub")) === "Azalış" && (await val("degisim-diff")) === "-20", `${label}: degisim gave ${await val("degisim-out")}`);
+  await page.fill("#fiyat-a", "1.200");
+  await page.fill("#fiyat-b", "15");
+  expect((await val("fiyat-out")) === "1.020" && (await val("fiyat-amount")) === "180", `${label}: indirim gave ${await val("fiyat-out")}`);
+  await pick("fiyat-dir", "zam");
+  expect((await val("fiyat-out")) === "1.380" && (await val("fiyat-label")) === "Zamlı fiyat", `${label}: zam gave ${await val("fiyat-out")}`);
+  await pick("once-dir", "zam");
+  await page.fill("#once-a", "1.200");
+  await page.fill("#once-b", "20");
+  expect((await val("once-out")) === "1.000" && (await val("once-amount")) === "200", `${label}: once gave ${await val("once-out")}`);
+  await page.fill("#oran-a", "12,345");
+  await page.fill("#oran-b", "10");
+  expect((await val("oran-out")) === "1,23", `${label}: decimal comma gave ${await val("oran-out")}`);
+  await page.selectOption("#digits", "4");
+  expect((await val("oran-out")) === "1,2345", `${label}: digits gave ${await val("oran-out")}`);
+  await page.fill("#oran-a", "abc");
+  expect((await val("oran-out")) === "-" && (await val("oran-status")).length > 10, `${label}: bad number not reported`);
+
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.inputValue("#digits")) === "4", `${label}: digits not remembered`);
+  expect(await page.isChecked('input[name="fiyat-dir"][value="zam"]'), `${label}: zam not remembered`);
+  expect((await page.inputValue("#oran-a")) === "", `${label}: number was kept`);
+
+  await page.selectOption("#digits", "2");
+  await pick("fiyat-dir", "indirim");
+  await pick("once-dir", "indirim");
+  await page.fill("#oran-a", "200");
+  await page.fill("#oran-b", "15");
+  await page.fill("#kaci-a", "30");
+  await page.fill("#kaci-b", "200");
+  await page.fill("#degisim-a", "80");
+  await page.fill("#degisim-b", "100");
+  await page.fill("#fiyat-a", "1.200");
+  await page.fill("#fiyat-b", "15");
+  await page.fill("#once-a", "1.020");
+  await page.fill("#once-b", "15");
+  await page.screenshot({ path: `${shots}/tr-yuzde-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: "/", tr: YUZDE }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 17, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 18, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
@@ -992,6 +1053,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SPECIAL[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link the special character remover`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/karakter-sayaci/"]').count()) === 1, `${label}: index does not link the counter`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/word-frequency-counter/"]').count()) === 1, `${label}: index does not link the word frequency counter`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yuzde-hesaplama/"]').count()) === 1, `${label}: index does not link yüzde hesaplama`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);
