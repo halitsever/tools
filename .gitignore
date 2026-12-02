@@ -132,3 +132,4 @@ dist
 # Build output and local browser check screenshots
 _site/
 shots/
+.pwa-profile-*/

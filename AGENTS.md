@@ -7,6 +7,7 @@ Source of [tools.halit.org](https://tools.halit.org/): small browser tools Halit
 - `scripts/build.mjs` writes static HTML into `_site/`. Page copy lives in `scripts/content.mjs`; change those, never the output. No framework and no runtime dependencies; esbuild is the one dev dependency and minifies the page scripts.
 - `tokens.css` (the personal design standard, see `DESIGN.md`) and `public/site.css` are joined and minified into one `site.css`.
 - Each tool is a pure module in `src/` (tested with `node:test`) plus a small page script. Pages ship a Content Security Policy whose only outside connection is the Cloudflare Web Analytics beacon. Keep it that way: the pages promise that pasted text never leaves the device.
+- The site is an installable app. Each language has its own manifest (`/site.webmanifest`, `/tr/site.webmanifest`) and `src/sw.js` is the service worker: pages network first with the cached copy as the offline fallback, everything else cache first. The build names the cache after a hash of every precached file and adds `?v=<hash>` to CSS and JS URLs, so a deploy always installs a fresh cache. A new page script goes into `SCRIPTS` in `build.mjs`. Geist is self-hosted in `public/fonts/`.
 - `public/db8734a2d48c2e0e5cf2ef632940201f.txt` is the IndexNow key. After a deploy that adds or changes pages, post their URLs to `https://api.indexnow.org/indexnow` with that key.
 - `.github/workflows/pages.yml` tests and builds every PR and deploys `main` to GitHub Pages. `public/CNAME` holds the custom domain; DNS is a DNS-only CNAME `tools -> halitsever.github.io` in the halit.org Cloudflare zone.
 
@@ -22,6 +23,8 @@ Source of [tools.halit.org](https://tools.halit.org/): small browser tools Halit
 ```sh
 npm test && npm run check
 ```
+
+`npm run check:pwa` is the lighter check for the app side: manifests, service worker, every page offline, cache turnover after a deploy and the install button.
 
 ## Conventions
 

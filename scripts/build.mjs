@@ -1,5 +1,5 @@
-/** Builds tools.halit.org into _site/: static HTML per page and language, sitemap, robots.txt and llms.txt. */
-import { mkdir, writeFile, cp, readFile, rm } from "node:fs/promises";
+/** Builds tools.halit.org into _site/: static HTML per page and language, sitemap, robots.txt, llms.txt, web manifests and the service worker. */
+import { mkdir, writeFile, cp, readFile, readdir, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { transform } from "esbuild";
 import { pages, TOOLS, SITE } from "./content.mjs";
@@ -23,10 +23,11 @@ const INTRO_HASH = createHash("sha256").update(INTRO).digest("base64");
 const CSP = [
   "default-src 'none'",
   `script-src 'self' 'sha256-${INTRO_HASH}' https://static.cloudflareinsights.com`,
-  "style-src 'self' https://fonts.googleapis.com",
-  "font-src https://fonts.gstatic.com",
+  "style-src 'self'",
+  "font-src 'self'",
   "img-src 'self'",
   "manifest-src 'self'",
+  "worker-src 'self'",
   "connect-src https://cloudflareinsights.com",
   "base-uri 'none'",
   "form-action 'none'",
@@ -46,6 +47,8 @@ const LANGS = [
   ["en", "English"],
   ["tr", "Türkçe"],
 ];
+const DOWNLOAD = `<svg class="install-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>`;
+const SHARE = `<svg class="share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v11M8.5 7 12 3.5 15.5 7M8 10H6.5a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>`;
 const CHECK = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m2.75 7.25 2.75 2.75 5.75-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 function check(page) {
@@ -78,7 +81,8 @@ ${alt}
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
+<link rel="manifest" href="${MANIFEST[page.lang]}">
+<meta name="apple-mobile-web-app-title" content="${esc(SITE[page.lang].short)}">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <meta name="author" content="Halit Sever">
@@ -94,12 +98,10 @@ ${alt}
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${esc(page.ogAlt ?? page.title)}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
-<link rel="stylesheet" href="/site.css">
+<link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${asset("site.css")}">
 ${ld.join("\n")}
-<script defer src="/nav.js"></script>
+<script defer src="${asset("nav.js")}"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "dd7e54d3f48841c187d72d9dbb92a6b6"}'></script>`;
 }
 
@@ -114,12 +116,19 @@ function langMenu(page) {
   return `<div class="lang" data-lang-menu><button type="button" class="lang-btn" aria-expanded="false" aria-controls="lang-list" aria-label="${esc(s.language)}">${GLOBE}<span class="lang-label">${esc(s.language)}</span>${CHEV}</button><ul id="lang-list" class="lang-list" hidden>${items}</ul></div>`;
 }
 
+/** Hidden until nav.js learns the browser can install the site, or that it is iOS, where the hint replaces a prompt. */
+function installButton(page) {
+  const s = SITE[page.lang];
+  const [before, after] = s.iosHint;
+  return `<div class="install" data-install hidden><button type="button" class="install-btn" aria-label="${esc(s.install)}">${DOWNLOAD}<span class="install-long">${esc(s.install)}</span><span class="install-short">${esc(s.installShort)}</span></button><p class="install-hint" id="install-hint" hidden>${esc(before)} ${SHARE}${esc(after)}</p></div>`;
+}
+
 function topbar(page) {
   const s = SITE[page.lang];
   return `<header class="bar">
 <div class="wrap bar-in">
 <div class="brand"><a class="sig-link" href="https://www.halit.org/" aria-label="Halit Sever">${signature}</a><a class="site-name" href="${s.home}">${esc(s.short)}</a></div>
-<nav aria-label="${esc(s.navLabel)}"><a class="wide" href="https://projects.halit.org/">${esc(s.projects)}</a><a class="wide" href="${REPO}">GitHub</a>${langMenu(page)}</nav>
+<nav aria-label="${esc(s.navLabel)}"><a class="wide" href="https://projects.halit.org/">${esc(s.projects)}</a><a class="wide" href="${REPO}">GitHub</a>${installButton(page)}${langMenu(page)}</nav>
 </div>
 </header>`;
 }
@@ -769,7 +778,7 @@ ${sections.map((sec) => infoSection(page, sec)).join("\n")}
 </section>
 </div>`,
     `<script type="application/json" id="strings">${strings}</script>
-<script type="module" src="/${page.script}"></script>`,
+<script type="module" src="${asset(page.script)}"></script>`,
   );
 }
 
@@ -837,26 +846,62 @@ function minifyCss(css) {
     .trim();
 }
 
-const manifest = {
-  name: "Halit Sever's tools",
-  short_name: "Tools",
-  start_url: "/",
-  display: "browser",
-  background_color: "#ffffff",
-  theme_color: "#ffffff",
-  icons: [
-    { src: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
-    { src: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
-    { src: "/icons/icon-maskable-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-  ],
+const MANIFEST = { en: "/site.webmanifest", tr: "/tr/site.webmanifest" };
+const FONTS = (await readdir(new URL("../public/fonts/", import.meta.url))).filter((f) => f.endsWith(".woff2")).map((f) => `/fonts/${f}`);
+const ICONS = ["/icons/icon-192x192.png", "/icons/icon-512x512.png", "/icons/icon-maskable-512x512.png"];
+
+/** One app per language: the id keeps a Turkish install opening at /tr/ and stops the two manifests from overwriting each other. */
+function manifest(lang) {
+  const s = SITE[lang];
+  const home = pages.list.find((p) => p.kind === "index" && p.lang === lang);
+  const shortcuts = TOOLS.map((t) => t[lang])
+    .filter((t) => !t.lang || t.lang === lang)
+    .slice(0, 4)
+    .map((t) => ({ name: t.name, url: t.path }));
+  return {
+    id: s.home,
+    name: s.name,
+    short_name: s.short,
+    description: home.description,
+    lang,
+    dir: "ltr",
+    start_url: s.home,
+    scope: "/",
+    display: "standalone",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
+    categories: ["utilities", "productivity"],
+    icons: [
+      { src: ICONS[0], sizes: "192x192", type: "image/png" },
+      { src: ICONS[1], sizes: "512x512", type: "image/png" },
+      { src: ICONS[2], sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+    shortcuts,
+  };
+}
+
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "nav.js"];
+const sha = (...parts) => {
+  const h = createHash("sha256");
+  for (const p of parts) h.update(p);
+  return h.digest("hex").slice(0, 12);
 };
+
+const css = minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css")));
+const scripts = {};
+for (const f of SCRIPTS) scripts[f] = (await transform(await read(`../src/${f}`), { minify: true, format: "esm", target: "es2022" })).code;
+
+/** Asset URLs carry this hash, so a service worker from the previous deploy can never answer them from its cache. */
+const ASSET_V = sha(css, ...SCRIPTS.map((f) => f + scripts[f]));
+const asset = (f) => `/${f}?v=${ASSET_V}`;
+const versionImports = (code) => code.replace(/(from|import)\s*"\.\/([\w-]+\.js)"/g, (_, kw, f) => `${kw}"${asset(f)}"`);
 
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 await cp(new URL("../public/", import.meta.url), OUT, { recursive: true });
 await rm(new URL("signature.svg", OUT));
-await writeFile(new URL("site.css", OUT), minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css"))));
-for (const f of ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "nav.js"]) await writeFile(new URL(f, OUT), (await transform(await read(`../src/${f}`), { minify: true, format: "esm", target: "es2022" })).code);
+await writeFile(new URL("site.css", OUT), css);
+for (const f of SCRIPTS) await writeFile(new URL(f, OUT), versionImports(scripts[f]));
 
 const built = [];
 for (const page of pages.list) {
@@ -870,6 +915,16 @@ await writeFile(new URL("404.html", OUT), notFound());
 await writeFile(new URL("sitemap.xml", OUT), sitemap(built));
 await writeFile(new URL("robots.txt", OUT), `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
 await writeFile(new URL("llms.txt", OUT), llms());
-await writeFile(new URL("site.webmanifest", OUT), JSON.stringify(manifest, null, 2) + "\n");
+for (const lang of ["en", "tr"]) await writeFile(new URL(`.${MANIFEST[lang]}`, OUT), JSON.stringify(manifest(lang), null, 2) + "\n");
+
+/** Everything a tool needs offline. The cache name hashes these files, so any change to them installs a new worker. */
+const PRECACHE = [...built.map((p) => p.path), "/site.css", ...SCRIPTS, ...Object.values(MANIFEST), ...ICONS, ...FONTS, "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png"].map((u) =>
+  u.endsWith(".css") || u.endsWith(".js") ? asset(u.replace(/^\//, "")) : u,
+);
+const files = await Promise.all(PRECACHE.map((u) => readFile(new URL(`.${u.replace(/\?.*$/, "").replace(/\/$/, "/index.html")}`, OUT))));
+const BUILD = sha(...PRECACHE, ...files);
+const sw = (await read("../src/sw.js")).replace('const BUILD = "dev";', () => `const BUILD = ${JSON.stringify(BUILD)};`).replace("const PRECACHE = [];", () => `const PRECACHE = ${JSON.stringify(PRECACHE)};`);
+if (!sw.includes(BUILD) || sw.includes("const PRECACHE = [];")) throw new Error("sw.js placeholders not found");
+await writeFile(new URL("sw.js", OUT), (await transform(sw, { minify: true, target: "es2022" })).code);
 await writeFile(new URL(".nojekyll", OUT), "");
-console.log(`${built.length} pages, ${TOOLS.length} tool(s), 404, sitemap, robots.txt, llms.txt`);
+console.log(`${built.length} pages, ${TOOLS.length} tool(s), 404, sitemap, robots.txt, llms.txt, sw.js ${BUILD} (${PRECACHE.length} files)`);
