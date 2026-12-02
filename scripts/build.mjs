@@ -709,7 +709,40 @@ ${row("weekend", u.weekend)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool };
+/** Five small calculators stacked in one panel: searchers phrase the same percentage question many ways, and each card answers one. */
+function pctTool(page) {
+  const u = page.ui;
+  const field = (card, key) => {
+    const f = card[key];
+    return `<div class="field"><label for="${card.id}-${key}">${esc(f.label)}</label><input id="${card.id}-${key}" class="input" type="text" inputmode="${f.signed ? "text" : "decimal"}" autocomplete="off" spellcheck="false" placeholder="${esc(f.ph)}"></div>`;
+  };
+  const cards = u.cards
+    .map((c) => {
+      const dir = c.dir ? `<div class="seg seg-radio pct-dir" role="radiogroup" aria-label="${esc(u.dirLabel)}">${u.dirs.map(([v, l], i) => radio(`${c.id}-dir`, v, l, i === 0)).join("")}</div>` : "";
+      const rows = (c.rows ?? []).map((r) => `<div class="calc-row"><dt id="${c.id}-${r}-label">${esc(u.rowLabels[r])}</dt><dd id="${c.id}-${r}">-</dd></div>`).join("");
+      return `<div class="calc pct-card" id="${c.id}" data-mode="${c.id}">
+<div class="calc-in">
+<div class="pct-head"><h3>${esc(c.title)}</h3><p>${esc(c.question)}</p></div>
+${dir}
+<div class="pct-fields">${field(c, "a")}${field(c, "b")}</div>
+</div>
+<div class="calc-out">
+<div class="age-main"><span id="${c.id}-label">${esc(c.result)}</span><strong id="${c.id}-out">-</strong><p id="${c.id}-sub"></p></div>
+${rows ? `<dl>${rows}</dl>` : ""}
+<p class="formula" id="${c.id}-formula" aria-label="${esc(u.formula)}"></p>
+<p class="status calc-status" id="${c.id}-status" role="status" aria-live="polite"></p>
+</div>
+</div>`;
+    })
+    .join("\n");
+  const digits = [0, 1, 2, 3, 4].map((n) => `<option value="${n}"${n === 2 ? " selected" : ""}>${n}</option>`).join("");
+  return `<section class="tool pct" aria-label="${esc(u.toolLabel)}">
+<div class="pct-bar"><p>${esc(u.barHint)}</p><label for="digits">${esc(u.digits)}</label><select id="digits" class="input">${digits}</select></div>
+${cards}
+</section>`;
+}
+
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -880,7 +913,7 @@ function manifest(lang) {
   };
 }
 
-const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "nav.js"];
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "nav.js"];
 const sha = (...parts) => {
   const h = createHash("sha256");
   for (const p of parts) h.update(p);

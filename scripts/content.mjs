@@ -645,6 +645,39 @@ export const TOOLS = [
       badge: "İngilizce",
     },
   },
+  {
+    id: "yuzde-hesaplama",
+    en: {
+      path: "/tr/yuzde-hesaplama/",
+      lang: "tr",
+      name: "Percentage calculator (Turkish)",
+      blurb: "Works out a percentage of a number, what percent one number is of another, percent change and discounted or raised prices. In Turkish.",
+      about: [
+        "Works out a percentage of a number, what percent one number is of another, the percent change between two values, a discounted or raised price and the price before a discount.",
+        "Each result shows the formula with your numbers. The page is in Turkish only.",
+      ],
+      demo: "yas",
+      demoBefore: "Price",
+      demoBirth: "1.200 TL",
+      demoAfter: "With 15% off",
+      demoAge: "1.020 TL",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/yuzde-hesaplama/",
+      name: "Yüzde hesaplama",
+      blurb: "Bir sayının yüzdesini, yüzde kaç ettiğini, yüzde artış ve azalışı, indirimli ve zamlı fiyatı hesaplar; her sonucun formülünü gösterir.",
+      about: [
+        "Bir sayının yüzdesini, bir sayının ötekinin yüzde kaçı olduğunu, yüzde artış ve azalışı, indirimli ya da zamlı fiyatı ve indirimden önceki fiyatı hesaplar.",
+        "Her sonucun altında kullanılan formül senin sayılarınla yazılır. Ondalık ve eksi sayılar Türkçe yazımla girilir.",
+      ],
+      demo: "yas",
+      demoBefore: "Fiyat",
+      demoBirth: "1.200 TL",
+      demoAfter: "%15 indirimle",
+      demoAge: "1.020 TL",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -3981,8 +4014,204 @@ const enFrequency = {
 };
 enFrequency.jsonLd = [toolPage("en", enFrequency, frequencies), faqLd(enFrequency.faq)];
 
+const yuzde = TOOLS.find((t) => t.id === "yuzde-hesaplama");
+const PCT_SRC = {
+  excel: "https://support.microsoft.com/tr-tr/excel/calculate-percentages",
+};
+
+const trYuzde = {
+  kind: "tool",
+  tool: "yuzde",
+  script: "yuzde-hesaplama.js",
+  lang: "tr",
+  path: yuzde.tr.path,
+  og: "yuzde-hesaplama",
+  title: "Yüzde hesaplama: formül, artış, azalış ve indirim",
+  ogTitle: "Yüzde hesaplama",
+  description: "Bir sayının yüzdesini, yüzde kaç ettiğini, yüzde artış ve azalışı, indirimli ve zamlı fiyatı hesapla. Her sonucun altında kullanılan formül yazar.",
+  h1: "Yüzde hesaplama nasıl yapılır?",
+  lede: "Bir sayının yüzdesini bulmak için sayıyı yüzdeyle çarpıp 100'e bölersin: 200'ün %15'i 200 × 15 ÷ 100 = 30 eder. Bir sayının ötekinin yüzde kaçı olduğunu bulmak için bölüp 100 ile çarparsın: 30 ÷ 200 × 100 = %15. Aşağıdaki hesaplayıcılar artışı, azalışı ve indirimi de hesaplar, her sonucun altına formülü yazar. Yazdığın sayılar hiçbir yere gönderilmez.",
+  ui: {
+    toolLabel: "Yüzde hesaplama",
+    barHint: "Sorduğun soruya uyan kutuyu doldur, sonuç yazdıkça çıkar.",
+    digits: "Ondalık basamak",
+    dirLabel: "İndirim mi zam mı?",
+    dirs: [
+      ["indirim", "İndirim"],
+      ["zam", "Zam"],
+    ],
+    formula: "Hesap",
+    rowLabels: { diff: "Fark", amount: "İndirim tutarı" },
+    cards: [
+      {
+        id: "oran",
+        title: "Bir sayının yüzdesi",
+        question: "Örnek: 200'ün %15'i kaçtır?",
+        a: { label: "Sayı", ph: "Örneğin 200", signed: true },
+        b: { label: "Yüzde (%)", ph: "Örneğin 15", signed: true },
+        result: "Sonuç",
+      },
+      {
+        id: "kaci",
+        title: "Bir sayı ötekinin yüzde kaçı?",
+        question: "Örnek: 30, 200'ün yüzde kaçıdır?",
+        a: { label: "Sayı", ph: "Örneğin 30", signed: true },
+        b: { label: "Bütün", ph: "Örneğin 200", signed: true },
+        result: "Yüzde",
+      },
+      {
+        id: "degisim",
+        title: "Yüzde artış ve azalış",
+        question: "Örnek: 80 TL'den 100 TL'ye çıkan fiyat yüzde kaç arttı?",
+        a: { label: "Eski değer", ph: "Örneğin 80", signed: true },
+        b: { label: "Yeni değer", ph: "Örneğin 100", signed: true },
+        result: "Değişim",
+        rows: ["diff"],
+      },
+      {
+        id: "fiyat",
+        title: "İndirimli ya da zamlı fiyat",
+        question: "Örnek: 1.200 TL'lik ürüne %15 indirim yapılınca kaç TL olur?",
+        dir: true,
+        a: { label: "Fiyat", ph: "Örneğin 1.200" },
+        b: { label: "İndirim (%)", ph: "Örneğin 15" },
+        result: "İndirimli fiyat",
+        rows: ["amount"],
+      },
+      {
+        id: "once",
+        title: "İndirimden ya da zamdan önceki fiyat",
+        question: "Örnek: %20 zamla 1.200 TL olan ürün zamdan önce kaç TL'ydi?",
+        dir: true,
+        a: { label: "İndirimli fiyat", ph: "Örneğin 1.020" },
+        b: { label: "İndirim (%)", ph: "Örneğin 15" },
+        result: "İndirimden önceki fiyat",
+        rows: ["amount"],
+      },
+    ],
+    noscript: "Bu hesaplayıcı JavaScript ister. Elle hesaplamak için: bir sayının yüzdesi Sayı × Yüzde ÷ 100 (200 × 15 ÷ 100 = 30), bir sayının ötekinin yüzde kaçı olduğu Sayı ÷ Bütün × 100 (30 ÷ 200 × 100 = 15).",
+    messages: {
+      labels: {
+        fiyat: {
+          indirim: { a: "Fiyat", b: "İndirim (%)", result: "İndirimli fiyat", amount: "İndirim tutarı" },
+          zam: { a: "Fiyat", b: "Zam (%)", result: "Zamlı fiyat", amount: "Zam tutarı" },
+        },
+        once: {
+          indirim: { a: "İndirimli fiyat", b: "İndirim (%)", result: "İndirimden önceki fiyat", amount: "Yapılan indirim" },
+          zam: { a: "Zamlı fiyat", b: "Zam (%)", result: "Zamdan önceki fiyat", amount: "Yapılan zam" },
+        },
+      },
+      rules: {
+        oran: "Sonuç = Sayı × Yüzde ÷ 100",
+        kaci: "Yüzde = Sayı ÷ Bütün × 100",
+        degisim: "Değişim = (Yeni - Eski) ÷ Eski × 100",
+        fiyat: {
+          indirim: "İndirimli fiyat = Fiyat - Fiyat × İndirim ÷ 100",
+          zam: "Zamlı fiyat = Fiyat + Fiyat × Zam ÷ 100",
+        },
+        once: {
+          indirim: "Eski fiyat = İndirimli fiyat ÷ (1 - İndirim ÷ 100)",
+          zam: "Eski fiyat = Zamlı fiyat ÷ (1 + Zam ÷ 100)",
+        },
+      },
+      steps: {
+        oran: "{a} × {b} ÷ 100 {eq} {r}",
+        kaci: "{a} ÷ {b} × 100 {eq} {r}",
+        degisim: "({b} - {a}) ÷ {a} × 100 {eq} {r}",
+        degisimNeg: "({b} - {a}) ÷ {abs} × 100 {eq} {r}",
+        fiyat: {
+          indirim: "{a} × {b} ÷ 100 {eqA} {amount} indirim, {a} - {amount} {eq} {r}",
+          zam: "{a} × {b} ÷ 100 {eqA} {amount} zam, {a} + {amount} {eq} {r}",
+        },
+        once: "{a} ÷ {factor} {eq} {r}",
+      },
+      up: "Artış",
+      down: "Azalış",
+      same: "Değişim yok",
+      negativeNote: "Eski değer eksi olduğu için mutlak değerine bölündü; böylece artış artı, azalış eksi çıkar.",
+      rounded: "Sonuç virgülden sonra {n} basamağa yuvarlandı.",
+      roundedInt: "Sonuç tam sayıya yuvarlandı.",
+      errors: {
+        bad: "Sayıyı 1.250,75 ya da -12,5 gibi yaz: ondalık için virgül, binlik için nokta.",
+        zeroWhole: "Bütün 0 olunca yüzde hesaplanamaz, çünkü sıfıra bölme tanımsızdır.",
+        zeroFrom: "Eski değer 0 olunca yüzde değişim hesaplanamaz, çünkü sıfıra bölme tanımsızdır.",
+        negativePrice: "Fiyat eksi olamaz.",
+        negativeRate: "Oranı eksi yazma; indirim mi zam mı olduğunu üstteki düğmeden seç.",
+        over100: "İndirim %100'den büyük olamaz.",
+        full: "%100 indirimle fiyat 0 olur, 0 TL'den eski fiyat bulunamaz.",
+        mode: "",
+      },
+    },
+  },
+  sections: [
+    {
+      id: "formuller",
+      title: "Yüzde hesaplama formülleri",
+      paragraphs: [
+        "Yüzde, bir sayının 100 parça üzerinden kaç parçaya denk geldiğini söyler: %15, 15 ÷ 100 yani 0,15 demektir. Bütün yüzde hesapları bu fikirden çıkar. Hangi formülü kullanacağın neyi aradığına bağlı.",
+        "<strong>Bir sayının yüzdesi:</strong> Sayı × Yüzde ÷ 100. 1.250 TL'nin %8'i 1.250 × 8 ÷ 100 = 100 TL eder.",
+        "<strong>Bir sayı ötekinin yüzde kaçı:</strong> Sayı ÷ Bütün × 100. 40 soruluk sınavda 34 doğru yapan biri soruların 34 ÷ 40 × 100 = %85'ini bilmiştir.",
+        "<strong>Yüzde değişim:</strong> (Yeni - Eski) ÷ Eski × 100. Sonuç artıysa artış, eksiyse azalıştır. Kirası 15.000 TL'den 18.000 TL'ye çıkan bir evde artış (18.000 - 15.000) ÷ 15.000 × 100 = %20'dir.",
+        "<strong>İndirimli ya da zamlı fiyat:</strong> Fiyat × (100 - İndirim) ÷ 100. %25 indirimli 840 TL'lik ayakkabı 840 × 75 ÷ 100 = 630 TL olur. Zamda eksi yerine artı gelir: 630 TL'ye %10 zam, 630 × 110 ÷ 100 = 693 TL.",
+        "<strong>İndirimden ya da zamdan önceki fiyat:</strong> Yeni fiyat ÷ (1 - İndirim ÷ 100) ya da Yeni fiyat ÷ (1 + Zam ÷ 100). %20 zamla 1.200 TL olan ürün zamdan önce 1.200 ÷ 1,20 = 1.000 TL'ydi. Zamlı fiyattan %20'yi düşmek (1.200 - 240 = 960) yanlış sonuç verir, çünkü zam 1.200 TL'nin değil 1.000 TL'nin %20'siydi.",
+      ],
+    },
+    {
+      id: "kafadan",
+      title: "Kafadan basit yüzde hesaplama",
+      paragraphs: [
+        "%10'u bulmak için virgülü bir basamak sola kaydır: 350'nin %10'u 35. %1 için iki basamak kaydırırsın: 350'nin %1'i 3,5. %5, %10'un yarısıdır (17,5), %20 ise iki katı (70). %15 gerekiyorsa %10 ile %5'i toplarsın: 35 + 17,5 = 52,5.",
+        "%50 yarı, %25 çeyrek, %75 dörtte üç demektir. 480'in %25'i 480 ÷ 4 = 120 eder.",
+        "Bir de şu kolaylık var: X'in %Y'si ile Y'nin %X'i aynı sayıdır, çünkü ikisi de X × Y ÷ 100 eder. 50'nin %8'ini bulmak zor geliyorsa 8'in %50'sini al: 4.",
+      ],
+    },
+    {
+      id: "hatalar",
+      title: "Sık yapılan yüzde hataları",
+      paragraphs: [
+        "Art arda gelen yüzdeler toplanmaz. %20 zamdan sonra yapılan %20 indirim fiyatı eski yerine getirmez: 100 TL önce 120 TL, sonra 120 × 0,80 = 96 TL olur. Üst üste iki %10 zam da %20 değil, 100 × 1,10 × 1,10 = 121 ile %21 eder.",
+        "Yüzde ile yüzde puan aynı şey değildir. Faiz %40'tan %50'ye çıktıysa artış 10 puandır, ama yüzde olarak (50 - 40) ÷ 40 × 100 = %25'tir.",
+        "Değişim her zaman eski değere göre ölçülür. 100'den 80'e düşen fiyat %20 azalmıştır; 80'den 100'e çıkmak ise %25 artıştır. Bu yüzden %20 düşen bir fiyatın eski yerine dönmesi için %25 artması gerekir.",
+        "Hesaplayıcı ara adımları yuvarlamaz, sayıları tam kesir olarak tutar ve yalnızca ekrandaki sonucu seçtiğin ondalık basamağa yuvarlar. Atılan kısım yarım ya da daha büyükse son basamak bir artar; eksi sayılarda yuvarlama sıfırdan uzağa doğru yapılır. Sonuç yuvarlandıysa formülde = yerine ≈ yazar.",
+      ],
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Yüzde hesaplama formülü nedir?",
+      a: "Bir sayının yüzdesi için Sayı × Yüzde ÷ 100, bir sayının ötekinin yüzde kaçı olduğunu bulmak için Sayı ÷ Bütün × 100, yüzde değişim için (Yeni - Eski) ÷ Eski × 100. 200'ün %15'i 30'dur; tersinden bakınca 30 da 200'ün %15'idir.",
+    },
+    {
+      q: "Yüzde artış nasıl hesaplanır?",
+      a: "Yeni değerden eskisini çıkar, farkı eski değere böl ve 100 ile çarp. 80 TL'den 100 TL'ye çıkan bir fiyatta (100 - 80) ÷ 80 × 100 = %25 artış var. Sonuç eksi çıkarsa değer azalmıştır.",
+    },
+    {
+      q: "İndirimli fiyat nasıl hesaplanır?",
+      a: "Fiyatı 100 eksi indirim oranıyla çarpıp 100'e böl. 1.200 TL'ye %15 indirim: 1.200 × 85 ÷ 100 = 1.020 TL. İndirim tutarı 1.200 - 1.020 = 180 TL'dir.",
+    },
+    {
+      q: "Hesap makinesiyle yüzde nasıl hesaplanır?",
+      a: "Yüzde tuşunun davranışı hesap makinesinden hesap makinesine değişir. En güvenli yol tuşu kullanmadan çarpmaktır: 200'ün %15'i için 200 × 15 ÷ 100 ya da 200 × 0,15 yaz. Bir sayının ötekinin yüzde kaçı olduğunu bulmak için de 30 ÷ 200 × 100 yazarsın.",
+    },
+    {
+      q: "Excel'de yüzde nasıl hesaplanır?",
+      a: `Bir hücreye =42/50 yazınca 0,84 çıkar; Giriş sekmesinden hücreyi yüzde biçimine alınca %84 görünür. Yüzde değişim için =(2500-2342)/2342, bir sayıyı %25 artırmak için =113*(1+0,25), azaltmak için =113*(1-0,25) yazılır. Bu örnekler ${a(PCT_SRC.excel, "Microsoft'un Excel yardım sayfasından")} alındı.`,
+    },
+    {
+      q: "Ondalıklı ya da eksi sayı yazabilir miyim?",
+      a: "Evet. Ondalık için virgül, binlik için nokta kullan: 1.250,75 ya da -12,5. Tek bir noktadan sonra üç rakam geliyorsa nokta binlik sayılır, yani 1.500 bin beş yüzdür; 3.75 gibi başka yazımlarda nokta ondalık sayılır. Yüzde kutularına %15 ya da 15% yazmak da olur.",
+    },
+    {
+      q: "Yazdığım sayılar bir yere kaydediliyor mu?",
+      a: "Hayır. Hesap bu sekmedeki JavaScript ile yapılır, sayılar hiçbir yere gönderilmez ve saklanmaz. Sayfa yalnızca ondalık basamak ve indirim ya da zam seçimini bu tarayıcıda hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, yazdığın sayıları görmez.",
+    },
+  ],
+};
+trYuzde.jsonLd = [toolPage("tr", trYuzde, yuzde), faqLd(trYuzde.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",
