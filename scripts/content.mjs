@@ -678,6 +678,39 @@ export const TOOLS = [
       demoAge: "1.020 TL",
     },
   },
+  {
+    id: "ortalama-hesaplama",
+    en: {
+      path: "/tr/ortalama-hesaplama/",
+      lang: "tr",
+      name: "Average calculator (Turkish)",
+      blurb: "Works out the arithmetic mean, median, mode and range of a list of numbers, and a weighted average from values and weights. In Turkish.",
+      about: [
+        "Paste a list of numbers for the mean, median, mode and range, or enter values with weights for a weighted average.",
+        "Each result shows the formula with your numbers. The page is in Turkish only.",
+      ],
+      demo: "yas",
+      demoBefore: "Numbers",
+      demoBirth: "70, 80, 90",
+      demoAfter: "Mean",
+      demoAge: "80",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/ortalama-hesaplama/",
+      name: "Ortalama hesaplama",
+      blurb: "Sayıların aritmetik ortalamasını, medyanını, tepe değerini ve açıklığını, değer ve ağırlıklardan da ağırlıklı ortalamayı hesaplar.",
+      about: [
+        "Sayıları yapıştır; ortalama, medyan, tepe değer ve açıklık çıksın. Değer ve ağırlık girerek ağırlıklı ortalama da hesaplarsın.",
+        "Her sonucun altında kullanılan formül senin sayılarınla yazılır.",
+      ],
+      demo: "yas",
+      demoBefore: "Sayılar",
+      demoBirth: "70; 80; 90",
+      demoAfter: "Ortalama",
+      demoAge: "80",
+    },
+  },
 ];
 
 const tool = TOOLS[0];
@@ -4210,8 +4243,151 @@ const trYuzde = {
 };
 trYuzde.jsonLd = [toolPage("tr", trYuzde, yuzde), faqLd(trYuzde.faq)];
 
+const ortalama = TOOLS.find((t) => t.id === "ortalama-hesaplama");
+
+const trOrtalama = {
+  kind: "tool",
+  tool: "ortalama",
+  script: "ortalama-hesaplama.js",
+  lang: "tr",
+  path: ortalama.tr.path,
+  og: "ortalama-hesaplama",
+  title: "Ortalama hesaplama: aritmetik ve ağırlıklı ortalama",
+  ogTitle: "Ortalama hesaplama",
+  description: "Sayıları yapıştır, aritmetik ortalamayı, medyanı ve açıklığı gör. Değer ve ağırlık girerek ağırlıklı ortalama hesapla; her sonucun formülü yazar.",
+  h1: "Ortalama nasıl hesaplanır?",
+  lede: "Aritmetik ortalama için sayıları toplayıp kaç tane olduklarına bölersin: 70, 80 ve 90'ın ortalaması (70 + 80 + 90) ÷ 3 = 80. Ağırlıklı ortalamada her değeri ağırlığıyla çarpar, çarpımların toplamını ağırlıkların toplamına bölersin. Aşağıdaki hesaplayıcı ikisini de yapar ve formülü senin sayılarınla yazar. Girdiğin sayılar hiçbir yere gönderilmez.",
+  ui: {
+    toolLabel: "Ortalama hesaplama",
+    barHint: "Sayıları yazdıkça sonuç çıkar. Ondalık için virgül, binlik için nokta kullan.",
+    digits: "Ondalık basamak",
+    formula: "Hesap",
+    valueHead: "Değer",
+    weightHead: "Ağırlık",
+    valuePh: ["Örneğin 50", "Örneğin 80"],
+    weightPh: ["Örneğin 40", "Örneğin 60"],
+    addRow: "Satır ekle",
+    rowLabels: {
+      count: "Sayı adedi",
+      sum: "Toplam",
+      median: "Medyan (ortanca)",
+      mode: "Tepe değer (mod)",
+      min: "En küçük",
+      max: "En büyük",
+      range: "Açıklık",
+      weights: "Ağırlıkların toplamı",
+      products: "Değer × ağırlık toplamı",
+      plain: "Ağırlıksız ortalama",
+    },
+    mean: {
+      title: "Aritmetik ortalama",
+      question: "Örnek: 70, 80 ve 90'ın ortalaması kaçtır?",
+      label: "Sayılar",
+      ph: "70\n80\n90",
+      hint: "Boşluk, yeni satır ya da noktalı virgülle ayır. Excel'den kopyaladığın bir sütunu olduğu gibi yapıştırabilirsin.",
+      result: "Ortalama",
+    },
+    weighted: {
+      title: "Ağırlıklı ortalama",
+      question: "Örnek: vizesi %40, finali %60 sayılan bir derste vizeden 50, finalden 80 alanın ortalaması",
+      result: "Ağırlıklı ortalama",
+    },
+    noscript: "Bu hesaplayıcı JavaScript ister. Elle hesaplamak için sayıları toplayıp adedine böl: (70 + 80 + 90) ÷ 3 = 80. Ağırlıklı ortalamada her değeri ağırlığıyla çarp, toplamı ağırlıkların toplamına böl: (50 × 40 + 80 × 60) ÷ 100 = 68.",
+    messages: {
+      rules: {
+        mean: "Ortalama = Sayıların toplamı ÷ Sayı adedi",
+        weighted: "Ağırlıklı ortalama = Değer × ağırlık çarpımlarının toplamı ÷ Ağırlıkların toplamı",
+      },
+      meanSub: "{n} sayının ortalaması",
+      weightedSub: "{n} satırın ağırlıklı ortalaması",
+      times: "{n} kez",
+      noMode: "Yok",
+      valueRow: "{n}. satırın değeri",
+      weightRow: "{n}. satırın ağırlığı",
+      removeRow: "{n}. satırı sil",
+      rounded: "Sonuç virgülden sonra {n} basamağa yuvarlandı.",
+      roundedInt: "Sonuç tam sayıya yuvarlandı.",
+      errors: {
+        badList: "\"{value}\" sayı olarak okunamadı. Sayıları boşluk, yeni satır ya da noktalı virgülle ayır; ondalık için virgül kullan.",
+        halfRow: "{n}. satırda değer ya da ağırlık eksik.",
+        badRow: "{n}. satırdaki sayı okunamadı. 1.250,75 ya da -12,5 gibi yaz.",
+        empty: "",
+        negativeWeight: "Ağırlık eksi olamaz.",
+        zeroWeights: "Ağırlıkların toplamı 0 olunca ortalama hesaplanamaz, çünkü sıfıra bölme tanımsızdır.",
+      },
+    },
+  },
+  sections: [
+    {
+      id: "aritmetik",
+      title: "Aritmetik ortalama nasıl hesaplanır?",
+      paragraphs: [
+        "Bütün sayıları topla, toplamı sayıların adedine böl. Bir haftada 12, 15, 9, 14 ve 10 km koşan biri günde ortalama (12 + 15 + 9 + 14 + 10) ÷ 5 = 12 km koşmuştur. Gündelik dilde ortalama denince kastedilen budur.",
+        "Eksi sayılar da aynı şekilde toplanır: -4, 2 ve 8 derecenin ortalaması (-4 + 2 + 8) ÷ 3 = 2 derecedir. Sıfır da bir değerdir ve adede katılır; boş bırakılan bir değeri sıfır yazmak ortalamayı düşürür.",
+        "Ortalama uç değerlerden çok etkilenir. 10, 12, 11 ve 87 sayılarının ortalaması 30'dur, oysa dört sayıdan üçü 12 ya da daha küçüktür. Böyle listelerde ortadaki değeri veren medyana da bakmak gerekir: burada 11,5.",
+      ],
+    },
+    {
+      id: "medyan",
+      title: "Medyan, tepe değer ve açıklık",
+      paragraphs: [
+        "<strong>Medyan (ortanca):</strong> Sayıları küçükten büyüğe dizince ortada kalan değerdir. Sayı adedi tekse tam ortadaki sayı, çiftse ortadaki iki sayının ortalamasıdır. 3, 7, 9 dizisinin medyanı 7; 3, 7, 9, 15 dizisininki (7 + 9) ÷ 2 = 8.",
+        "<strong>Tepe değer (mod):</strong> Listede en sık geçen değerdir. 2, 4, 4, 5, 4 dizisinin tepe değeri 4'tür. Birden fazla tepe değer olabilir; her sayı bir kez geçiyorsa tepe değer yoktur.",
+        "<strong>Açıklık:</strong> En büyük değerden en küçüğün çıkarılmasıyla bulunur. 12, 15, 9, 14, 10 için açıklık 15 - 9 = 6'dır. Açıklık ne kadar küçükse değerler birbirine o kadar yakındır.",
+      ],
+    },
+    {
+      id: "agirlikli",
+      title: "Ağırlıklı ortalama nasıl hesaplanır?",
+      paragraphs: [
+        "Değerlerin hepsi aynı ölçüde sayılmıyorsa ağırlıklı ortalama kullanılır. Her değeri ağırlığıyla çarp, çarpımları topla ve bu toplamı ağırlıkların toplamına böl.",
+        "Vizenin %40, finalin %60 sayıldığı bir derste vizeden 50, finalden 80 alan öğrencinin ortalaması (50 × 40 + 80 × 60) ÷ (40 + 60) = 68'dir. Aynı notların düz ortalaması 65 olurdu; final daha ağır bastığı için sonuç ona yaklaşır.",
+        "Ağırlıkların toplamının 100 ya da 1 olması gerekmez, hesap her zaman ağırlık toplamına bölünür. 40 ve 60 yerine 2 ve 3 yazsan da sonuç 68 çıkar. Ağırlık olarak yüzde, kredi, adet ya da saat gibi aynı birimdeki herhangi bir sayıyı kullanabilirsin; yalnızca eksi olamaz.",
+        "Ortalama maliyet de ağırlıklı ortalamadır. 100 adet hisseyi 20 TL'den, 50 adedini 26 TL'den alan birinin ortalama maliyeti (20 × 100 + 26 × 50) ÷ 150 = 22 TL'dir. İki fiyatın düz ortalaması olan 23 TL yanlış olur, çünkü ucuz alımdan iki kat fazla hisse alınmış.",
+        "Okul ve üniversite not ortalamaları da ağırlıklı ortalamadır, ama hangi notun ne kadar sayılacağını, harf notlarının karşılığını ve yuvarlamayı her okulun bağlı olduğu yönetmelik belirler. Bu sayfa o kuralları uygulamaz. Ağırlıkları kendi yönetmeliğinden ya da ders bilgi paketinden bakıp girersen hesap doğru çıkar.",
+      ],
+    },
+    {
+      id: "yuvarlama",
+      title: "Yuvarlama ve sayıların yazımı",
+      paragraphs: [
+        "Hesaplayıcı sayıları tam kesir olarak tutar, ara adımları yuvarlamaz. Yalnızca ekrandaki sonuçlar seçtiğin ondalık basamağa yuvarlanır: atılan kısım yarım ya da daha büyükse son basamak bir artar, eksi sayılarda yuvarlama sıfırdan uzağa yapılır. Sonuç yuvarlandıysa formülde = yerine ≈ yazar.",
+        "Ondalık için virgül, binlik için nokta kullan: 1.250,75. Tek bir noktadan sonra üç rakam geliyorsa nokta binlik sayılır (1.500 bin beş yüzdür), 3.75 gibi başka yazımlarda ondalık sayılır. Liste kutusunda sayıları virgülle ayırmak istersen virgülden sonra boşluk bırak: 3, 4, 5 üç ayrı sayıdır, 3,4,5 ise okunamaz.",
+      ],
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Ortalama nasıl hesaplanır?",
+      a: "Sayıları topla, toplamı sayıların adedine böl. 70, 80 ve 90'ın ortalaması 240 ÷ 3 = 80'dir. Değerler eşit ölçüde sayılmıyorsa ağırlıklı ortalama kullanılır.",
+    },
+    {
+      q: "Aritmetik ortalama ile ağırlıklı ortalama arasındaki fark nedir?",
+      a: "Aritmetik ortalamada her değer bir kez sayılır. Ağırlıklı ortalamada her değer ağırlığı kadar sayılır. Bütün ağırlıklar eşitse iki ortalama aynı çıkar.",
+    },
+    {
+      q: "Not ortalaması nasıl hesaplanır?",
+      a: "Her notu kendi ağırlığıyla, örneğin dersin kredisiyle ya da sınavın yüzdesiyle çarp, çarpımları topla ve ağırlıkların toplamına böl. Ağırlıklı ortalama kutusuna notları değer, kredileri ya da yüzdeleri ağırlık olarak yazman yeter. Okulunun hangi ağırlığı kullandığını ve sonucu nasıl yuvarladığını kendi yönetmeliğinden kontrol et.",
+    },
+    {
+      q: "Medyan nasıl bulunur?",
+      a: "Sayıları küçükten büyüğe sırala. Adet tekse ortadaki sayı, çiftse ortadaki iki sayının ortalaması medyandır. 4, 1, 9, 6 için sıralı dizi 1, 4, 6, 9 olur ve medyan (4 + 6) ÷ 2 = 5'tir.",
+    },
+    {
+      q: "Ağırlıkların toplamı 100 olmak zorunda mı?",
+      a: "Hayır. Hesap ağırlıkların toplamına bölündüğü için 40 ve 60 ile 2 ve 3 aynı sonucu verir. Yalnızca ağırlıkların hepsi sıfır ya da biri eksi olamaz.",
+    },
+    {
+      q: "Girdiğim sayılar bir yere kaydediliyor mu?",
+      a: "Hayır. Hesap bu sekmedeki JavaScript ile yapılır, sayılar hiçbir yere gönderilmez ve saklanmaz. Sayfa yalnızca seçtiğin ondalık basamağı bu tarayıcıda hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, girdiğin sayıları görmez.",
+    },
+  ],
+};
+trOrtalama.jsonLd = [toolPage("tr", trOrtalama, ortalama), faqLd(trOrtalama.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

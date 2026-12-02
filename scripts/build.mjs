@@ -742,7 +742,48 @@ ${cards}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool };
+const REMOVE = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg>`;
+
+/** One weighted-mean row; the page script clones the first one, so the labels carry a {n} the script fills in. */
+function avgRow(u, n) {
+  const label = (tpl) => esc(tpl.replace("{n}", n));
+  return `<div class="avg-row"><input class="input" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-k="value" aria-label="${label(u.messages.valueRow)}" placeholder="${esc(u.valuePh[n - 1] ?? "")}"><input class="input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="weight" aria-label="${label(u.messages.weightRow)}" placeholder="${esc(u.weightPh[n - 1] ?? "")}"><button type="button" class="btn btn-quiet avg-del" aria-label="${label(u.messages.removeRow)}">${REMOVE}</button></div>`;
+}
+
+function avgTool(page) {
+  const u = page.ui;
+  const row = (card, id) => `<div class="calc-row"><dt>${esc(u.rowLabels[id])}</dt><dd id="${card}-${id}">-</dd></div>`;
+  const out = (card, label, rows) => `<div class="calc-out">
+<div class="age-main"><span>${esc(label)}</span><strong id="${card}-out">-</strong><p id="${card}-sub"></p></div>
+<dl>${rows.map((r) => row(card, r)).join("")}</dl>
+<p class="formula" id="${card}-formula" aria-label="${esc(u.formula)}"></p>
+<p class="status calc-status" id="${card}-status" role="status" aria-live="polite"></p>
+</div>`;
+  const digits = [0, 1, 2, 3, 4].map((n) => `<option value="${n}"${n === 2 ? " selected" : ""}>${n}</option>`).join("");
+  return `<section class="tool pct" aria-label="${esc(u.toolLabel)}">
+<div class="pct-bar"><p>${esc(u.barHint)}</p><label for="digits">${esc(u.digits)}</label><select id="digits" class="input">${digits}</select></div>
+<div class="calc pct-card" id="aritmetik">
+<div class="calc-in">
+<div class="pct-head"><h3 id="aritmetik-title">${esc(u.mean.title)}</h3><p>${esc(u.mean.question)}</p></div>
+<div class="field"><label for="list">${esc(u.mean.label)}</label><textarea id="list" class="input avg-list" rows="6" autocomplete="off" spellcheck="false" placeholder="${esc(u.mean.ph)}" aria-describedby="list-hint"></textarea><small id="list-hint">${esc(u.mean.hint)}</small></div>
+</div>
+${out("aritmetik", u.mean.result, ["count", "sum", "median", "mode", "min", "max", "range"])}
+</div>
+<div class="calc pct-card" id="agirlikli">
+<div class="calc-in">
+<div class="pct-head"><h3>${esc(u.weighted.title)}</h3><p>${esc(u.weighted.question)}</p></div>
+<div class="avg-rows" role="group" aria-label="${esc(u.weighted.title)}">
+<div class="avg-row avg-head" aria-hidden="true"><span>${esc(u.valueHead)}</span><span>${esc(u.weightHead)}</span><span></span></div>
+${[1, 2, 3].map((n) => avgRow(u, n)).join("\n")}
+</div>
+<div><button type="button" class="btn btn-outline" id="add-row">${PLUS}${esc(u.addRow)}</button></div>
+</div>
+${out("agirlikli", u.weighted.result, ["weights", "products", "plain"])}
+</div>
+</section>`;
+}
+
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -913,7 +954,7 @@ function manifest(lang) {
   };
 }
 
-const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "nav.js"];
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "nav.js"];
 const sha = (...parts) => {
   const h = createHash("sha256");
   for (const p of parts) h.update(p);

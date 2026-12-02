@@ -1953,6 +1953,41 @@ code {
   overflow-wrap: anywhere;
 }
 
+.avg-list {
+  height: auto;
+  min-height: 9.5em;
+  padding: 10px 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.avg-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.avg-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+  gap: 8px;
+  align-items: center;
+}
+
+.avg-head span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.avg-del {
+  width: 40px;
+  padding: 0;
+}
+
+.avg-del:disabled {
+  visibility: hidden;
+}
+
 /* word frequency counter: the table scrolls inside the output pane */
 .pane-title {
   font-size: 14px;
