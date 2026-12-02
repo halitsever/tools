@@ -128,6 +128,7 @@ ${esc(tool.demoLine1)} ${esc(tool.demoLink)} ${esc(tool.demoLine2)}</div></div>`
 const [enHome, trHome] = pages.list;
 const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal, flips, chmods, slugs, specials, counters, frequencies] = TOOLS;
 const yuzde = TOOLS.find((x) => x.id === "yuzde-hesaplama");
+const ortalama = TOOLS.find((x) => x.id === "ortalama-hesaplama");
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -154,6 +155,7 @@ const cards = [
   { file: "karakter-sayaci", label: "Araçlar", title: counters.tr.name, sub: "Kelime, karakter, harf ve cümle sayısı, okuma süresiyle.", url: "tools.halit.org/tr/karakter-sayaci", tool: { ...counters.tr, name: "" } },
   { file: "word-frequency-counter", label: "Tools", title: frequencies.en.name, sub: "Rank every word and phrase by how often it appears.", url: "tools.halit.org/word-frequency-counter", tool: { ...frequencies.en, name: "" } },
   { file: "yuzde-hesaplama", label: "Araçlar", title: yuzde.tr.name, sub: "Yüzde, artış, azalış, indirim ve zam; her sonuç formülüyle.", url: "tools.halit.org/tr/yuzde-hesaplama", tool: { ...yuzde.tr, name: "" } },
+  { file: "ortalama-hesaplama", label: "Araçlar", title: ortalama.tr.name, sub: "Aritmetik ve ağırlıklı ortalama, medyan ve açıklık; formülüyle.", url: "tools.halit.org/tr/ortalama-hesaplama", tool: { ...ortalama.tr, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 

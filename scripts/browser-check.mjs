@@ -40,6 +40,7 @@ const COMPARE = { en: "/text-compare/", tr: "/tr/metin-karsilastirma/" };
 const KDV = "/tr/kdv-hesaplama/";
 const YAS = "/tr/yas-hesaplama/";
 const YUZDE = "/tr/yuzde-hesaplama/";
+const ORTALAMA = "/tr/ortalama-hesaplama/";
 const DAYS = "/days-between-dates/";
 const LINES = "/remove-line-breaks/";
 const HEX = "/hex-to-rgb/";
@@ -1034,12 +1035,63 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+for (const width of [1440, 390]) {
+  const label = `ortalama ${width}`;
+  const { context, page, errors } = await open(width, ORTALAMA, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+  const row = (n, k) => page.locator(`.avg-row:not(.avg-head)`).nth(n).locator(`[data-k="${k}"]`);
+
+  await page.fill("#list", "10\n12\n11\n87");
+  expect((await val("aritmetik-out")) === "30" && (await val("aritmetik-median")) === "11,5" && (await val("aritmetik-range")) === "77", `${label}: mean gave ${await val("aritmetik-out")}`);
+  expect((await val("aritmetik-formula")).includes("(10 + 12 + 11 + 87) ÷ 4 = 30"), `${label}: mean formula ${await val("aritmetik-formula")}`);
+  await page.fill("#list", "1, 2, 2");
+  expect((await val("aritmetik-out")) === "1,67" && (await val("aritmetik-mode")).startsWith("2") && (await val("aritmetik-formula")).includes("≈"), `${label}: rounding gave ${await val("aritmetik-out")}`);
+  await page.fill("#list", "1,5 -2,5");
+  expect((await val("aritmetik-out")) === "-0,5" && (await val("aritmetik-formula")).includes("(1,5 + (-2,5))"), `${label}: negatives gave ${await val("aritmetik-out")}`);
+  await page.fill("#list", "3,4,5");
+  expect((await val("aritmetik-out")) === "-" && (await val("aritmetik-status")).includes("3,4,5"), `${label}: bad list not reported`);
+
+  await row(0, "value").fill("50");
+  await row(0, "weight").fill("40");
+  await row(1, "value").fill("80");
+  await row(1, "weight").fill("60");
+  expect((await val("agirlikli-out")) === "68" && (await val("agirlikli-plain")) === "65", `${label}: weighted gave ${await val("agirlikli-out")}`);
+  await page.click("#add-row");
+  expect((await page.locator(".avg-row:not(.avg-head)").count()) === 4, `${label}: row not added`);
+  await row(3, "value").fill("100");
+  expect((await val("agirlikli-status")).includes("4."), `${label}: half row not reported`);
+  await row(3, "weight").fill("0");
+  expect((await val("agirlikli-out")) === "68", `${label}: zero weight changed the mean`);
+  await page.locator(".avg-row:not(.avg-head)").nth(3).locator(".avg-del").click();
+  expect((await page.locator(".avg-row:not(.avg-head)").count()) === 3, `${label}: row not removed`);
+  await row(1, "weight").fill("-1");
+  expect((await val("agirlikli-out")) === "-" && (await val("agirlikli-status")).length > 5, `${label}: negative weight not reported`);
+  await row(1, "weight").fill("60");
+  await page.selectOption("#digits", "0");
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.inputValue("#digits")) === "0", `${label}: digits not remembered`);
+  expect((await page.inputValue("#list")) === "", `${label}: list was kept`);
+
+  await page.selectOption("#digits", "2");
+  await page.fill("#list", "12\n15\n9\n14\n10");
+  await row(0, "value").fill("50");
+  await row(0, "weight").fill("40");
+  await row(1, "value").fill("80");
+  await row(1, "weight").fill("60");
+  await page.screenshot({ path: `${shots}/tr-ortalama-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: "/", tr: ORTALAMA }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 18, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 19, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
@@ -1054,6 +1106,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/karakter-sayaci/"]').count()) === 1, `${label}: index does not link the counter`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/word-frequency-counter/"]').count()) === 1, `${label}: index does not link the word frequency counter`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yuzde-hesaplama/"]').count()) === 1, `${label}: index does not link yüzde hesaplama`);
+    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/ortalama-hesaplama/"]').count()) === 1, `${label}: index does not link ortalama hesaplama`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);
