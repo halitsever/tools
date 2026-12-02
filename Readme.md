@@ -36,6 +36,7 @@ Small tools Halit Sever uses himself, at tools.halit.org. They run in your brows
 - [**Kelime ve karakter sayacı**](https://tools.halit.org/tr/karakter-sayaci/) - word and character counter: words, characters with and without spaces, letters, sentences and paragraphs as you type, a reading time at a speed you set, a character limit and a count for the selected part. Words follow Unicode word boundaries (UAX #29), so apostrophes such as İstanbul'da keep a word whole; characters are grapheme clusters, so an emoji counts once. Turkish only.
 - [**Word frequency counter**](https://tools.halit.org/word-frequency-counter/) - ranks every word in a text by how often it appears, with its count and its share of all words (keyword density). Counts two- and three-word phrases inside one sentence, leaves out English stop words on request, has a Turkish casing option for I and İ, and copies the table for a spreadsheet or downloads it as CSV. English only.
 - **Stays on your device** - every tool is plain JavaScript in the page. A Content Security Policy blocks connections to any server except the Cloudflare Web Analytics page-view beacon, so pasted text cannot be sent anywhere.
+- **Installable and offline** - Chrome and Edge can install the site as an app, and iPhone or iPad can add it to the home screen. After one visit a service worker keeps every tool and the Geist font cached, so the tools work without a connection.
 - **English and Turkish** - each page has a Turkish twin written in Turkish, paired with `hreflang`.
 
 <p align="center" >
@@ -49,7 +50,7 @@ npm test        # unit tests for the cleaning functions (node:test)
 npm run build   # writes the site to _site/
 ```
 
-`npm run check` builds and then drives the pages in headless Chrome at 1440 and 390 px. It needs `playwright-core` and Chrome on the machine; set `PLAYWRIGHT_CORE` and `CHROME` if they are not in the default places. `npm run og` renders the social images into `public/og/` the same way.
+`npm run check` builds and then drives the pages in headless Chrome at 1440 and 390 px; `npm run check:pwa` checks the manifests, the service worker, offline use of every page and the install button. It needs `playwright-core` and Chrome on the machine; set `PLAYWRIGHT_CORE` and `CHROME` if they are not in the default places. `npm run og` renders the social images into `public/og/` the same way.
 
 The Pages workflow tests and builds every pull request and deploys `main` to [tools.halit.org](https://tools.halit.org/).
 
