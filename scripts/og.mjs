@@ -156,6 +156,7 @@ const cards = [
   { file: "word-frequency-counter", label: "Tools", title: frequencies.en.name, sub: "Rank every word and phrase by how often it appears.", url: "tools.halit.org/word-frequency-counter", tool: { ...frequencies.en, name: "" } },
   { file: "yuzde-hesaplama", label: "Araçlar", title: yuzde.tr.name, sub: "Yüzde, artış, azalış, indirim ve zam; her sonuç formülüyle.", url: "tools.halit.org/tr/yuzde-hesaplama", tool: { ...yuzde.tr, name: "" } },
   { file: "ortalama-hesaplama", label: "Araçlar", title: ortalama.tr.name, sub: "Aritmetik ve ağırlıklı ortalama, medyan ve açıklık; formülüyle.", url: "tools.halit.org/tr/ortalama-hesaplama", tool: { ...ortalama.tr, name: "" } },
+  { file: "gun-hesaplama", label: "Araçlar", title: days.tr.name, sub: "İki tarih arası kaç gün, hafta ve ay; tarihe gün ekle ya da çıkar.", url: "tools.halit.org/tr/gun-hesaplama", tool: { ...days.tr, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 

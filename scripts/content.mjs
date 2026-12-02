@@ -243,20 +243,18 @@ export const TOOLS = [
       demoAge: "13,225 days",
     },
     tr: {
-      path: "/days-between-dates/",
-      lang: "en",
-      name: "Tarihler arası gün sayısı (İngilizce)",
-      blurb: "İki tarih arasındaki günü, haftayı, ayı ve yılı hesaplar; hafta içi günleri ayrıca sayar. Sayfa İngilizce.",
+      path: "/tr/gun-hesaplama/",
+      name: "Gün hesaplama",
+      blurb: "İki tarih arasındaki günü, haftayı, ayı ve yılı hesaplar, hafta içi günleri ayrıca sayar; bir tarihe gün ekler ya da çıkarır.",
       about: [
-        "İki tarih seç; aradaki süreyi yıl, ay ve gün olarak, toplam gün, hafta ve hafta içi gün sayısıyla birlikte gör.",
-        "Bitiş gününü sayıma katma seçeneği de var. Sayfa yalnızca İngilizce; tarihler ay, gün, yıl sırasıyla girilir.",
+        "İki tarih seç; aradaki süreyi gün, hafta, ay ve yıl olarak, hafta içi ve hafta sonu günleriyle birlikte gör.",
+        "Bir tarihe gün ekleyip çıkararak 90 gün sonrasının ya da 30 gün öncesinin hangi tarihe denk geldiğini de bulursun.",
       ],
       demo: "yas",
       demoBefore: "Başlangıç",
       demoBirth: "15 Mayıs 1990",
       demoAfter: "Bitiş: 30 Temmuz 2026",
       demoAge: "13.225 gün",
-      badge: "İngilizce",
     },
   },
   {
@@ -1730,6 +1728,7 @@ const enDays = {
   script: "days-between-dates.js",
   lang: "en",
   path: days.en.path,
+  alternates: pair(days),
   og: "days-between-dates",
   title: "Days Between Dates Calculator: Years, Months and Days",
   ogTitle: "Days between dates",
@@ -4386,8 +4385,165 @@ const trOrtalama = {
 };
 trOrtalama.jsonLd = [toolPage("tr", trOrtalama, ortalama), faqLd(trOrtalama.faq)];
 
+const GUN_SRC = {
+  tatil: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=2429&MevzuatTur=1&MevzuatTertip=5",
+  excel: "https://support.microsoft.com/tr-tr/excel/get-started/calculate-the-difference-between-two-dates",
+};
+
+const trGun = {
+  kind: "tool",
+  tool: "gun",
+  script: "gun-hesaplama.js",
+  lang: "tr",
+  path: days.tr.path,
+  alternates: pair(days),
+  og: "gun-hesaplama",
+  title: "Gün hesaplama: iki tarih arası kaç gün var?",
+  ogTitle: "Gün hesaplama",
+  description: "İki tarih arasındaki gün sayısını, haftayı, ayı ve hafta içi günleri hesapla, bir tarihe gün ekle ya da çıkar. Artık yıllar ve ay sonları doğru sayılır.",
+  h1: "İki tarih arasında kaç gün var?",
+  lede: "Başlangıç ve bitiş tarihini seç; aradaki gün sayısı, yıl, ay ve gün olarak süre, hafta içi ve hafta sonu günleri hemen çıkar. Başlangıç bugün olarak gelir, bir güne kaç gün kaldığını görmek için yalnızca bitiş tarihini yazman yeter. Aşağıdaki ikinci hesaplayıcı bir tarihe gün ekler ya da çıkarır. Girdiğin tarihler hiçbir yere gönderilmez.",
+  ui: {
+    toolLabel: "Gün hesaplama",
+    start: "Başlangıç tarihi",
+    end: "Bitiş tarihi",
+    base: "Tarih",
+    day: "Gün",
+    month: "Ay",
+    year: "Yıl",
+    dayPh: "GG",
+    monthPh: "Ay seç",
+    yearPh: "YYYY",
+    months: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
+    today: "Bugün",
+    includeEnd: "Bitiş gününü de say",
+    includeEndHint: "İznin ya da kiralamanın son günü gibi, son günün de süreye girdiği durumlar için bir gün ekler.",
+    between: {
+      title: "İki tarih arası gün sayısı",
+      question: "Örnek: 15 Mayıs 1990 ile 30 Temmuz 2026 arasında kaç gün var?",
+    },
+    shift: {
+      title: "Tarihe gün ekle ya da çıkar",
+      question: "Örnek: bugünden 90 gün sonra hangi tarih?",
+      result: "Sonuç tarihi",
+    },
+    opLabel: "Gün eklensin mi çıkarılsın mı?",
+    ops: [
+      ["add", "Gün ekle"],
+      ["sub", "Gün çıkar"],
+    ],
+    shiftDays: "Gün sayısı",
+    shiftPh: "Örneğin 90",
+    resultLabel: "Aradaki gün sayısı",
+    ymd: "Yıl, ay, gün",
+    totalWeeks: "Hafta",
+    totalMonths: "Ay",
+    weekdays: "Hafta içi (pazartesi-cuma)",
+    weekend: "Hafta sonu",
+    formula: "Hesap",
+    noscript: "Bu hesaplayıcı JavaScript ister. Elle saymak için başlangıç ayında kalan günleri al, aradaki tam ayların gün sayılarını ekle, bitiş tarihinin ayın kaçı olduğunu da üstüne koy.",
+    messages: {
+      days: "{n} gün",
+      ymd: "{y} yıl {m} ay {d} gün",
+      weeks: "{w} hafta",
+      weeksDays: "{w} hafta {d} gün",
+      months: "{m} ay",
+      monthsDays: "{m} ay {d} gün",
+      range: "{from} ile {to} arası, bitiş günü sayılmadan.",
+      rangeIncl: "{from} ile {to} arası, bitiş günü dahil.",
+      formulaMonths: "{from} + {y} yıl {m} ay = {anchor}",
+      formulaDays: "{anchor} + {d} gün = {until}",
+      dayAfter: "{date} (bitiş gününün ertesi)",
+      formulaWeeks: "{days} gün = {w} hafta {d} gün",
+      formulaAdd: "{base} + {n} gün = {out}",
+      formulaSub: "{base} - {n} gün = {out}",
+      badStart: "Başlangıç tarihini gün, ay ve dört haneli yıl olarak gir, örneğin 15 Mayıs 1990.",
+      badEnd: "Bitiş tarihini gün, ay ve dört haneli yıl olarak gir.",
+      badBase: "Tarihi gün, ay ve dört haneli yıl olarak gir.",
+      needStart: "Başlangıç tarihini de gir.",
+      needEnd: "Bitiş tarihini de gir.",
+      needBase: "Tarihi de gir.",
+      badShift: "Gün sayısını 90 gibi bir tam sayı olarak yaz.",
+      noSuchDay: "{month} {year} {days} gün çekiyor, bu ayda o gün yok.",
+      outOfRange: "Tarihler 1 ile 9999 yılları arasında kalmalı.",
+      swapped: "Bitiş tarihi başlangıçtan önceydi, hesaplayıcı ikisinin yerini değiştirdi.",
+    },
+  },
+  sections: [
+    {
+      id: "nasil",
+      title: "İki tarih arasındaki gün nasıl hesaplanır?",
+      paragraphs: [
+        "Gün sayısı, başlangıç tarihinden bitiş tarihine takvimde kaç gün ilerlediğindir. Aynı haftanın pazartesisinden cumasına 4 gün, 1 Ocak'tan 31 Aralık 2026'ya 364 gün vardır. Yaş da böyle sayılır: bebek doğduğu gün 0, ertesi gün 1 günlüktür.",
+        "Süreye iki uç gün de giriyorsa, örneğin bir iznin ilk ve son günü, Bitiş gününü de say kutusunu işaretle. 1 Ocak ile 31 Aralık 2026 arası o zaman 365 gün olur.",
+        "Bir tarihe kaç gün kaldığını bulmak için başlangıcı bugün bırak, bitiş tarihini yaz. 2 Aralık 2026'dan 1 Ocak 2027'ye 30 gün vardır.",
+        "Yıl, ay ve gün takvimden gelir; toplam gün 365'e ya da 30'a bölünmez. Hesaplayıcı başlangıç tarihine önce tam yılları ve ayları ekler, sonra kalan günleri sayar. 15 Mayıs 1990'dan 30 Temmuz 2026'ya 36 yıl 2 ay 15 gün vardır; bu toplam 13.225 gün, yani 1.889 hafta 2 gün eder.",
+      ],
+    },
+    {
+      id: "isgunu",
+      title: "Hafta içi günler ve resmî tatiller",
+      paragraphs: [
+        "Hafta içi satırı aradaki pazartesi-cuma günlerini, hafta sonu satırı cumartesi ve pazarları sayar. Bitiş gününü de say işaretliyse bitiş günü de bu sayıma girer.",
+        `Resmî tatiller düşülmez. ${a(GUN_SRC.tatil, "2429 sayılı Kanun'a")} göre 1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos ve 29 Ekim genel tatildir; 29 Ekim tatili 28 Ekim saat 13.00'te başlar. Ramazan Bayramı arefe günü öğleden sonrasıyla 3,5 gün, Kurban Bayramı 4,5 gün sürer. Bu iki bayram ay takvimine göre belirlendiği için her yıl yaklaşık 11 gün öne kayar. İş günü sayıyorsan aralığa düşen tatil günlerini hafta içi sayısından kendin çıkar.`,
+      ],
+      note: "2429 sayılı Kanun 2 Aralık 2026'da mevzuat.gov.tr'deki güncel metinden kontrol edildi.",
+    },
+    {
+      id: "ekle",
+      title: "Tarihe gün ekleme ve çıkarma",
+      paragraphs: [
+        "Bir tarihten belirli gün sonrasını bulmak için Gün ekle'yi seçip gün sayısını yaz. 2 Aralık 2026'dan 90 gün sonrası 2 Mart 2027'dir. Gün çıkar ile geriye gidersin: aynı tarihten 30 gün öncesi 2 Kasım 2026'dır.",
+        "Ekleme başlangıç gününü saymaz, bugüne 1 gün eklemek yarını verir. Süre gün olarak değil de ay ya da yıl olarak verilmişse onu güne çevirme: aylar 28 ile 31 gün arasında değiştiği için 3 ay her zaman 90 gün etmez.",
+      ],
+    },
+    {
+      id: "takvim",
+      title: "Artık yıllar ve ay sonları",
+      paragraphs: [
+        "4'e bölünen yıllar artık yıldır ve şubat 29 gün çeker. 100'e bölünen yıllar artık yıl sayılmaz, 400'e bölünenler ise yine sayılır: 2000 artık yıldı, 1900 değildi. Bu yüzden 31 Ocak'tan 1 Mart'a 2024'te 30, 2023'te 29 gün vardır.",
+        `Bir ay, sonraki ayın aynı gününde dolar. O ay daha kısaysa, örneğin ayın 31'inde ya da 29 Şubat'ta başladıysan, ay o ayın son gününde dolar: 31 Ocak ile 28 Şubat 2023 arası 1 aydır. ${a(LAW.tbk, "Türk Borçlar Kanunu'nun 92. maddesi")} de ay olarak belirlenen sürelerde aynı kuralı koyar. Bazı hesaplayıcılar bu durumda 1 Mart'ı bekler, bu yüzden ay sonlarında yıl-ay-gün sonucu bir gün farklı çıkabilir; toplam gün sayısı değişmez.`,
+        "Bütün tarihler 1 ile 9999 yılları arasında miladi takvime göre sayılır.",
+      ],
+      note: "Türk Borçlar Kanunu'nun 92. maddesi 30 Kasım 2026'da mevzuat.gov.tr'deki güncel metinden kontrol edildi.",
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "İki tarih arası kaç gün, elle nasıl hesaplanır?",
+      a: "Başlangıç ayında kalan günleri al, aradaki tam ayların gün sayılarını ekle, bitiş tarihinin ayın kaçı olduğunu da üstüne koy. 10 Mart'tan 5 Mayıs'a martta 21, nisanda 30, mayısta 5 gün, toplam 56 gün vardır.",
+    },
+    {
+      q: "Bitiş günü sayıya dahil mi?",
+      a: "Varsayılan olarak hayır. Toplam, başlangıçtan bitişe kaç gün ilerlendiğidir; bugünden yarına 1 gün vardır. Bir tatilin ilk ve son günü gibi iki ucun da sayıldığı durumlarda Bitiş gününü de say kutusunu işaretle.",
+    },
+    {
+      q: "Bir tarihe kaç gün kaldı?",
+      a: "Başlangıç tarihi sayfa açılınca bugüne ayarlanır. Bitiş kutusuna hedef tarihi yazınca kalan gün sayısı, kaç hafta ve kaç hafta içi gün kaldığı çıkar.",
+    },
+    {
+      q: "İki tarih arasında kaç hafta var?",
+      a: "Hafta satırı toplam günü 7'ye böler ve kalanı gösterir. 30 Kasım 2026 ile 1 Ocak 2027 arası 32 gün, yani 4 hafta 4 gündür.",
+    },
+    {
+      q: "İş günü hesaplanabilir mi?",
+      a: "Hafta içi satırı pazartesi-cuma günlerini sayar. Resmî tatiller ülkeye ve yıla göre değiştiği için düşülmez; aralığa giren bayram ve tatil günlerini bu sayıdan kendin çıkar.",
+    },
+    {
+      q: "Excel'de iki tarih arasındaki gün nasıl bulunur?",
+      a: `Bitiş tarihinin hücresinden başlangıç tarihinin hücresini çıkarınca (=B1-A1) aradaki gün sayısı çıkar. ${a(GUN_SRC.excel, "Microsoft'un yardım sayfası")} tam yıl ve ay farkı için TARİHFARKI, hafta sonlarını ve tatilleri düşen iş günü sayısı için TAMİŞGÜNÜ.ULUSL işlevini anlatır.`,
+    },
+    {
+      q: "Girdiğim tarihler bir yere kaydediliyor mu?",
+      a: "Hayır. Hesap bu sekmedeki JavaScript ile yapılır, tarihler hiçbir sunucuya gönderilmez ve tarayıcıda saklanmaz. Sayfa yalnızca Bitiş gününü de say ve Gün ekle ya da çıkar seçimlerini hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, girdiğin tarihleri görmez.",
+    },
+  ],
+};
+trGun.jsonLd = [toolPage("tr", trGun, days), faqLd(trGun.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

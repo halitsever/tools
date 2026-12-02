@@ -72,3 +72,10 @@ export const count = (n, unit) => `${formatNumber(n)} ${unit}${n === 1 ? "" : "s
 
 /** "36 years, 2 months, 15 days" */
 export const formatYmd = ({ years, months, days }) => [count(years, "year"), count(months, "month"), count(days, "day")].join(", ");
+
+/** `date` moved by `n` days, or null when the result falls outside the years 1 to 9999. */
+export function shiftDays(date, n) {
+  if (!isValidDate(date) || !Number.isSafeInteger(n)) return null;
+  const out = addDays(date, n);
+  return isValidDate(out) ? out : null;
+}

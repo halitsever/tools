@@ -41,6 +41,7 @@ const KDV = "/tr/kdv-hesaplama/";
 const YAS = "/tr/yas-hesaplama/";
 const YUZDE = "/tr/yuzde-hesaplama/";
 const ORTALAMA = "/tr/ortalama-hesaplama/";
+const GUN = "/tr/gun-hesaplama/";
 const DAYS = "/days-between-dates/";
 const LINES = "/remove-line-breaks/";
 const HEX = "/hex-to-rgb/";
@@ -398,7 +399,7 @@ for (const width of [1440, 390]) {
   await setDate("start", "5", "15", "1990");
   await setDate("end", "7", "30", "2026");
   await page.screenshot({ path: `${shots}/en-days-${width}.png`, fullPage: true });
-  await langMenu(page, label, "en", { en: DAYS, tr: "/tr/" }, null);
+  await langMenu(page, label, "en", { en: DAYS, tr: GUN }, null);
   finish(errors, label);
   await context.close();
 }
@@ -1086,6 +1087,56 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+for (const width of [1440, 390]) {
+  const label = `gun ${width}`;
+  const { context, page, errors } = await open(width, GUN, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+  const setDate = async (p, d, m, y) => {
+    await page.fill(`#${p}-d`, String(d));
+    await page.selectOption(`#${p}-m`, String(m));
+    await page.fill(`#${p}-y`, String(y));
+  };
+  const now = new Date();
+  expect((await page.inputValue("#start-y")) === String(now.getFullYear()), `${label}: start is not today`);
+
+  await setDate("start", 15, 5, 1990);
+  await setDate("end", 30, 7, 2026);
+  expect((await val("days-main")) === "13.225 gün" && (await val("ymd")) === "36 yıl 2 ay 15 gün", `${label}: between gave ${await val("days-main")} ${await val("ymd")}`);
+  expect((await val("weeks")) === "1.889 hafta 2 gün", `${label}: weeks gave ${await val("weeks")}`);
+  await page.check("#include-end");
+  expect((await val("days-main")) === "13.226 gün", `${label}: include end gave ${await val("days-main")}`);
+  await page.uncheck("#include-end");
+  await setDate("start", 1, 1, 2027);
+  await setDate("end", 30, 11, 2026);
+  expect((await val("days-main")) === "32 gün" && (await val("status")).length > 10, `${label}: swap gave ${await val("days-main")}`);
+  await page.fill("#end-d", "15.05.1990");
+  expect((await page.inputValue("#end-m")) === "5" && (await page.inputValue("#end-y")) === "1990", `${label}: pasted date not spread`);
+  await setDate("end", 31, 2, 2023);
+  expect((await val("status")).includes("28 gün"), `${label}: missing day not reported`);
+
+  await setDate("base", 2, 12, 2026);
+  await page.fill("#shift-days", "90");
+  expect((await val("shift-out")) === "2 Mart 2027" && (await val("shift-sub")) === "Salı", `${label}: add gave ${await val("shift-out")} ${await val("shift-sub")}`);
+  await page.locator('label:has(input[name="op"][value="sub"]) span').click();
+  await page.fill("#shift-days", "30");
+  expect((await val("shift-out")) === "2 Kasım 2026" && (await val("shift-formula")).includes("- 30 gün"), `${label}: sub gave ${await val("shift-out")}`);
+  await page.fill("#shift-days", "abc");
+  expect((await val("shift-out")) === "-" && (await val("shift-status")).length > 10, `${label}: bad shift not reported`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await page.isChecked('input[name="op"][value="sub"]'), `${label}: op not remembered`);
+
+  await page.locator('label:has(input[name="op"][value="add"]) span').click();
+  await setDate("start", 15, 5, 1990);
+  await setDate("end", 30, 7, 2026);
+  await page.fill("#shift-days", "90");
+  await page.screenshot({ path: `${shots}/tr-gun-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: DAYS, tr: GUN }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
@@ -1094,7 +1145,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 19, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
-    if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/days-between-dates/"]').count()) === 1, `${label}: index does not link days between dates`);
+    if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${path === "/tr/" ? GUN : DAYS}"]`).count()) === 1, `${label}: index does not link days between dates`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/remove-line-breaks/"]').count()) === 1, `${label}: index does not link remove line breaks`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${INVISIBLE[path === "/tr/" ? "tr" : "en"]}"]`).count()) === 1, `${label}: index does not link the invisible character page`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/text-repeater/"]').count()) === 1, `${label}: index does not link the text repeater`);

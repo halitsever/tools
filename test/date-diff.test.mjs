@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { between, weekdaysFrom, parseDateText, formatDate, formatLong, formatNumber, formatYmd, count } from "../src/date-diff.js";
+import { between, weekdaysFrom, parseDateText, formatDate, formatLong, formatNumber, formatYmd, count, shiftDays } from "../src/date-diff.js";
 import { addDays, weekday } from "../src/yas.js";
 
 const D = (y, m, d) => ({ y, m, d });
@@ -94,4 +94,15 @@ test("formatting in US English", () => {
   assert.equal(count(1, "day"), "1 day");
   assert.equal(count(0, "month"), "0 months");
   assert.equal(formatYmd({ years: 1, months: 0, days: 2 }), "1 year, 0 months, 2 days");
+});
+
+test("shiftDays moves a date across months, leap days and years", () => {
+  assert.deepEqual(shiftDays({ y: 2026, m: 12, d: 2 }, 90), { y: 2027, m: 3, d: 2 });
+  assert.deepEqual(shiftDays({ y: 2024, m: 2, d: 28 }, 1), { y: 2024, m: 2, d: 29 });
+  assert.deepEqual(shiftDays({ y: 2023, m: 2, d: 28 }, 1), { y: 2023, m: 3, d: 1 });
+  assert.deepEqual(shiftDays({ y: 2026, m: 1, d: 1 }, -1), { y: 2025, m: 12, d: 31 });
+  assert.deepEqual(shiftDays({ y: 2026, m: 5, d: 15 }, 0), { y: 2026, m: 5, d: 15 });
+  assert.equal(shiftDays({ y: 9999, m: 12, d: 31 }, 1), null);
+  assert.equal(shiftDays({ y: 1, m: 1, d: 1 }, -1), null);
+  assert.equal(shiftDays({ y: 2026, m: 2, d: 30 }, 1), null);
 });
