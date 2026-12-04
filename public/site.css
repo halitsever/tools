@@ -2068,6 +2068,16 @@ code {
   visibility: hidden;
 }
 
+/* saat hesaplama: two short columns read better than a full-width table */
+.saat-table {
+  max-width: 22em;
+}
+
+.saat-table th[scope="row"] {
+  color: var(--foreground);
+  font-size: 14px;
+}
+
 /* word frequency counter: the table scrolls inside the output pane */
 .pane-title {
   font-size: 14px;

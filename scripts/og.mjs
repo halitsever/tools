@@ -130,6 +130,7 @@ const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal,
 const yuzde = TOOLS.find((x) => x.id === "yuzde-hesaplama");
 const ortalama = TOOLS.find((x) => x.id === "ortalama-hesaplama");
 const isGunu = TOOLS.find((x) => x.id === "is-gunu-hesaplama");
+const saat = TOOLS.find((x) => x.id === "saat-hesaplama");
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -159,6 +160,7 @@ const cards = [
   { file: "ortalama-hesaplama", label: "Araçlar", title: ortalama.tr.name, sub: "Aritmetik ve ağırlıklı ortalama, medyan ve açıklık; formülüyle.", url: "tools.halit.org/tr/ortalama-hesaplama", tool: { ...ortalama.tr, name: "" } },
   { file: "gun-hesaplama", label: "Araçlar", title: days.tr.name, sub: "İki tarih arası kaç gün, hafta ve ay; tarihe gün ekle ya da çıkar.", url: "tools.halit.org/tr/gun-hesaplama", tool: { ...days.tr, name: "" } },
   { file: "is-gunu-hesaplama", label: "Araçlar", title: isGunu.tr.name, sub: "İki tarih arası iş günü, hafta sonu ve resmî tatiller hariç; tarihe iş günü ekle.", url: "tools.halit.org/tr/is-gunu-hesaplama", tool: { ...isGunu.tr, name: "" } },
+  { file: "saat-hesaplama", label: "Araçlar", title: saat.tr.name, sub: "İki saat arası süre, gece vardiyası ve mola; saate süre ekle, süreleri topla.", url: "tools.halit.org/tr/saat-hesaplama", tool: { ...saat.tr, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 

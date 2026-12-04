@@ -43,6 +43,7 @@ const YUZDE = "/tr/yuzde-hesaplama/";
 const ORTALAMA = "/tr/ortalama-hesaplama/";
 const GUN = "/tr/gun-hesaplama/";
 const ISG = "/tr/is-gunu-hesaplama/";
+const SAAT = "/tr/saat-hesaplama/";
 const DAYS = "/days-between-dates/";
 const LINES = "/remove-line-breaks/";
 const HEX = "/hex-to-rgb/";
@@ -1217,12 +1218,86 @@ for (const width of [1440, 390]) {
   await context.close();
 }
 
+for (const width of [1280, 390]) {
+  const label = `saat ${width}`;
+  const { context, page, errors } = await open(width, SAAT, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+  const row = (n, k) => page.locator(".avg-row:not(.avg-head)").nth(n).locator(`[data-k="${k}"]`);
+  const pick = (value) => page.locator(`label:has(input[name="op"][value="${value}"]) span`).click();
+  expect((await page.locator(`a[href="${ISG}"]`).count()) >= 1 && (await page.locator(`a[href="${GUN}"]`).count()) >= 1, `${label}: no links to the date tools`);
+  expect((await page.locator(".saat-table tbody tr").count()) === 12, `${label}: minute table rows`);
+
+  await page.fill("#start", "08:30");
+  await page.fill("#end", "17:00");
+  expect((await val("span-out")) === "8 saat 30 dakika" && (await val("span-dec")) === "8,5 saat" && (await val("span-break")) === "Yok", `${label}: span gave ${await val("span-out")}`);
+  await page.fill("#break", "60");
+  expect((await val("span-out")) === "7 saat 30 dakika" && (await val("span-min")) === "450 dakika" && (await val("span-dec")) === "7,5 saat", `${label}: break gave ${await val("span-out")}`);
+  expect((await val("span-formula")).includes("8 saat 30 dakika - 60 dakika mola = 7 saat 30 dakika"), `${label}: span formula ${await val("span-formula")}`);
+  await page.fill("#break", "600");
+  expect((await val("span-out")) === "-" && (await val("span-status")).includes("uzun olamaz"), `${label}: long break not reported`);
+  await page.fill("#break", "");
+  await page.fill("#start", "22:00");
+  await page.fill("#end", "0600");
+  expect((await val("span-out")) === "8 saat" && (await val("span-sub")).includes("ertesi gün") && (await val("span-status")).includes("ertesi güne"), `${label}: night gave ${await val("span-out")}`);
+  await page.fill("#start", "9:20");
+  await page.fill("#end", "10:00");
+  expect((await val("span-dec")) === "0,67 saat" && (await val("span-formula")).includes("≈"), `${label}: rounding gave ${await val("span-dec")}`);
+  await page.fill("#end", "25:00");
+  expect((await val("span-out")) === "-" && (await val("span-status")).includes("Bitiş"), `${label}: bad end not reported`);
+  await page.fill("#end", "8:");
+  expect((await val("span-status")) === "", `${label}: half typed time reported`);
+
+  await page.fill("#base", "22:00");
+  await page.fill("#shift-h", "3");
+  await page.fill("#shift-m", "30");
+  expect((await val("shift-out")) === "01:30" && (await val("shift-sub")) === "Ertesi gün" && (await val("shift-formula")).includes("(ertesi gün)"), `${label}: add gave ${await val("shift-out")}`);
+  await page.fill("#shift-m", "90");
+  expect((await val("shift-out")) === "02:30" && (await val("shift-dur")) === "4 saat 30 dakika", `${label}: minute overflow gave ${await val("shift-out")}`);
+  await pick("sub");
+  await page.fill("#base", "01:00");
+  await page.fill("#shift-h", "50");
+  await page.fill("#shift-m", "");
+  expect((await val("shift-out")) === "23:00" && (await val("shift-sub")) === "3 gün önce", `${label}: sub gave ${await val("shift-out")} ${await val("shift-sub")}`);
+  await page.fill("#shift-h", "x");
+  expect((await val("shift-out")) === "-" && (await val("shift-status")).length > 5, `${label}: bad hours not reported`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await page.isChecked('input[name="op"][value="sub"]'), `${label}: op not remembered`);
+  expect((await page.inputValue("#start")) === "", `${label}: times were kept`);
+  await pick("add");
+
+  await row(0, "h").fill("7");
+  await row(0, "m").fill("45");
+  await row(1, "h").fill("8");
+  await row(1, "m").fill("30");
+  await page.click("#add-row");
+  expect((await page.locator(".avg-row:not(.avg-head)").count()) === 4, `${label}: row not added`);
+  await row(3, "m").fill("90");
+  expect((await val("sum-out")) === "17 saat 45 dakika" && (await val("sum-hm")) === "17:45" && (await val("sum-dec")) === "17,75 saat" && (await val("sum-status")).includes("60"), `${label}: sum gave ${await val("sum-out")}`);
+  await row(2, "h").fill("-2");
+  expect((await val("sum-out")) === "-" && (await val("sum-status")).includes("3."), `${label}: bad row not reported`);
+  await page.locator(".avg-row:not(.avg-head)").nth(2).locator(".avg-del").click();
+  expect((await page.locator(".avg-row:not(.avg-head)").count()) === 3 && (await val("sum-out")) === "17 saat 45 dakika", `${label}: row not removed`);
+
+  await page.fill("#start", "08:30");
+  await page.fill("#end", "17:00");
+  await page.fill("#break", "60");
+  await page.fill("#base", "22:00");
+  await page.fill("#shift-h", "3");
+  await page.fill("#shift-m", "30");
+  await page.screenshot({ path: `${shots}/tr-saat-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: "/", tr: SAAT }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 20, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 21, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${path === "/tr/" ? GUN : DAYS}"]`).count()) === 1, `${label}: index does not link days between dates`);
@@ -1239,6 +1314,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yuzde-hesaplama/"]').count()) === 1, `${label}: index does not link yüzde hesaplama`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/ortalama-hesaplama/"]').count()) === 1, `${label}: index does not link ortalama hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${ISG}"]`).count()) === 1, `${label}: index does not link iş günü hesaplama`);
+    if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SAAT}"]`).count()) === 1, `${label}: index does not link saat hesaplama`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);
