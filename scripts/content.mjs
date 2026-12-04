@@ -4600,6 +4600,10 @@ const trGun = {
       a: 'Hafta içi satırı pazartesi-cuma günlerini sayar, resmî tatilleri düşmez. Hafta sonu ve resmî tatiller hariç iş günü sayısı için <a href="/tr/is-gunu-hesaplama/">İş günü hesaplama</a> sayfasını kullan; o sayfa bayram tarihlerini Diyanet\'in listesinden alır ve arefeyi yarım gün sayar.',
     },
     {
+      q: "İki saat arasındaki süre nasıl hesaplanır?",
+      a: 'Bu sayfa günlerle çalışır. Aynı gün içindeki ya da gece yarısını geçen iki saat arasındaki süre için <a href="/tr/saat-hesaplama/">Saat hesaplama</a> sayfasını kullan; mola dakikasını da düşer.',
+    },
+    {
       q: "Excel'de iki tarih arasındaki gün nasıl bulunur?",
       a: `Bitiş tarihinin hücresinden başlangıç tarihinin hücresini çıkarınca (=B1-A1) aradaki gün sayısı çıkar. ${a(GUN_SRC.excel, "Microsoft'un yardım sayfası")} tam yıl ve ay farkı için TARİHFARKI, hafta sonlarını ve tatilleri düşen iş günü sayısı için TAMİŞGÜNÜ.ULUSL işlevini anlatır.`,
     },
@@ -4828,6 +4832,10 @@ const trIsGunu = {
     {
       q: "İki tarih arasında kaç gün var?",
       a: 'Takvim günü satırı, hafta sonları ve tatiller dahil aradaki gün sayısını verir. Yıl, ay ve hafta olarak süre için <a href="/tr/gun-hesaplama/">Gün hesaplama</a> sayfasını kullan.',
+    },
+    {
+      q: "İş günü sayısından mesai saati nasıl bulunur?",
+      a: 'İş günü sayısını günlük çalışma süresiyle çarp: günde 8 saat çalışılan ve 21 iş günü olan bir ayda bu 168 saat eder. Günlük süreyi giriş ve çıkış saatinden, molayı düşerek bulmak için <a href="/tr/saat-hesaplama/">Saat hesaplama</a> sayfasını kullan.',
     },
     {
       q: "Girdiğim tarihler bir yere kaydediliyor mu?",
