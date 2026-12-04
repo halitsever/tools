@@ -4,6 +4,7 @@ import { toSymbolic } from "../src/chmod.js";
 import { STOPWORDS } from "../src/frequency.js";
 import { BAYRAMS, BAYRAM_NAMES, SOURCE_YEARS, countBusinessDays, yearTotal, formatValue } from "../src/is-gunu.js";
 import { MONTHS as AYLAR, WEEKDAYS as GUNLER, addDays, weekday, formatDate as tarih } from "../src/yas.js";
+import { decimalHours, isExactHours } from "../src/saat.js";
 
 const k = (...keys) => keys.map((key) => `<kbd>${key}</kbd>`).join("+");
 const a = (href, text) => `<a href="${href}" rel="noopener">${text}</a>`;
@@ -742,6 +743,39 @@ export const TOOLS = [
       demoBirth: "31 gün",
       demoAfter: "İş günü",
       demoAge: "21",
+    },
+  },
+  {
+    id: "saat-hesaplama",
+    en: {
+      path: "/tr/saat-hesaplama/",
+      lang: "tr",
+      name: "Time calculator (Turkish)",
+      blurb: "Works out the hours and minutes between two times, with night shifts and breaks, adds time to a clock time and adds up durations. In Turkish.",
+      about: [
+        "Gives the time between two clock times in hours and minutes, total minutes and decimal hours. An end before the start counts as the next day, and a break can be taken off.",
+        "Adds or subtracts hours and minutes from a time and adds up a list of durations, such as a week of shifts. The page is in Turkish only.",
+      ],
+      demo: "yas",
+      demoBefore: "Shift",
+      demoBirth: "08:30 - 17:00",
+      demoAfter: "Minus a 1 hour break",
+      demoAge: "7.5 hours",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/saat-hesaplama/",
+      name: "Saat hesaplama",
+      blurb: "İki saat arasındaki süreyi saat, dakika ve ondalık saat olarak verir; gece vardiyasını ve molayı hesaba katar, saate süre ekler, süreleri toplar.",
+      about: [
+        "İki saat arasındaki süreyi saat ve dakika, toplam dakika ve ondalık saat olarak verir. Bitiş başlangıçtan önceyse ertesi gün sayılır, mola dakikası da düşülebilir.",
+        "Bir saate süre ekler ya da çıkarır, haftalık mesai gibi birden çok süreyi toplar.",
+      ],
+      demo: "yas",
+      demoBefore: "Mesai",
+      demoBirth: "08:30 - 17:00",
+      demoAfter: "1 saat mola düşülünce",
+      demoAge: "7,5 saat",
     },
   },
 ];
@@ -4803,8 +4837,178 @@ const trIsGunu = {
 };
 trIsGunu.jsonLd = [toolPage("tr", trIsGunu, isGunu), faqLd(trIsGunu.faq)];
 
+const saat = TOOLS.find((t) => t.id === "saat-hesaplama");
+const SAAT_SRC = { is: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=4857&MevzuatTur=1&MevzuatTertip=5" };
+
+/** Common minutes as decimal hours, worked out by the same function the calculator uses. */
+function minuteTable() {
+  const rows = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 90]
+    .map((m) => `<tr><th scope="row" class="n">${m}</th><td class="n">${isExactHours(m) ? "" : "≈ "}${decimalHours(m)}</td></tr>`)
+    .join("");
+  return `<div class="found-wrap hol-table saat-table"><table class="found"><caption>Dakikanın ondalık saat karşılığı, virgülden sonra iki basamağa yuvarlanmış.</caption><thead><tr><th scope="col" class="n">Dakika</th><th scope="col" class="n">Ondalık saat</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+const trSaat = {
+  kind: "tool",
+  tool: "saat",
+  script: "saat-hesaplama.js",
+  lang: "tr",
+  path: saat.tr.path,
+  og: "saat-hesaplama",
+  title: "Saat hesaplama: iki saat arası süre ve mesai hesabı",
+  ogTitle: "Saat hesaplama",
+  description: "İki saat arasındaki süreyi saat, dakika ve ondalık saat olarak hesapla. Gece vardiyası ve mola dahil; saate süre ekle, haftalık mesaiyi topla.",
+  h1: "İki saat arası süre hesaplama",
+  lede: "Başlangıç ve bitiş saatini yaz; aradaki süre saat ve dakika, toplam dakika ve ondalık saat olarak çıksın. Bitiş saati başlangıçtan önceyse süre gece yarısını geçip ertesi güne uzanır. Mola verdiysen dakikasını yazman yeterli. Alttaki iki hesaplayıcı bir saate süre ekler ya da çıkarır ve birden çok süreyi toplar. Girdiğin saatler hiçbir yere gönderilmez.",
+  ui: {
+    toolLabel: "Saat hesaplama",
+    barHint: "Saatleri 08:30, 8.30 ya da 0830 diye yazabilirsin. Saat 24 saatlik düzende okunur, gece yarısı 00:00'dır.",
+    formula: "Hesap",
+    start: { label: "Başlangıç saati", ph: "08:30" },
+    end: { label: "Bitiş saati", ph: "17:00" },
+    brk: { label: "Mola (dakika)", ph: "Örneğin 60", hint: "İsteğe bağlı. Yazdığın dakika süreden düşülür." },
+    base: { label: "Saat", ph: "22:00" },
+    hours: { label: "Saat", ph: "Örneğin 3" },
+    minutes: { label: "Dakika", ph: "Örneğin 30" },
+    span: {
+      title: "İki saat arası süre",
+      question: "Örnek: 08:30'da başlayıp 17:00'de biten, 1 saat molalı mesai kaç saat sürer?",
+      result: "Süre",
+    },
+    shift: {
+      title: "Saate süre ekle ya da çıkar",
+      question: "Örnek: 22:00'ye 3 saat 30 dakika eklenince saat kaç olur?",
+      result: "Sonuç saati",
+    },
+    sum: {
+      title: "Süre toplama",
+      question: "Örnek: pazartesi 7 saat 45 dakika, salı 8 saat 30 dakika çalışan biri toplam kaç saat çalışmış olur?",
+      result: "Toplam süre",
+    },
+    opLabel: "Süre eklensin mi çıkarılsın mı?",
+    ops: [
+      ["add", "Süre ekle"],
+      ["sub", "Süre çıkar"],
+    ],
+    rows: {
+      gross: "Molasız süre",
+      brk: "Mola",
+      minutes: "Dakika olarak",
+      decimal: "Ondalık saat",
+      duration: "Süre",
+      hm: "Saat:dakika",
+    },
+    hourHead: "Saat",
+    minuteHead: "Dakika",
+    hPh: ["Örneğin 7", "Örneğin 8"],
+    mPh: ["Örneğin 45", "Örneğin 30"],
+    addRow: "Satır ekle",
+    noscript: "Bu hesaplayıcı JavaScript ister. Elle hesaplamak için iki saati de dakikaya çevir (saat × 60 + dakika) ve bitişten başlangıcı çıkar. Sonuç eksi çıkarsa 1.440 ekle, sonra 60'a bölerek saate çevir.",
+    messages: {
+      minutes: "{n} dakika",
+      hours: "{n} saat",
+      none: "Yok",
+      sameDay: "{start} ile aynı gün {end} arası",
+      nextDay: "{start} ile ertesi gün {end} arası",
+      nightNote: "Bitiş saati başlangıçtan önce olduğu için ertesi güne geçildi: gece yarısına kadar {before}, sonrasında {after}.",
+      sameTime: "Başlangıç ve bitiş aynı saat, aradaki süre 0. Tam 24 saati hesaplamak için 00:00 ile 24:00 yaz.",
+      formulaDay: "{end} - {start} = {gross}",
+      formulaNight: "(24:00 - {start}) + {end} = {gross}",
+      formulaBreak: "{gross} - {brk} dakika mola = {net}",
+      formulaDec: "{min} dakika ÷ 60 {eq} {dec} saat",
+      breakTooLong: "Mola ({brk} dakika) iki saat arasındaki süreden ({gross}) uzun olamaz.",
+      badStart: "Başlangıç saatini 08:30 gibi saat ve dakika olarak yaz.",
+      badEnd: "Bitiş saatini 17:00 gibi saat ve dakika olarak yaz.",
+      badBreak: "Molayı 45 gibi tam dakika olarak yaz.",
+      needStart: "Başlangıç saatini de yaz.",
+      needEnd: "Bitiş saatini de yaz.",
+      badBase: "Saati 22:00 gibi saat ve dakika olarak yaz.",
+      needBase: "Saati de yaz.",
+      badHours: "Saati 3 gibi tam sayı olarak yaz.",
+      badMinutes: "Dakikayı 30 gibi tam sayı olarak yaz.",
+      day0: "Aynı gün",
+      day1: "Ertesi gün",
+      dayMinus1: "Önceki gün",
+      dayLater: "{n} gün sonra",
+      dayEarlier: "{n} gün önce",
+      formulaAdd: "{base} + {dur} = {out}",
+      formulaSub: "{base} - {dur} = {out}",
+      formulaDayNote: "{out} ({day})",
+      sumSub: "{n} sürenin toplamı",
+      formulaSum: "{terms} = {hm}",
+      carry: "60 ve üstündeki dakikalar saate çevrildi.",
+      hRow: "{n}. satırın saati",
+      mRow: "{n}. satırın dakikası",
+      removeRow: "{n}. satırı sil",
+      badRow: "{n}. satırdaki süre okunamadı. Saati ve dakikayı tam sayı olarak yaz.",
+    },
+  },
+  sections: [
+    {
+      id: "nasil",
+      title: "İki saat arası süre nasıl hesaplanır?",
+      paragraphs: [
+        "İki saati de gece yarısından beri geçen dakikaya çevir: saat × 60 + dakika. Sonra bitişten başlangıcı çıkar. 08:30 ile 17:15 arası için 8 × 60 + 30 = 510 ve 17 × 60 + 15 = 1.035 dakika bulunur, fark 525 dakikadır. 525'i 60'a bölünce 8 tam saat çıkar ve 45 dakika artar: süre 8 saat 45 dakikadır.",
+        "Kâğıt üstünde saatleri ve dakikaları ayrı ayrı da çıkarabilirsin. 17:15'ten 08:30'u çıkarırken 15 dakikadan 30 dakika çıkmayacağı için bitişin saatinden 1 saat alıp dakikaya 60 eklersin. 75 - 30 = 45 dakika, 16 - 8 = 8 saat.",
+        "Bitiş saati başlangıçtan küçükse süre gece yarısını geçmiştir ve farka 24 saat, yani 1.440 dakika eklenir. 22:00'de başlayıp 06:00'da biten vardiyada 360 - 1.320 = -960 dakika bulunur, 1.440 eklenince 480 dakika, yani 8 saat kalır. Gece yarısına kadarki 2 saatle sonrasındaki 6 saati toplamak da aynı sonucu verir. Hesaplayıcı bunu kendisi yapar ve sonucun altında ertesi güne geçildiğini yazar.",
+        "Başlangıç ve bitiş aynı saatse sonuç 0'dır. 24 saatlik bir nöbetin süresini görmek için başlangıca 00:00, bitişe 24:00 yazabilirsin.",
+      ],
+    },
+    {
+      id: "mesai",
+      title: "Mesai ve mola hesabı",
+      paragraphs: [
+        `Günlük çalışma süresi, işe giriş ile çıkış arasındaki süreden mola çıkarılarak bulunur. 08:30'da girip 18:00'de çıkan ve 1 saat öğle molası veren biri işyerinde 9 saat 30 dakika kalır, çalışma süresi 8 saat 30 dakikadır. ${a(SAAT_SRC.is, "4857 sayılı İş Kanunu'nun")} 68. maddesi de ara dinlenmelerinin çalışma süresinden sayılmadığını söyler.`,
+        "Aynı madde en kısa ara dinlenmeyi günlük çalışmanın uzunluğuna bağlar: 4 saat ya da daha kısa işlerde 15 dakika, 4 saatten uzun ve 7,5 saate kadar (7,5 saat dahil) işlerde yarım saat, 7,5 saatten uzun işlerde 1 saat. Bunlar en az sürelerdir, işyeri daha uzun mola verebilir.",
+        "Haftalık toplamı bulmak için her günün mola düşülmüş süresini Süre toplama bölümüne ayrı bir satır olarak yaz. Kanunun 63. maddesine göre çalışma süresi genel olarak haftada en çok 45 saattir. Haftalık 45 saati aşan çalışma da 41. maddeye göre fazla çalışmadır. Denkleştirme uygulanan işyerlerinde haftalık ortalama aşılmadıkça bazı haftalarda 45 saati geçen çalışma fazla çalışma sayılmaz.",
+        "Gece çalışmasının da sınırı var. 69. maddeye göre çalışma hayatında gece, en geç 20.00'de başlayıp en erken 06.00'ya kadar süren ve en fazla 11 saat olan dönemdir ve işçilerin gece çalışması 7,5 saati geçemez. Turizm, özel güvenlik ve sağlık hizmeti gibi kanunda sayılan işlerde işçinin yazılı onayıyla bu süre aşılabilir.",
+        'Aylık mesaiyi bulmak için günlük süreyi o aydaki iş günü sayısıyla çarpabilirsin. Hafta sonlarını ve resmî tatilleri düşen iş günü sayısını <a href="/tr/is-gunu-hesaplama/">İş günü hesaplama</a> verir. Saat yerine iki tarih arasındaki gün farkını arıyorsan <a href="/tr/gun-hesaplama/">Gün hesaplama</a> sayfasına bak.',
+      ],
+      note: "4857 sayılı İş Kanunu 4 Aralık 2026'da mevzuat.gov.tr'deki güncel metinden kontrol edildi.",
+    },
+    {
+      id: "ondalik",
+      title: "Dakikayı saate ve ondalık saate çevirme",
+      paragraphs: [
+        "Dakikayı saate çevirmek için 60'a böl: bölüm saati, kalan dakikayı verir. 90 dakika 1 saat 30 dakika, 135 dakika 2 saat 15 dakikadır.",
+        "Puantaj ve maaş tablolarında süre çoğu zaman ondalık saatle yazılır. Bunun için dakikayı 60'a bölüp saate eklersin: 7 saat 30 dakika 7,5 saat, 7 saat 45 dakika 7,75 saattir. Ters yönde virgülden sonraki kısmı 60'la çarparsın: 8,25 saat 8 saat 15 dakikadır. 7,30 saat ise 7 saat 30 dakika değil, 7 saat 18 dakikadır. Tabloya süre girerken bu ikisi kolayca karışır.",
+        "Bazı dakikalar ondalık saate tam dönmez: 20 dakika 0,333... saattir. Hesaplayıcı ondalık saati virgülden sonra iki basamağa yuvarlar ve yuvarladığında formülde = yerine ≈ yazar. Sık kullanılan dakikaların karşılığı aşağıdaki tabloda.",
+      ],
+      html: minuteTable(),
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Gece vardiyasında iki saat arası nasıl hesaplanır?",
+      a: "Bitiş saati başlangıçtan önce olduğunda farka 24 saat eklenir. 23:00'te başlayıp 07:00'de biten vardiya (07:00 - 23:00) + 24 saat = 8 saattir. Hesaplayıcıya iki saati yazman yeterli, ertesi güne geçildiğini sonucun altında gösterir.",
+    },
+    {
+      q: "Mola süresi çalışma saatinden düşülür mü?",
+      a: "Evet. 4857 sayılı İş Kanunu'nun 68. maddesine göre ara dinlenmeleri çalışma süresinden sayılmaz. 08:00 ile 17:00 arasında çalışıp 1 saat mola veren biri 8 saat çalışmış olur. Molanın dakikasını hesaplayıcıdaki Mola alanına yaz.",
+    },
+    {
+      q: "Saat ve dakika ondalık saate nasıl çevrilir?",
+      a: "Dakikayı 60'a bölüp saate ekle: 7 saat 45 dakika = 7 + 45 ÷ 60 = 7,75 saat. Ondalık saatten geri dönmek için virgülden sonraki kısmı 60'la çarp: 0,75 × 60 = 45 dakika.",
+    },
+    {
+      q: "Dakika saate nasıl çevrilir?",
+      a: "Dakikayı 60'a böl. 90 dakika 1,5 saat, yani 1 saat 30 dakikadır. 150 dakika 2,5 saat, yani 2 saat 30 dakikadır. Bölme tam çıkmazsa kalan dakikalar saatin yanına yazılır: 100 dakika 1 saat 40 dakikadır.",
+    },
+    {
+      q: "Haftalık çalışma saati nasıl hesaplanır?",
+      a: "Her günün mola düşülmüş süresini Süre toplama bölümüne ayrı bir satır olarak yaz; toplam saat:dakika ve ondalık saat olarak çıkar. İş Kanunu'na göre çalışma süresi genel olarak haftada en çok 45 saattir, bunu aşan çalışma fazla çalışma sayılır.",
+    },
+    {
+      q: "Girdiğim saatler bir yere kaydediliyor mu?",
+      a: "Hayır. Hesap bu sekmedeki JavaScript ile yapılır, saatler hiçbir sunucuya gönderilmez. Sayfa yalnızca ekle ya da çıkar seçimini bu tarayıcıda hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, girdiğin saatleri görmez.",
+    },
+  ],
+};
+trSaat.jsonLd = [toolPage("tr", trSaat, saat), faqLd(trSaat.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun, trIsGunu],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun, trIsGunu, trSaat],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

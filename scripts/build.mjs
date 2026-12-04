@@ -882,7 +882,70 @@ ${holTable("shift-hol", u.shiftHolTitle, u)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, isgunu: isgunuTool };
+/** One duration row for the sum card; the page script clones the first one, so the labels carry a {n} the script fills in. */
+function durRow(u, n) {
+  const label = (tpl) => esc(tpl.replace("{n}", n));
+  const input = (k, tpl, ph) => `<input class="input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="7" data-k="${k}" aria-label="${label(tpl)}" placeholder="${esc(ph[n - 1] ?? "")}">`;
+  return `<div class="avg-row">${input("h", u.messages.hRow, u.hPh)}${input("m", u.messages.mRow, u.mPh)}<button type="button" class="btn btn-quiet avg-del" aria-label="${label(u.messages.removeRow)}">${REMOVE}</button></div>`;
+}
+
+/** Three time calculators in one panel: the span between two times, a time moved by a duration, and a sum of durations. */
+function saatTool(page) {
+  const u = page.ui;
+  const row = (id, label) => `<div class="calc-row"><dt>${esc(label)}</dt><dd id="${id}">-</dd></div>`;
+  const field = (id, f, mode = "decimal", max = 5) =>
+    `<div class="field"><label for="${id}">${esc(f.label)}</label><input id="${id}" class="input" type="text" inputmode="${mode}" autocomplete="off" spellcheck="false" maxlength="${max}" placeholder="${esc(f.ph)}"${f.hint ? ` aria-describedby="${id}-hint"` : ""}>${f.hint ? `<small id="${id}-hint">${esc(f.hint)}</small>` : ""}</div>`;
+  const out = (id, label, rows) => `<div class="calc-out">
+<div class="age-main"><span>${esc(label)}</span><strong id="${id}-out">-</strong><p id="${id}-sub"></p></div>
+<dl>
+${rows.map(([r, l]) => row(`${id}-${r}`, l)).join("\n")}
+</dl>
+<p class="formula" id="${id}-formula" aria-label="${esc(u.formula)}"></p>
+<p class="status calc-status" id="${id}-status" role="status" aria-live="polite"></p>
+</div>`;
+  return `<section class="tool pct saat" aria-label="${esc(u.toolLabel)}">
+<div class="pct-bar"><p>${esc(u.barHint)}</p></div>
+<div class="calc pct-card" id="span">
+<div class="calc-in">
+<div class="pct-head"><h3>${esc(u.span.title)}</h3><p>${esc(u.span.question)}</p></div>
+<div class="pct-fields">${field("start", u.start)}${field("end", u.end)}</div>
+${field("break", u.brk, "numeric", 4)}
+</div>
+${out("span", u.span.result, [
+  ["gross", u.rows.gross],
+  ["break", u.rows.brk],
+  ["min", u.rows.minutes],
+  ["dec", u.rows.decimal],
+])}
+</div>
+<div class="calc pct-card" id="shift">
+<div class="calc-in">
+<div class="pct-head"><h3>${esc(u.shift.title)}</h3><p>${esc(u.shift.question)}</p></div>
+${field("base", u.base)}
+<div class="seg seg-radio pct-dir" role="radiogroup" aria-label="${esc(u.opLabel)}">${u.ops.map(([v, l], i) => radio("op", v, l, i === 0)).join("")}</div>
+<div class="pct-fields">${field("shift-h", u.hours, "numeric", 7)}${field("shift-m", u.minutes, "numeric", 7)}</div>
+</div>
+${out("shift", u.shift.result, [["dur", u.rows.duration]])}
+</div>
+<div class="calc pct-card" id="sum">
+<div class="calc-in">
+<div class="pct-head"><h3>${esc(u.sum.title)}</h3><p>${esc(u.sum.question)}</p></div>
+<div class="avg-rows" role="group" aria-label="${esc(u.sum.title)}">
+<div class="avg-row avg-head" aria-hidden="true"><span>${esc(u.hourHead)}</span><span>${esc(u.minuteHead)}</span><span></span></div>
+${[1, 2, 3].map((n) => durRow(u, n)).join("\n")}
+</div>
+<div><button type="button" class="btn btn-outline" id="add-row">${PLUS}${esc(u.addRow)}</button></div>
+</div>
+${out("sum", u.sum.result, [
+  ["hm", u.rows.hm],
+  ["min", u.rows.minutes],
+  ["dec", u.rows.decimal],
+])}
+</div>
+</section>`;
+}
+
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, isgunu: isgunuTool, saat: saatTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -1053,7 +1116,7 @@ function manifest(lang) {
   };
 }
 
-const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "nav.js"];
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "nav.js"];
 const sha = (...parts) => {
   const h = createHash("sha256");
   for (const p of parts) h.update(p);
