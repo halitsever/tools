@@ -629,8 +629,8 @@ for (const width of [1440, 390]) {
   await page.locator("#times").dispatchEvent("change");
   expect((await page.inputValue("#times")) === "10000", `${label}: count not capped`);
   await page.uncheck('input[data-option="perLine"]');
-  await page.fill("#src", "x".repeat(1000));
-  /** Laying out a 5 MB textarea keeps the main thread busy for up to ~20 s on a slow CI-class CPU. */
+  /** Laying out a 5 MB textarea keeps the main thread busy for up to ~20 s on a slow CI-class CPU, and the fill waits for it. */
+  await page.fill("#src", "x".repeat(1000), { timeout: 90000 });
   expect((await page.textContent("#status", { timeout: 90000 })).includes("5 million") && (await page.inputValue("#out")).length <= 5000000, `${label}: output cap ${await page.textContent("#status")}`);
   await page.fill("#times", "0");
   await page.fill("#src", "\u{1F468}\u200D\u{1F469}");
