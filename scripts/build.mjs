@@ -945,7 +945,35 @@ ${out("sum", u.sum.result, [
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, isgunu: isgunuTool, saat: saatTool };
+/** One list feeds the name draw and the team split; the number draw swaps the list for a range. The result is filled in only when Kura çek is pressed. */
+function kuraTool(page) {
+  const u = page.ui;
+  const num = (id, f, value, mode = "numeric") =>
+    `<div class="field"><label for="${id}">${esc(f.label)}</label><input id="${id}" class="input" type="text" inputmode="${mode}" autocomplete="off" spellcheck="false" maxlength="14" value="${esc(value)}"${f.hint ? ` aria-describedby="${id}-hint"` : ""}>${f.hint ? `<small id="${id}-hint">${esc(f.hint)}</small>` : ""}</div>`;
+  return `<section class="tool kura" aria-label="${esc(u.toolLabel)}">
+<div class="pct-bar kura-bar"><div class="seg seg-radio kura-modes" role="radiogroup" aria-label="${esc(u.modeLabel)}">${u.modes.map(([v, l], i) => radio("mode", v, l, i === 0)).join("")}</div></div>
+<div class="calc">
+<div class="calc-in">
+<div class="field" data-for="names groups"><label for="list">${esc(u.list)}</label><textarea id="list" class="input avg-list kura-list" rows="9" autocomplete="off" spellcheck="false" placeholder="${esc(u.listPh)}" aria-describedby="list-count"></textarea><small id="list-count">${esc(u.messages.countEmpty)}</small></div>
+<label class="opt" data-for="names groups"><input type="checkbox" id="dedupe" checked><span>${esc(u.dedupe)}<small>${esc(u.dedupeHint)}</small></span></label>
+<div class="pct-fields" data-for="names">${num("winners", u.winners, "1")}${num("reserves", u.reserves, "0")}</div>
+<div class="pct-fields" data-for="groups" hidden>${num("groups", u.groups, "2")}</div>
+<div class="pct-fields" data-for="numbers" hidden>${num("min", u.min, "1", "text")}${num("max", u.max, "100", "text")}</div>
+<div class="pct-fields" data-for="numbers" hidden>${num("count", u.count, "1")}</div>
+<label class="opt" data-for="numbers" hidden><input type="checkbox" id="repeat"><span>${esc(u.repeat)}<small>${esc(u.repeatHint)}</small></span></label>
+<div class="kura-actions"><button type="button" class="btn btn-primary" id="draw">${esc(u.draw)}</button></div>
+</div>
+<div class="calc-out">
+<div class="age-main"><span id="out-label">${esc(u.result)}</span><strong id="out">-</strong><p id="stamp"></p></div>
+<div class="kura-result" id="result"><p class="kura-empty">${esc(u.empty)}</p></div>
+<div class="kura-copy"><button type="button" class="btn btn-outline" id="copy"><span class="idle">${esc(u.copy)}</span><span class="done">${CHECK}${esc(u.copied)}</span></button></div>
+<p class="status calc-status" id="status" role="status" aria-live="polite"></p>
+</div>
+</div>
+</section>`;
+}
+
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, isgunu: isgunuTool, saat: saatTool, kura: kuraTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -1116,7 +1144,7 @@ function manifest(lang) {
   };
 }
 
-const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "nav.js"];
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "nav.js"];
 const sha = (...parts) => {
   const h = createHash("sha256");
   for (const p of parts) h.update(p);

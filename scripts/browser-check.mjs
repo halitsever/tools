@@ -44,6 +44,7 @@ const ORTALAMA = "/tr/ortalama-hesaplama/";
 const GUN = "/tr/gun-hesaplama/";
 const ISG = "/tr/is-gunu-hesaplama/";
 const SAAT = "/tr/saat-hesaplama/";
+const KURA = "/tr/kura-cekme/";
 const DAYS = "/days-between-dates/";
 const LINES = "/remove-line-breaks/";
 const HEX = "/hex-to-rgb/";
@@ -1293,12 +1294,116 @@ for (const width of [1280, 390]) {
   await context.close();
 }
 
+for (const width of [1280, 390]) {
+  const label = `kura ${width}`;
+  const { context, page, errors } = await open(width, KURA, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+  const pick = (value) => page.locator(`label:has(input[name="mode"][value="${value}"]) span`).click();
+  const items = (sel) => page.locator(sel).allTextContents();
+  expect((await page.locator(`a[href="${COMPARE.tr}"]`).count()) >= 1, `${label}: no link to metin karşılaştırma`);
+  expect((await page.isVisible("#winners")) && !(await page.isVisible("#groups")) && !(await page.isVisible("#min")), `${label}: names mode shows the wrong fields`);
+
+  await page.click("#draw");
+  expect((await val("status")).includes("en az bir isim") && (await val("out")) === "-", `${label}: empty list not reported`);
+  const names = ["Ayşe", "Mehmet", "Zeynep", "Can", "Elif", "Burak", "Deniz", "Selin"];
+  await page.fill("#list", [...names, "", "  ayşe  ", "IŞIK", "Işık"].join("\n"));
+  expect((await val("list-count")) === "9 isim. 2 tekrar eden isim ve 1 boş satır sayılmadı.", `${label}: count ${await val("list-count")}`);
+  await page.fill("#winners", "3");
+  await page.fill("#reserves", "2");
+  await page.click("#draw");
+  const w = await items("#result .kura-block:nth-child(1) li");
+  const r = await items("#result .kura-block:nth-child(2) li");
+  const pool = [...names, "IŞIK"];
+  expect(w.length === 3 && r.length === 2 && new Set([...w, ...r]).size === 5 && [...w, ...r].every((n) => pool.includes(n)), `${label}: draw gave ${w} / ${r}`);
+  expect((await val("out")) === "3 asil, 2 yedek" && (await val("out-label")) === "9 isim arasından", `${label}: head ${await val("out")}`);
+  expect(/^Çekiliş zamanı: \d{1,2} \S+ \d{4} \S+, \d{2}:\d{2}:\d{2}$/.test(await val("stamp")), `${label}: stamp ${await val("stamp")}`);
+  expect((await val("draw")) === "Yeniden çek", `${label}: button not relabelled`);
+  await page.click("#copy");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied.startsWith("Kura sonucu\nÇekiliş zamanı:") && copied.includes(`Asiller\n1. ${w[0]}\n2. ${w[1]}\n3. ${w[2]}`) && copied.includes(`Yedekler\n1. ${r[0]}\n2. ${r[1]}`), `${label}: copy gave ${copied}`);
+  const firsts = new Set();
+  for (let i = 0; i < 20; i++) {
+    await page.click("#draw");
+    firsts.add(await page.textContent("#result li"));
+  }
+  expect(firsts.size > 1, `${label}: redraws always gave ${[...firsts]}`);
+
+  await page.fill("#winners", "1");
+  await page.fill("#reserves", "0");
+  expect((await val("status")).includes("değişti"), `${label}: stale result not flagged`);
+  await page.click("#draw");
+  expect((await val("out")) === (await page.textContent("#result li")) && (await page.locator("#result .kura-block").count()) === 1, `${label}: single winner not shown as the head`);
+  await page.fill("#winners", "20");
+  await page.click("#draw");
+  expect((await page.locator("#result li").count()) === 9 && (await val("status")).includes("boş kaldı"), `${label}: short list not reported`);
+  await page.fill("#winners", "0");
+  await page.click("#draw");
+  expect((await val("out")) === "-" && (await val("status")).includes("Asil sayısını"), `${label}: zero winners not refused`);
+  await page.fill("#winners", "3");
+  await page.uncheck("#dedupe");
+  expect((await val("list-count")).startsWith("11 isim."), `${label}: dedupe off gave ${await val("list-count")}`);
+  await page.check("#dedupe");
+
+  await pick("groups");
+  expect((await page.isVisible("#groups")) && !(await page.isVisible("#winners")) && (await val("out")) === "-", `${label}: groups mode`);
+  await page.fill("#groups", "4");
+  await page.click("#draw");
+  const sizes = await page.locator("#result .kura-block").evaluateAll((bs) => bs.map((b) => b.querySelectorAll("li").length));
+  expect(sizes.join(",") === "3,2,2,2" && (await val("out")) === "4 takım", `${label}: groups ${sizes}`);
+  await page.fill("#groups", "12");
+  await page.click("#draw");
+  expect((await val("status")).includes("en az 12 isim"), `${label}: too many groups not reported`);
+
+  await pick("numbers");
+  expect((await page.isVisible("#min")) && !(await page.isVisible("#list")), `${label}: numbers mode`);
+  await page.fill("#min", "1");
+  await page.fill("#max", "10");
+  await page.fill("#count", "10");
+  await page.click("#draw");
+  const nums = (await items("#result .kura-nums li")).map(Number);
+  expect([...nums].sort((a, b) => a - b).join(",") === "1,2,3,4,5,6,7,8,9,10" && (await val("result")).includes("Küçükten büyüğe: 1, 2, 3"), `${label}: numbers ${nums}`);
+  await page.fill("#count", "11");
+  await page.click("#draw");
+  expect((await val("status")).includes("10 sayı var"), `${label}: too many unique numbers not reported`);
+  await page.check("#repeat");
+  await page.click("#draw");
+  expect((await page.locator("#result .kura-nums li").count()) === 11, `${label}: repeating draw`);
+  await page.fill("#min", "50");
+  await page.click("#draw");
+  expect((await val("status")).includes("büyük olamaz"), `${label}: backwards range not reported`);
+  await page.fill("#min", "1");
+  await page.fill("#max", "100");
+  await page.fill("#count", "1");
+  await page.press("#count", "Enter");
+  const one = Number(await val("out"));
+  expect(one >= 1 && one <= 100, `${label}: single number ${one}`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.isChecked('input[name="mode"][value="numbers"]')) && (await page.isChecked("#repeat")), `${label}: options not remembered`);
+  expect((await val("out")) === "-", `${label}: result was kept`);
+
+  await pick("names");
+  await page.fill("#list", names.join("\n"));
+  await page.fill("#winners", "3");
+  await page.fill("#reserves", "2");
+  await page.click("#draw");
+  await page.screenshot({ path: `${shots}/tr-kura-${width}.png`, fullPage: true });
+  await pick("groups");
+  await page.fill("#groups", "3");
+  await page.click("#draw");
+  await page.locator(".kura").screenshot({ path: `${shots}/tr-kura-groups-${width}.png` });
+  await langMenu(page, label, "tr", { en: "/", tr: KURA }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 21, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 22, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${path === "/tr/" ? GUN : DAYS}"]`).count()) === 1, `${label}: index does not link days between dates`);
@@ -1316,6 +1421,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/ortalama-hesaplama/"]').count()) === 1, `${label}: index does not link ortalama hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${ISG}"]`).count()) === 1, `${label}: index does not link iş günü hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SAAT}"]`).count()) === 1, `${label}: index does not link saat hesaplama`);
+    if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${KURA}"]`).count()) === 1, `${label}: index does not link kura çekme`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);
