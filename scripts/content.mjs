@@ -5,6 +5,7 @@ import { STOPWORDS } from "../src/frequency.js";
 import { BAYRAMS, BAYRAM_NAMES, SOURCE_YEARS, countBusinessDays, yearTotal, formatValue } from "../src/is-gunu.js";
 import { MONTHS as AYLAR, WEEKDAYS as GUNLER, addDays, weekday, formatDate as tarih } from "../src/yas.js";
 import { decimalHours, isExactHours } from "../src/saat.js";
+import { MAX_BYTES, encodeText } from "../src/qr.js";
 
 const k = (...keys) => keys.map((key) => `<kbd>${key}</kbd>`).join("+");
 const a = (href, text) => `<a href="${href}" rel="noopener">${text}</a>`;
@@ -809,6 +810,37 @@ export const TOOLS = [
       demoFromText: "Ayşe\nBurak\nCan\nDeniz\nElif",
       demoAfter: "Kura sonucu",
       demoToText: "Asil: Deniz\nYedek: Ayşe",
+    },
+  },
+  {
+    id: "qr-kod-olusturma",
+    en: {
+      path: "/tr/qr-kod-olusturma/",
+      lang: "tr",
+      name: "QR code generator (Turkish)",
+      blurb: "Makes static QR codes for links, text, Wi-Fi, e-mail, phone, SMS and contact cards, with PNG and SVG download. The code is built in the browser and never expires. In Turkish.",
+      about: [
+        "Type a link or text and the QR code redraws as you type. Wi-Fi, e-mail, phone, SMS and vCard codes have their own fields, and the error correction level, quiet zone and colours can be changed.",
+        "The codes are static: the content sits in the image, so they never expire and no service counts the scans. The page is in Turkish only.",
+      ],
+      demo: "qr",
+      demoBefore: "Link",
+      demoFromText: "https://tools.halit.org",
+      demoAfter: "QR code",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/qr-kod-olusturma/",
+      name: "QR kod oluşturma",
+      blurb: "Bağlantı, metin, Wi-Fi, e-posta, telefon, SMS ve kişi kartı için statik QR kod oluşturur, PNG ya da SVG olarak indirir. Kod tarayıcıda üretilir ve süresi dolmaz.",
+      about: [
+        "Bağlantıyı ya da metni yaz, QR kod sen yazarken oluşsun. Wi-Fi, e-posta, telefon, SMS ve kişi kartı için ayrı alanlar var. Hata düzeltme düzeyini, kenar boşluğunu ve renkleri de sen seçersin.",
+        "Kodlar statik. İçerik görüntünün içinde durduğu için süreleri dolmaz, okutmaları da kimse saymaz.",
+      ],
+      demo: "qr",
+      demoBefore: "Bağlantı",
+      demoFromText: "https://tools.halit.org",
+      demoAfter: "QR kod",
     },
   },
 ];
@@ -5206,8 +5238,209 @@ const trKura = {
 };
 trKura.jsonLd = [toolPage("tr", trKura, kura), faqLd(trKura.faq)];
 
+const qrTool = TOOLS.find((t) => t.id === "qr-kod-olusturma");
+const sayi = (n) => new Intl.NumberFormat("tr-TR").format(n);
+/** The worked example in the copy comes from the encoder, so the numbers stay true if it ever changes. */
+const QR_SELF = "https://tools.halit.org/tr/qr-kod-olusturma/";
+const [qrLow, qrHigh] = ["L", "H"].map((level) => encodeText(QR_SELF, { level }));
+
+const trQr = {
+  kind: "tool",
+  tool: "qr",
+  script: "qr-kod-olusturma.js",
+  lang: "tr",
+  path: qrTool.tr.path,
+  og: "qr-kod-olusturma",
+  title: "QR kod oluşturma: süresi dolmayan, takipsiz QR kod",
+  ogTitle: "QR kod oluşturma",
+  description: "Bağlantı, metin, Wi-Fi, e-posta, telefon, SMS ya da kişi kartı için QR kod oluştur, PNG veya SVG indir. Kod tarayıcıda üretilir, süresi hiç dolmaz.",
+  h1: "QR kod oluşturucu",
+  lede: "Bağlantıyı ya da metni yaz, QR kod sen yazarken oluşsun. Wi-Fi ağı, e-posta, telefon, SMS ve kişi kartı için ayrı alanlar var, bitince kodu PNG ya da SVG indirirsin. Kod bu sekmede üretiliyor. Süresi dolmaz, arada bir yönlendirme servisi yok ve yazdığın hiçbir şey bir sunucuya gitmez.",
+  ui: {
+    toolLabel: "QR kod oluşturucu",
+    typeLabel: "İçerik türü",
+    types: [
+      ["text", "Bağlantı / metin"],
+      ["wifi", "Wi-Fi"],
+      ["email", "E-posta"],
+      ["tel", "Telefon"],
+      ["sms", "SMS"],
+      ["vcard", "Kişi kartı"],
+    ],
+    text: { label: "Bağlantı ya da metin", ph: "https://ornek.com" },
+    ssid: { label: "Ağ adı (SSID)", ph: "Ev interneti" },
+    pass: { label: "Şifre", hint: "Şifre kodun içinde şifrelenmeden durur." },
+    auth: {
+      label: "Güvenlik",
+      options: [
+        ["WPA", "WPA / WPA2"],
+        ["WEP", "WEP (eski)"],
+        ["nopass", "Şifresiz"],
+      ],
+    },
+    hidden: "Gizli ağ",
+    hiddenHint: "Modem ağ adını yayınlamıyorsa işaretle.",
+    mailTo: { label: "Alıcının e-posta adresi", ph: "ad@ornek.com" },
+    subject: { label: "Konu" },
+    body: { label: "Mesaj" },
+    phone: { label: "Telefon numarası", ph: "+90 532 123 45 67", hint: "Yurt dışındaki telefonlar da arayabilsin istiyorsan +90 ile başlat." },
+    smsBody: { label: "Mesaj" },
+    first: { label: "Ad" },
+    last: { label: "Soyad" },
+    vPhone: { label: "Telefon", ph: "+90 532 123 45 67" },
+    vMail: { label: "E-posta", ph: "ad@ornek.com" },
+    org: { label: "Kurum" },
+    settings: "Görünüm",
+    level: "Hata düzeltme düzeyi",
+    levels: [
+      ["L", "L %7"],
+      ["M", "M %15"],
+      ["Q", "Q %25"],
+      ["H", "H %30"],
+    ],
+    levelHint: "Kodun yaklaşık ne kadarı bozulsa da okunabileceğini gösterir. Düzey yükseldikçe kod sıklaşır.",
+    border: {
+      label: "Kenar boşluğu",
+      options: [
+        ["0", "Yok"],
+        ["2", "2 kare"],
+        ["4", "4 kare"],
+        ["6", "6 kare"],
+        ["8", "8 kare"],
+      ],
+    },
+    px: {
+      label: "PNG boyutu",
+      options: [
+        ["256", "256 piksel"],
+        ["512", "512 piksel"],
+        ["1024", "1024 piksel"],
+        ["2048", "2048 piksel"],
+      ],
+    },
+    fg: { label: "Kare rengi", picker: "Kare rengini seç" },
+    bg: { label: "Zemin rengi", picker: "Zemin rengini seç" },
+    empty: "Yazmaya başlayınca QR kod burada görünecek.",
+    version: "Sürüm",
+    fill: "Doluluk",
+    eclRow: "Hata düzeltme",
+    raw: "Kodun içindeki metin",
+    png: "PNG indir",
+    svg: "SVG indir",
+    copy: "Görseli kopyala",
+    copied: "Kopyalandı",
+    noscript: "QR kod bu sayfada JavaScript ile üretiliyor. JavaScript kapalıyken kod oluşturulamıyor.",
+    messages: {
+      needText: "Yazmaya başlayınca QR kod burada görünecek.",
+      needSsid: "Ağ adını yaz.",
+      needPassword: "Şifreyi yaz ya da güvenlik türünü Şifresiz yap.",
+      badWpa: "WPA şifresi 8 ile 63 karakter arasında olur. Yazdığın şifre {n} karakter.",
+      needEmail: "Alıcının e-posta adresini yaz.",
+      badEmail: "E-posta adresini ad@ornek.com biçiminde yaz.",
+      needPhone: "Telefon numarasını yaz.",
+      badPhone: "Telefon numarasında rakam, boşluk, tire ve baştaki + dışında bir şey olmasın.",
+      needName: "Ad, soyad ya da kurumdan en az birini yaz.",
+      needContact: "Telefon ya da e-postadan en az birini yaz.",
+      tooLong: "İçerik {n} bayt. {level} düzeyinde bir QR koda en fazla {max} bayt sığar.",
+      tryLower: "{level} düzeyini seçersen {max} bayta kadar sığar.",
+      shorten: "Metni kısaltman gerekiyor.",
+      versionVal: "{v} ({n} × {n} kare)",
+      fillVal: "{used} / {cap} bayt",
+      ecl: { L: "L, yaklaşık %7", M: "M, yaklaşık %15", Q: "Q, yaklaşık %25", H: "H, yaklaşık %30" },
+      contrastOk: "İki rengin parlaklık farkı %{gap}.",
+      contrastLow: "İki rengin parlaklık farkı %{gap}. Renkler birbirine çok yakın, telefon kodu zor seçer. Farkı en az %40 yap.",
+      inverted: "Kareler zeminden açık. Bazı okuyucular ters renkli kodu okuyamaz, koyu kare ve açık zemin kullan.",
+      badColor: "Rengi #1a2b3c biçiminde yaz.",
+      quiet: "Kenar boşluğu 4 karenin altında. Kodun çevresi boş ve açık renkli değilse okuyucu kodu bulmakta zorlanır.",
+      label: "QR kod",
+      downloaded: "{file} indirildi.",
+      copiedMsg: "Görsel panoya kopyalandı.",
+      copyFailed: "Tarayıcı görseli panoya yazmaya izin vermedi. PNG indir düğmesini kullan.",
+    },
+  },
+  sections: [
+    {
+      id: "nasil",
+      title: "QR kod veriyi nasıl saklar?",
+      paragraphs: [
+        "QR kod, koyu ve açık karelerden oluşan bir ızgaradır, her kare bir bit taşır. Ölçüyü sürüm belirler: sürüm 1 21 × 21 karedir, her yeni sürümde kenar dört kare uzar ve sürüm 40'ta 177 × 177 kareye varır. Üç köşedeki büyük kareler konum belirleme deseni. Okuyucu kodu bunlarla bulur, kodun ne kadar eğik ve döndürülmüş durduğunu da bunlardan anlar. Konum desenlerinin yanındaki iki şerit hata düzeltme düzeyini ve maskeyi saklar.",
+        "Yazdığın metin bayt olarak saklanıyor. Bu sayfa metni UTF-8 ile kodluyor: İngilizce harfler, rakamlar ve noktalama işaretleri birer bayt, ç, ğ, ı, İ, ö, ş ve ü ikişer bayt tutuyor. Doluluk satırında içeriğin kaç bayt olduğunu ve seçilen sürüme kaç bayt sığdığını görürsün. Sayfa her zaman içeriğin sığdığı en küçük sürümü seçiyor, çünkü kareler büyüdükçe kod daha kolay okunuyor.",
+        `Veri yerleştirilince kodun üstüne sekiz maske deseninden biri uygulanıyor. Maske, okuyucunun kafasını karıştırabilecek büyük düz alanları ve konum desenine benzeyen dizilimleri dağıtıyor. Sayfa sekiz deseni de deneyip standardın dört ceza kuralına göre en düşük puanı alanı kullanıyor. Kodlayıcı ISO/IEC 18004 standardına göre yazıldı. Çıktısı ${a(`${REPO}/blob/main/test/qr.test.mjs`, "testlerde")} iki bağımsız kodlayıcının ürettiği kodlarla kare kare karşılaştırılıyor.`,
+      ],
+    },
+    {
+      id: "hata-duzeltme",
+      title: "Hata düzeltme düzeyi ne işe yarar?",
+      paragraphs: [
+        "QR kod, verinin yanına Reed-Solomon yöntemiyle hesaplanan düzeltme baytları ekliyor. Kodun bir kısmı kirlenir ya da yırtılırsa okuyucu eksik baytları bunlardan yeniden hesaplar. Dört düzey var. L düzeyinde kodun yaklaşık %7'si bozulsa da veri geri geliyor, M'de %15'i, Q'da %25'i, H'de %30'u.",
+        `Düzeltme baytları da yer tutuyor, düzey yükseldikçe aynı içerik daha çok kareye yayılıyor. Bu sayfanın ${sayi(qrLow.bytes)} baytlık adresi L düzeyinde ${qrLow.size} × ${qrLow.size} karelik sürüm ${qrLow.version}'e sığıyor, H düzeyinde ${qrHigh.size} × ${qrHigh.size} karelik sürüm ${qrHigh.version}'e çıkıyor. Aynı boyutta basıldığında H düzeyindeki kodun kareleri daha küçük oluyor.`,
+        "Ekranda gösterilecek ya da kartvizite basılacak kodlar için M yeterli, sayfa da M ile açılıyor. Dışarıda duracak ya da yıpranabilecek kodlarda Q veya H daha güvenli. L'yi içerik çok uzunsa ve kod temiz, düz bir yüzeye basılacaksa seç.",
+        "Ortasında logo olan QR kodlar da bu düzeltme payını harcıyor: logonun kapattığı kareler okuyucuya bozuk veri gibi görünüyor. Bu sayfa logo eklemiyor. Kendin logo ekleyeceksen H düzeyini seç, logoyu küçük tut ve kodu basmadan önce birkaç farklı telefonla dene.",
+      ],
+    },
+    {
+      id: "baski",
+      title: "Basılınca iyi okunan QR kod için",
+      paragraphs: [
+        "Telefonun kodu okuyabilmesi için her karenin kamerada yeterince büyük görünmesi gerekiyor. Kod ne kadar uzaktan okutulacaksa o kadar büyük basılmalı. Yaygın bir pratik kurala göre okutma mesafesi kodun kenar uzunluğunun on katını geçmemeli. Masadaki bir menü için 2-3 santimetre yetiyor, 2 metreden okutulacak bir afişte kod en az 20 santimetre olmalı.",
+        'İçerik uzadıkça sürüm büyüyor ve aynı baskı boyutunda kareler küçülüyor. Uzun bir kampanya bağlantısı yerine kısa bir adres kullanırsan kod seyrekleşir. Türkçe harfler iki bayt tuttuğu için bağlantıda şart değillerse ğ, ş, ı gibi harfleri <a href="/tr/turkce-karakter-temizleme/">Türkçe karakter temizleme</a> ile g, s, i\'ye çevirebilirsin.',
+        "Standart, kodun her yanında en az 4 kare genişliğinde boş ve açık renkli bir kenar istiyor. Okuyucu kodun nerede bittiğini bu boşluktan anlıyor. Kodu bir fotoğrafın ya da desenli bir zeminin üstüne koyacaksan kenar boşluğunu kesme.",
+        "Okuyucular açık zemin üstünde koyu kare arıyor. En güvenli seçim beyaz zemin üstüne siyah ya da koyu lacivert kare. Sarı ya da açık gri kareler beyaz zeminden yeterince ayrışmıyor. Sayfa iki rengin parlaklık farkını ölçüyor ve fark %40'ın altına inince uyarıyor. Kareleri zeminden açık yaptığında da uyarı çıkıyor, çünkü bazı okuyucular ters renkli kodu okuyamıyor.",
+        "Baskı için SVG indir. Vektör olduğu için büyütünce bulanıklaşmıyor, matbaa ve tasarım programları doğrudan açıyor. Web sayfasında ya da sunumda PNG yeter. Yalnız kullanacağın boyuttan küçük indirip sonradan büyütme, kareler bulanıklaşır. Basmadan önce bir deneme çıktısı al ve kodu birkaç telefonla, okutulacağı mesafeden dene.",
+      ],
+    },
+    {
+      id: "wifi",
+      title: "Wi-Fi QR kodu nasıl çalışır?",
+      paragraphs: [
+        "Wi-Fi türünde ağ adı, şifre ve güvenlik türü kodun içine tek satırda yazılıyor: <code>WIFI:T:WPA;S:Ev interneti;P:sifre1234;;</code>. T güvenlik türü, S ağ adı, P şifre. Ağ adını yayınlamayan gizli ağlarda sona <code>H:true;</code> ekleniyor. Bu biçimde noktalı virgül, virgül, iki nokta, çift tırnak ve ters eğik çizgi özel anlam taşıyor. Ağ adında ya da şifrede bunlardan biri geçiyorsa sayfa önüne ters eğik çizgi koyuyor. Sonucu Kodun içindeki metin alanında görebilirsin.",
+        "WPA / WPA2 seçeneği bugünkü ev ve ofis ağlarının neredeyse hepsine uyuyor. WPA3 kullanan modemlerin çoğu WPA2 ile birlikte karma modda çalışıyor, bu ağlarda da aynı seçenek işe yarıyor. WEP eski ve kolay kırılan bir yöntem. Modemin hala WEP kullanıyorsa ayarlarından WPA2'ye geç.",
+        "iPhone'un kamera uygulaması ve Android telefonların çoğu bu kodu okuyunca ağa katılmayı öneriyor. Şifre kodun içinde şifrelenmeden duruyor, yani kodun fotoğrafını çeken herkes şifreyi okuyabilir. Kodu kafe ya da ofis girişi gibi herkese açık bir yere asacaksan bir misafir ağı kur ve kodu o ağ için oluştur.",
+      ],
+    },
+    {
+      id: "statik-dinamik",
+      title: "Statik ve dinamik QR kod arasındaki fark",
+      paragraphs: [
+        "Bu sayfanın ürettiği kodlar statik. Bağlantı, metin ya da Wi-Fi bilgisi doğrudan görüntünün içinde. Telefon içeriği kodun kendisinden okuyor, araya hiçbir sunucu girmiyor. Bu yüzden kodun süresi dolmaz, bu site kapansa bile basılı kod çalışır. Okutmaları sayan bir sayaç da yok.",
+        "Dinamik QR kod satan hizmetler ise koda kendi kısa bağlantılarını yazıyor. Telefon önce o hizmetin sunucusuna gidiyor, sunucu da asıl adrese yönlendiriyor. Hedefi sonradan değiştirmek ve okutma istatistiği görmek bu sayede mümkün. Ama kod o hizmete bağlı kalıyor, abonelik biter ya da hizmet kapanırsa basılı kod da işe yaramaz.",
+        "Statik bir kodun içeriği basıldıktan sonra değişmiyor. Bağlantıyı ileride değiştirmen gerekebilecekse koda kendi alan adındaki bir adresi yaz, örneğin ornek.com/menu. Sonra o adresin nereye yönlendireceğini kendi sitende değiştirirsin. Basılı kod aynı kalır, arada başka bir hizmete de bağlı kalmazsın.",
+      ],
+      note: "QR Code, DENSO WAVE INCORPORATED'ın tescilli markasıdır.",
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Bu sayfada oluşturduğum QR kodun süresi dolar mı?",
+      a: "Hayır. Kod statik: içerik görüntünün içinde duruyor, okutulunca hiçbir sunucuya sorulmuyor. Bu sayfa kapansa da indirdiğin PNG ya da SVG çalışmaya devam eder. Kodun boşa çıkması için içindeki bağlantının açtığı sitenin kapanması gerekir.",
+    },
+    {
+      q: "QR kodun içeriğini sonradan değiştirebilir miyim?",
+      a: "Basılmış bir kodu değiştiremezsin, çünkü içerik görüntünün kendisi. Yeni içerik için yeni bir kod oluşturman gerekir. İleride değişebilecek bir bağlantı için koda kendi alan adındaki bir adresi yaz, o adresin yönlendirmesini de kendi sitende güncelle.",
+    },
+    {
+      q: "Hangi hata düzeltme düzeyini seçmeliyim?",
+      a: "Çoğu iş için M yeterli, kodun yaklaşık %15'i bozulsa da okunur. Dışarıda duracak, kirlenebilecek ya da üstüne logo konacak kodlarda Q (%25) ya da H (%30) seç. Düzey yükseldikçe aynı içerik daha çok kare tutar, bu yüzden küçük basılacak kodlarda L ya da M daha rahat okunur.",
+    },
+    {
+      q: "Bir QR koda en fazla ne kadar yazı sığar?",
+      a: `Bu sayfanın kullandığı bayt kipinde en büyük kod olan sürüm 40'a L düzeyinde ${sayi(MAX_BYTES.L)}, M'de ${sayi(MAX_BYTES.M)}, Q'da ${sayi(MAX_BYTES.Q)}, H'de ${sayi(MAX_BYTES.H)} bayt sığar. İngilizce harfler bir, Türkçe harfler iki bayt tutar. Sınıra yaklaşan kodlar çok sıklaşır ve telefonla zor okunur, bu yüzden içeriği kısa tutmak her zaman daha iyi.`,
+    },
+    {
+      q: "Wi-Fi şifremi QR koda koymak güvenli mi?",
+      a: "Şifre kodun içinde şifrelenmeden durur. Kodu okutan ya da fotoğrafını çeken herkes şifreyi görebilir. Kodu yalnızca şifreyi zaten vereceğin kişilerin göreceği bir yere koy, herkese açık yerler için misafir ağı kullan. Bu sayfa şifreyi hiçbir sunucuya göndermez, tarayıcıda da saklamaz. Yalnızca seçtiğin görünüm ayarlarını hatırlar.",
+    },
+    {
+      q: "QR kodu ticari işlerde ücretsiz kullanabilir miyim?",
+      a: `Evet. QR kodu geliştiren DENSO WAVE'in ${a("https://www.qrcode.com/en/faq.html", "sık sorulan sorular sayfasına")} göre ticari kullanım için ücret ödemek ya da lisans sözleşmesi yapmak gerekmiyor. Tescilli marka yalnızca "QR Code" sözcüğünü kapsıyor, kodun görüntüsünü kapsamıyor. Kartvizitte ya da menüde yalnızca kodu kullanıyorsan marka notu eklemen gerekmez. Burada oluşturduğun kodlarda filigran ya da süre sınırı da yok.`,
+    },
+  ],
+};
+trQr.jsonLd = [toolPage("tr", trQr, qrTool), faqLd(trQr.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun, trIsGunu, trSaat, trKura],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun, trIsGunu, trSaat, trKura, trQr],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

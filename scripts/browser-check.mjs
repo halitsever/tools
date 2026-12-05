@@ -1,16 +1,24 @@
 /**
  * Local browser check of _site/ at 1440 and 390 px, English and Turkish: every tool, options, language menu, layout, CSP.
  * Needs playwright-core and Chrome, which CI does not have: PLAYWRIGHT_CORE=<path> CHROME=<path> node scripts/browser-check.mjs [shots dir]
+ * QR_DECODERS=<node_modules folder with jsqr and pngjs> also decodes the QR codes the page downloads.
  */
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
 
 const root = fileURLToPath(new URL("../_site/", import.meta.url));
 const shots = process.argv[2] ?? "shots";
 const pw = process.env.PLAYWRIGHT_CORE ?? `${process.env.HOME}/.cache/seo-cdp/node_modules/playwright-core/index.mjs`;
 const { chromium } = await import(pathToFileURL(pw).href);
+const decoders = {};
+if (process.env.QR_DECODERS) {
+  const req = createRequire(`${process.env.QR_DECODERS}/`);
+  decoders.jsQR = req("jsqr").default ?? req("jsqr");
+  decoders.PNG = req("pngjs").PNG;
+}
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".xml": "application/xml", ".txt": "text/plain", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
 
 const server = createServer(async (req, res) => {
@@ -45,6 +53,7 @@ const GUN = "/tr/gun-hesaplama/";
 const ISG = "/tr/is-gunu-hesaplama/";
 const SAAT = "/tr/saat-hesaplama/";
 const KURA = "/tr/kura-cekme/";
+const QR = "/tr/qr-kod-olusturma/";
 const DAYS = "/days-between-dates/";
 const LINES = "/remove-line-breaks/";
 const HEX = "/hex-to-rgb/";
@@ -52,8 +61,8 @@ const CASE = { en: "/title-case-converter/", tr: "/tr/buyuk-kucuk-harf-cevirme/"
 const HOME = { en: "/", tr: "/tr/" };
 const OTHER = ["/", "/tr/", "/missing-page"];
 
-async function open(width, path, label) {
-  const context = await browser.newContext({ viewport: { width, height: width > 500 ? 900 : 844 }, deviceScaleFactor: width > 500 ? 1 : 2 });
+async function open(width, path, label, { colorScheme = "light" } = {}) {
+  const context = await browser.newContext({ viewport: { width, height: width > 500 ? 900 : 844 }, deviceScaleFactor: width > 500 ? 1 : 2, colorScheme });
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
   // The analytics beacon is stubbed so a local run never reports a page view.
   await context.route("https://static.cloudflareinsights.com/**", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
@@ -1398,12 +1407,172 @@ for (const width of [1280, 390]) {
   await context.close();
 }
 
+for (const width of [1280, 390]) {
+  const label = `qr ${width}`;
+  const { context, page, errors } = await open(width, QR, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+  const pick = (name, value) => page.locator(`label:has(input[name="${name}"][value="${value}"]) span`).click();
+  const ready = () => page.waitForFunction(() => new Promise((r) => requestAnimationFrame(() => r(true))));
+  const raw = () => page.textContent("#raw");
+  /** Downloads the PNG and returns what jsQR reads from it, or null when no decoder is configured. */
+  async function decodePng(name) {
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#png")]);
+    const file = `${shots}/qr-${name}-${width}.png`;
+    await download.saveAs(file);
+    expect(/^qr-kod-[\w-]+\.png$/.test(download.suggestedFilename()), `${label}: PNG file name ${download.suggestedFilename()}`);
+    const png = decoders.PNG?.sync.read(await readFile(file));
+    if (!png) return null;
+    expect(png.width === Number(await page.inputValue("#px")), `${label}: PNG is ${png.width}px`);
+    const got = decoders.jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
+    return got ? Buffer.from(got.binaryData).toString("utf8") : "";
+  }
+  async function roundTrip(name, want) {
+    await ready();
+    const got = await decodePng(name);
+    if (got !== null) expect(got === want, `${label}: ${name} PNG decodes to ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+  }
+
+  expect((await page.locator('a[href="/tr/turkce-karakter-temizleme/"]').count()) >= 1, `${label}: no link to Türkçe karakter temizleme`);
+  expect((await page.textContent("main")).includes("DENSO WAVE INCORPORATED"), `${label}: trademark note missing`);
+  expect((await page.isDisabled("#png")) && (await page.isDisabled("#svg")) && (await page.locator("#qr").count()) === 0, `${label}: empty state has a code`);
+  expect((await val("qr-empty")).includes("Yazmaya başlayınca"), `${label}: empty message ${await val("qr-empty")}`);
+
+  const turkish = "ğüşıöç İ ĞÜŞIÖÇ: QR kod denemesi";
+  await page.fill("#q-text", turkish);
+  await ready();
+  expect((await page.locator("#qr path").count()) === 1 && !(await page.isDisabled("#png")), `${label}: no preview after typing`);
+  expect((await val("fill")).startsWith("44 / ") && (await val("ecl")) === "M, yaklaşık %15" && /^\d+ \(\d+ × \d+ kare\)$/.test(await val("version")), `${label}: info rows ${await val("version")} | ${await val("fill")}`);
+  await roundTrip("turkish", turkish);
+  await page.screenshot({ path: `${shots}/tr-qr-${width}.png`, fullPage: true });
+
+  const longUrl = `https://www.example.com/kampanya/kis-indirimi?utm_source=brosur&utm_medium=qr&urun=${"kahve-makinesi-".repeat(16)}son`;
+  await page.fill("#q-text", longUrl);
+  await roundTrip("long-url", longUrl);
+
+  await page.fill("#q-text", "a".repeat(2400));
+  await ready();
+  expect((await page.isDisabled("#png")) && (await val("qr-empty")).includes("2.331") && (await val("qr-empty")).includes("L düzeyini"), `${label}: too long not reported: ${await val("qr-empty")}`);
+  await pick("level", "L");
+  await ready();
+  expect((await page.locator("#qr").count()) === 1 && (await val("ecl")).startsWith("L"), `${label}: level L did not fit 2400 bytes`);
+  await page.fill("#q-text", "a".repeat(3000));
+  await ready();
+  expect((await val("qr-empty")).includes("Metni kısaltman"), `${label}: over the L limit ${await val("qr-empty")}`);
+  await pick("level", "M");
+
+  await pick("type", "wifi");
+  expect((await page.isVisible("#w-ssid")) && !(await page.isVisible("#q-text")), `${label}: wifi fields not shown`);
+  await page.fill("#w-ssid", 'Ev Ağı; 5G');
+  await page.fill("#w-pass", 'şifre:1234,"x"');
+  const wifiText = 'WIFI:T:WPA;S:Ev Ağı\\; 5G;P:şifre\\:1234\\,\\"x\\";;';
+  await ready();
+  expect((await raw()) === wifiText, `${label}: wifi payload ${await raw()}`);
+  await roundTrip("wifi", wifiText);
+  await page.fill("#w-pass", "kısa");
+  await ready();
+  expect((await val("qr-empty")).includes("8 ile 63") && (await page.isDisabled("#png")), `${label}: short WPA password accepted`);
+  await page.selectOption("#w-auth", "nopass");
+  await page.check("#w-hidden");
+  await ready();
+  expect((await raw()) === "WIFI:T:nopass;S:Ev Ağı\\; 5G;H:true;;", `${label}: open hidden network ${await raw()}`);
+
+  await pick("type", "vcard");
+  await page.fill("#v-first", "Ayşe");
+  await page.fill("#v-last", "Yılmaz");
+  await page.fill("#v-phone", "+90 532 123 45 67");
+  await page.fill("#v-mail", "ayse@ornek.com.tr");
+  await page.fill("#v-org", "Örnek, Ltd.");
+  const card = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Yılmaz;Ayşe;;;\r\nFN:Ayşe Yılmaz\r\nORG:Örnek\\, Ltd.\r\nTEL;TYPE=CELL:+905321234567\r\nEMAIL;TYPE=INTERNET:ayse@ornek.com.tr\r\nEND:VCARD";
+  await ready();
+  expect((await page.evaluate(() => document.getElementById("raw").textContent)) === card, `${label}: vcard ${JSON.stringify(await raw())}`);
+  await roundTrip("vcard", card);
+
+  await pick("type", "email");
+  await page.fill("#m-to", "info@ornek.com");
+  await page.fill("#m-subject", "Sipariş");
+  await ready();
+  expect((await raw()) === "mailto:info@ornek.com?subject=Sipari%C5%9F", `${label}: mailto ${await raw()}`);
+  await pick("type", "tel");
+  await page.fill("#t-phone", "0532 123 45 67");
+  await ready();
+  expect((await raw()) === "tel:05321234567", `${label}: tel ${await raw()}`);
+  await pick("type", "sms");
+  await page.fill("#s-phone", "+90 532 123 45 67");
+  await page.fill("#s-body", "Saat 18:00'de geliyorum");
+  await ready();
+  expect((await raw()) === "SMSTO:+905321234567:Saat 18:00'de geliyorum", `${label}: sms ${await raw()}`);
+  await roundTrip("sms", await raw());
+
+  await page.fill("#fg", "#ffd700");
+  await ready();
+  expect((await page.getAttribute("#contrast", "class")).includes("warn") && (await val("contrast")).includes("en az %40"), `${label}: yellow not flagged: ${await val("contrast")}`);
+  expect((await page.getAttribute("#qr path", "fill")) === "#ffd700", `${label}: preview ignores the colour`);
+  await page.fill("#fg", "#ffffff");
+  await page.fill("#bg", "#000000");
+  await ready();
+  expect((await val("contrast")).includes("Kareler zeminden açık"), `${label}: inverted not flagged: ${await val("contrast")}`);
+  await page.fill("#fg", "#1e3a8a");
+  await page.fill("#bg", "#ffffff");
+  await page.selectOption("#border", "0");
+  await ready();
+  expect(!(await page.getAttribute("#contrast", "class")).includes("warn") && (await val("contrast")).includes("4 karenin altında"), `${label}: border note ${await val("contrast")}`);
+  expect((await page.getAttribute("#qr", "viewBox")) === "0 0 33 33", `${label}: border 0 viewBox ${await page.getAttribute("#qr", "viewBox")}`);
+  await page.selectOption("#border", "4");
+  await page.selectOption("#px", "512");
+  await roundTrip("sms-blue", await raw());
+
+  const [svgDl] = await Promise.all([page.waitForEvent("download"), page.click("#svg")]);
+  const svgFile = `${shots}/qr-sms-${width}.svg`;
+  await svgDl.saveAs(svgFile);
+  const svg = await readFile(svgFile, "utf8");
+  expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 41 41" width="512" height="512"') && svg.includes('fill="#1e3a8a"'), `${label}: SVG ${svg.slice(0, 120)}`);
+  if (decoders.PNG) {
+    const shot = await browser.newPage({ viewport: { width: 600, height: 600 } });
+    await shot.setContent(`<body style="margin:0;background:#fff">${svg}</body>`);
+    const png = decoders.PNG.sync.read(await shot.screenshot({ clip: { x: 0, y: 0, width: 512, height: 512 } }));
+    await shot.close();
+    const got = decoders.jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
+    expect(got && Buffer.from(got.binaryData).toString("utf8") === (await raw()), `${label}: SVG decodes to ${got?.data}`);
+  }
+
+  if (await page.isVisible("#copy")) {
+    await page.click("#copy");
+    await page.waitForFunction(() => document.getElementById("status").textContent.includes("panoya"));
+    expect((await val("status")) === "Görsel panoya kopyalandı.", `${label}: copy ${await val("status")}`);
+    const types = await page.evaluate(async () => (await navigator.clipboard.read()).flatMap((i) => i.types));
+    expect(types.includes("image/png"), `${label}: clipboard holds ${types}`);
+  } else expect(false, `${label}: copy button hidden in Chrome`);
+
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.isChecked('input[name="type"][value="sms"]')) && (await page.inputValue("#px")) === "512" && (await page.inputValue("#fg")) === "#1e3a8a", `${label}: settings not remembered`);
+  expect((await page.inputValue("#s-phone")) === "" && (await page.locator("#qr").count()) === 0, `${label}: content was kept`);
+  await page.evaluate(() => localStorage.clear());
+
+  await pick("type", "text");
+  await page.fill("#q-text", "https://tools.halit.org/tr/qr-kod-olusturma/");
+  await ready();
+  await page.locator(".qr").screenshot({ path: `${shots}/tr-qr-tool-${width}.png` });
+  await langMenu(page, label, "tr", { en: "/", tr: QR }, null);
+  finish(errors, label);
+  await context.close();
+
+  const dark = await open(width, QR, `${label} dark`, { colorScheme: "dark" });
+  await dark.page.fill("#q-text", "https://tools.halit.org/tr/qr-kod-olusturma/");
+  await dark.page.waitForSelector("#qr");
+  await dark.page.screenshot({ path: `${shots}/tr-qr-${width}-dark.png`, fullPage: true });
+  finish(dark.errors, `${label} dark`);
+  await dark.context.close();
+}
+if (!decoders.PNG) console.warn("QR decoding skipped: set QR_DECODERS to a node_modules folder with jsqr and pngjs to decode the downloaded codes.");
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 22, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 23, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${path === "/tr/" ? GUN : DAYS}"]`).count()) === 1, `${label}: index does not link days between dates`);
@@ -1422,6 +1591,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${ISG}"]`).count()) === 1, `${label}: index does not link iş günü hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SAAT}"]`).count()) === 1, `${label}: index does not link saat hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${KURA}"]`).count()) === 1, `${label}: index does not link kura çekme`);
+    if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${QR}"]`).count()) === 1 && (await page.locator(".tool-card .demo-qr svg path").count()) === 1, `${label}: index does not link QR kod oluşturma`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);

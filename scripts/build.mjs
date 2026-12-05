@@ -7,6 +7,7 @@ import { FLAGS } from "./flags.mjs";
 import { BLANKS, MAX_COPIES, describe } from "../src/invisible.js";
 import { MAX_COUNT, DEFAULTS } from "../src/repeat.js";
 import { DEFAULT_WPM, MIN_WPM, MAX_WPM } from "../src/count.js";
+import { encodeText, svgPath } from "../src/qr.js";
 
 const ORIGIN = "https://tools.halit.org";
 const REPO = "https://github.com/halitsever/tools";
@@ -191,6 +192,15 @@ ${ARROW}
 <div class="demo-box demo-figure"><span class="tag">${esc(t.demoBefore)}</span><strong>${esc(t.demoNet)}</strong></div>
 ${ARROW}
 <div class="demo-box demo-figure"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoGross)}</strong><span class="sub">${esc(t.demoVatLabel)} ${esc(t.demoVat)}</span></div>
+</div>`;
+  }
+  if (t.demo === "qr") {
+    const qr = encodeText(t.demoFromText, { level: "M" });
+    const n = qr.size + 4;
+    return `<div class="demo" aria-hidden="true">
+<div class="demo-box demo-plain"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoFromText)}</div>
+${ARROW}
+<div class="demo-box demo-qr"><span class="tag">${esc(t.demoAfter)}</span><svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" focusable="false"><rect width="${n}" height="${n}" fill="#fff"/><path fill="#09090b" d="${svgPath(qr, 2)}"/></svg></div>
 </div>`;
   }
   if (t.demo === "pair") {
@@ -973,7 +983,55 @@ function kuraTool(page) {
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, isgunu: isgunuTool, saat: saatTool, kura: kuraTool };
+/** Content fields on the left, one set per type; look and print settings under them. The code on the right redraws on every edit. */
+function qrTool(page) {
+  const u = page.ui;
+  const input = (id, f, { type = "text", mode = "", auto = "off", max = 0 } = {}) =>
+    `<div class="field"><label for="${id}">${esc(f.label)}</label><input id="${id}" class="input" type="${type}"${mode ? ` inputmode="${mode}"` : ""} autocomplete="${auto}" spellcheck="false" autocapitalize="off"${max ? ` maxlength="${max}"` : ""}${f.ph ? ` placeholder="${esc(f.ph)}"` : ""}${f.hint ? ` aria-describedby="${id}-hint"` : ""}>${f.hint ? `<small id="${id}-hint">${esc(f.hint)}</small>` : ""}</div>`;
+  const area = (id, f, rows = 3) =>
+    `<div class="field"><label for="${id}">${esc(f.label)}</label><textarea id="${id}" class="input qr-area" rows="${rows}" autocomplete="off" spellcheck="false"${f.ph ? ` placeholder="${esc(f.ph)}"` : ""}${f.hint ? ` aria-describedby="${id}-hint"` : ""}></textarea>${f.hint ? `<small id="${id}-hint">${esc(f.hint)}</small>` : ""}</div>`;
+  const group = (type, html, hidden = true) => `<div class="qr-group" data-for="${type}"${hidden ? " hidden" : ""}>${html}</div>`;
+  const option = ([v, l], cur) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`;
+  const color = (id, f, value) =>
+    `<div class="field"><label for="${id}">${esc(f.label)}</label><div class="hex-row"><input id="${id}" class="input mono" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="7" value="${value}"><input id="${id}-pick" class="picker" type="color" value="${value}" aria-label="${esc(f.picker)}"></div></div>`;
+  const row = (id, label) => `<div class="calc-row"><dt>${esc(label)}</dt><dd id="${id}">-</dd></div>`;
+  return `<section class="tool qr" aria-label="${esc(u.toolLabel)}">
+<div class="calc">
+<div class="calc-in">
+<fieldset class="field"><legend>${esc(u.typeLabel)}</legend><div class="seg seg-radio seg-wrap qr-types">${u.types.map(([v, l], i) => radio("type", v, l, i === 0)).join("")}</div></fieldset>
+${group("text", area("q-text", u.text, 4), false)}
+${group("wifi", `${input("w-ssid", u.ssid, { max: 32 })}${input("w-pass", u.pass, { max: 64 })}<div class="field"><label for="w-auth">${esc(u.auth.label)}</label><select id="w-auth" class="input">${u.auth.options.map((o) => option(o, "WPA")).join("")}</select></div><label class="opt"><input type="checkbox" id="w-hidden"><span>${esc(u.hidden)}<small>${esc(u.hiddenHint)}</small></span></label>`)}
+${group("email", `${input("m-to", u.mailTo, { type: "email", mode: "email" })}${input("m-subject", u.subject)}${area("m-body", u.body)}`)}
+${group("tel", input("t-phone", u.phone, { type: "tel", mode: "tel" }))}
+${group("sms", `${input("s-phone", u.phone, { type: "tel", mode: "tel" })}${area("s-body", u.smsBody)}`)}
+${group("vcard", `<div class="pct-fields">${input("v-first", u.first)}${input("v-last", u.last)}</div>${input("v-phone", u.vPhone, { type: "tel", mode: "tel" })}${input("v-mail", u.vMail, { type: "email", mode: "email" })}${input("v-org", u.org)}`)}
+<div class="qr-settings">
+<h3>${esc(u.settings)}</h3>
+<fieldset class="field"><legend>${esc(u.level)}</legend><div class="seg seg-radio">${u.levels.map(([v, l]) => radio("level", v, l, v === "M")).join("")}</div><small>${esc(u.levelHint)}</small></fieldset>
+<div class="pct-fields">
+<div class="field"><label for="border">${esc(u.border.label)}</label><select id="border" class="input">${u.border.options.map((o) => option(o, "4")).join("")}</select></div>
+<div class="field"><label for="px">${esc(u.px.label)}</label><select id="px" class="input">${u.px.options.map((o) => option(o, "1024")).join("")}</select></div>
+</div>
+<div class="pct-fields">${color("fg", u.fg, "#000000")}${color("bg", u.bg, "#ffffff")}</div>
+<p class="qr-note" id="contrast"></p>
+</div>
+</div>
+<div class="calc-out">
+<div class="qr-stage"><div class="qr-box" id="qr-box"><p class="qr-empty" id="qr-empty">${esc(u.empty)}</p></div></div>
+<dl>
+${row("version", u.version)}
+${row("fill", u.fill)}
+${row("ecl", u.eclRow)}
+</dl>
+<div class="qr-raw"><span>${esc(u.raw)}</span><p class="formula" id="raw"></p></div>
+<div class="qr-actions"><button type="button" class="btn btn-primary" id="png" disabled>${esc(u.png)}</button><button type="button" class="btn btn-outline" id="svg" disabled>${esc(u.svg)}</button><button type="button" class="btn btn-outline" id="copy" disabled hidden><span class="idle">${esc(u.copy)}</span><span class="done">${CHECK}${esc(u.copied)}</span></button></div>
+<p class="status calc-status" id="status" role="status" aria-live="polite"></p>
+</div>
+</div>
+</section>`;
+}
+
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, isgunu: isgunuTool, saat: saatTool, kura: kuraTool, qr: qrTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -1144,7 +1202,7 @@ function manifest(lang) {
   };
 }
 
-const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "nav.js"];
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "qr.js", "qr-payload.js", "qr-kod-olusturma.js", "nav.js"];
 const sha = (...parts) => {
   const h = createHash("sha256");
   for (const p of parts) h.update(p);
