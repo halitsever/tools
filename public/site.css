@@ -2078,6 +2078,108 @@ code {
   font-size: 14px;
 }
 
+/* kura çekme: the result gets screenshotted, so names read large and in drawn order */
+.kura [data-for][hidden] {
+  display: none;
+}
+
+.kura-modes {
+  max-width: 28em;
+}
+
+/* one field carries a hint, so the inputs line up only from the top */
+.kura .pct-fields {
+  align-items: start;
+}
+
+.kura-list {
+  min-height: 12em;
+}
+
+.kura-actions .btn {
+  min-width: 10em;
+}
+
+.kura .age-main strong {
+  overflow-wrap: anywhere;
+}
+
+.kura-result {
+  display: grid;
+  gap: 20px;
+  padding-top: 16px;
+}
+
+.kura-empty,
+.kura-sorted {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.kura-block h3 {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kura-ol {
+  padding: 0;
+  list-style: none;
+  counter-reset: kura;
+}
+
+.kura-ol li {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+ol.kura-ol li {
+  counter-increment: kura;
+}
+
+ol.kura-ol li::before {
+  content: counter(kura) ".";
+  min-width: 2ch;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.kura-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10em, 1fr));
+  gap: 16px 24px;
+}
+
+.kura-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kura-nums li {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+ol.kura-nums li::before {
+  content: none;
+}
+
+.kura-copy {
+  margin-top: 20px;
+}
+
 /* word frequency counter: the table scrolls inside the output pane */
 .pane-title {
   font-size: 14px;
