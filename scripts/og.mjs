@@ -5,6 +5,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { TOOLS, pages } from "./content.mjs";
+import { encodeText, svgPath } from "../src/qr.js";
 
 const pw = process.env.PLAYWRIGHT_CORE ?? `${process.env.HOME}/.cache/seo-cdp/node_modules/playwright-core/index.mjs`;
 const { chromium } = await import(pathToFileURL(pw).href);
@@ -34,6 +35,7 @@ del{background:#fecaca;text-decoration:none;padding:0 3px;border-radius:2px}ins{
 .kdvbox strong{display:block;font-size:30px;font-weight:700;letter-spacing:-0.02em}.kdvbox .sub{display:block;margin-top:4px;color:#71717a;font-size:17px}
 mark{padding:2px 6px;border-radius:4px;background:#09090b;color:#fff;font-family:"DejaVu Sans Mono",monospace;font-size:14px;font-weight:700;vertical-align:2px;margin:0 2px}
 .chip{display:block;height:22px;margin-top:10px;border-radius:4px;background:#1e90ff}
+.qrbox svg{display:block}
 .arrow{display:flex;justify-content:center}.arrow svg{transform:rotate(90deg)}
 .foot{display:flex;justify-content:space-between;padding-top:24px;border-top:1px solid #e4e4e7;color:#71717a;font-size:20px;font-weight:500}
 `;
@@ -93,8 +95,19 @@ function colorDemo(t) {
 <div class="box kdvbox"><span class="tag">${esc(t.demoAfter)}</span><strong>${esc(t.demoRgb)}</strong></div></div>`;
 }
 
+/** A real code from the page's own encoder, so the card shows what the tool makes. */
+function qrDemo(t) {
+  const qr = encodeText(t.demoFromText, { level: "M" });
+  const n = qr.size + 4;
+  return `<div class="demo"><div class="box plain"><span class="tag">${esc(t.demoBefore)}</span>${esc(t.demoFromText)}</div>
+<div class="arrow">${arrow}</div>
+<div class="box qrbox"><span class="tag">${esc(t.demoAfter)}</span><svg viewBox="0 0 ${n} ${n}" width="180" height="180" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path fill="#09090b" d="${svgPath(qr, 2)}"/></svg></div></div>`;
+}
+
 function html({ label, title, sub, url, tool }) {
-  const demo = tool?.demo === "pair"
+  const demo = tool?.demo === "qr"
+    ? qrDemo(tool)
+    : tool?.demo === "pair"
     ? pairDemo(tool)
     : tool?.demo === "repeat"
     ? repeatDemo(tool)
@@ -132,6 +145,7 @@ const ortalama = TOOLS.find((x) => x.id === "ortalama-hesaplama");
 const isGunu = TOOLS.find((x) => x.id === "is-gunu-hesaplama");
 const saat = TOOLS.find((x) => x.id === "saat-hesaplama");
 const kura = TOOLS.find((x) => x.id === "kura-cekme");
+const qrTool = TOOLS.find((x) => x.id === "qr-kod-olusturma");
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -163,6 +177,7 @@ const cards = [
   { file: "is-gunu-hesaplama", label: "Araçlar", title: isGunu.tr.name, sub: "İki tarih arası iş günü, hafta sonu ve resmî tatiller hariç; tarihe iş günü ekle.", url: "tools.halit.org/tr/is-gunu-hesaplama", tool: { ...isGunu.tr, name: "" } },
   { file: "saat-hesaplama", label: "Araçlar", title: saat.tr.name, sub: "İki saat arası süre, gece vardiyası ve mola; saate süre ekle, süreleri topla.", url: "tools.halit.org/tr/saat-hesaplama", tool: { ...saat.tr, name: "" } },
   { file: "kura-cekme", label: "Araçlar", title: kura.tr.name, sub: "İsim listesinden asil ve yedek çek, takımlara böl ya da sayı çek.", url: "tools.halit.org/tr/kura-cekme", tool: { ...kura.tr, name: "" } },
+  { file: "qr-kod-olusturma", label: "Araçlar", title: qrTool.tr.name, sub: "Bağlantı, Wi-Fi ya da kişi kartı için süresi dolmayan statik QR kod. PNG ve SVG indir.", url: "tools.halit.org/tr/qr-kod-olusturma", tool: { ...qrTool.tr, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 
