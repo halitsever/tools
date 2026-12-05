@@ -54,6 +54,7 @@ const ISG = "/tr/is-gunu-hesaplama/";
 const SAAT = "/tr/saat-hesaplama/";
 const KURA = "/tr/kura-cekme/";
 const QR = "/tr/qr-kod-olusturma/";
+const SIFRE = "/tr/sifre-olusturucu/";
 const DAYS = "/days-between-dates/";
 const LINES = "/remove-line-breaks/";
 const HEX = "/hex-to-rgb/";
@@ -1567,12 +1568,102 @@ for (const width of [1280, 390]) {
 }
 if (!decoders.PNG) console.warn("QR decoding skipped: set QR_DECODERS to a node_modules folder with jsqr and pngjs to decode the downloaded codes.");
 
+for (const width of [1280, 390]) {
+  const label = `şifre ${width}`;
+  const { context, page, errors } = await open(width, SIFRE, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+  const pick = (name, value) => page.locator(`label:has(input[name="${name}"][value="${value}"]) span`).click();
+  const rows = () => page.locator("#list code").allTextContents();
+  const LOOK = /[0Oo1lI|]/;
+
+  expect((await page.locator(`a[href="${QR}"]`).count()) >= 1 && (await page.locator(`a[href="${KURA}"]`).count()) >= 1, `${label}: related tool links missing`);
+  expect((await page.locator('a[href^="https://pages.nist.gov/800-63-4/sp800-63b.html"]').count()) === 1, `${label}: NIST link missing`);
+  let pw = await rows();
+  expect(pw.length === 5 && pw.every((p) => p.length === 16 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p) && /[^a-zA-Z\d]/.test(p)), `${label}: default passwords ${pw}`);
+  expect((await val("bits")) === "104 bit" && (await val("label")) === "Çok güçlü" && (await val("pool")) === "94 karakter" && (await val("time")) === "97 trilyon yıl", `${label}: strength ${await val("bits")} | ${await val("time")}`);
+  expect((await val("status")) === "5 şifre oluşturuldu." && (await val("copy")).includes("Tümünü kopyala"), `${label}: status ${await val("status")}`);
+  await page.click("#regen");
+  expect((await rows()).join() !== pw.join(), `${label}: Yeniden oluştur gave the same passwords`);
+
+  pw = await rows();
+  await page.locator("#list li:nth-child(2) button").click();
+  expect((await page.evaluate(() => navigator.clipboard.readText())) === pw[1] && (await val("status")) === "Panoya kopyalandı.", `${label}: row copy`);
+  expect((await page.getAttribute("#list li:nth-child(2) button", "aria-label")) === "2. şifreyi kopyala", `${label}: row button label`);
+  await page.click("#copy");
+  expect((await page.evaluate(() => navigator.clipboard.readText())) === pw.join("\n") && (await val("status")).startsWith("5 şifre panoya"), `${label}: copy all`);
+
+  await pick("count", "10");
+  expect((await rows()).length === 10, `${label}: count 10`);
+  await pick("count", "1");
+  expect((await rows()).length === 1 && (await val("copy")).includes("Kopyala") && !(await val("copy")).includes("Tümünü"), `${label}: count 1`);
+  await pick("count", "5");
+
+  await page.fill("#length", "128");
+  pw = await rows();
+  expect(pw.every((p) => p.length === 128) && (await page.inputValue("#length-range")) === "128" && (await page.locator("#time sup").count()) === 1, `${label}: length 128 ${await val("time")}`);
+  expect((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${label}: 128 characters overflow`);
+  await page.locator(".sifre").screenshot({ path: `${shots}/tr-sifre-128-${width}.png` });
+  await page.fill("#length", "3");
+  expect((await val("status")).includes("4 ile 128") && (await rows()).length === 0 && (await val("bits")) === "-" && (await page.isDisabled("#copy")), `${label}: too short accepted`);
+  await page.fill("#length-range", "40");
+  expect((await page.inputValue("#length")) === "40" && (await rows()).every((p) => p.length === 40), `${label}: slider did not drive the length`);
+
+  for (const id of ["lower", "upper", "digits", "symbols"]) await page.uncheck(`#${id}`);
+  expect((await val("status")) === "En az bir karakter türü seç." && (await rows()).length === 0, `${label}: no sets not reported`);
+  await page.check("#lower");
+  await page.check("#digits");
+  await page.check("#no-lookalike");
+  await page.uncheck("#each-set");
+  await page.fill("#length", "4");
+  pw = await rows();
+  expect(pw.every((p) => /^[a-z2-9]{4}$/.test(p) && !LOOK.test(p)), `${label}: look-alikes ${pw}`);
+  expect((await val("pool")) === "32 karakter" && (await val("bits")) === "20 bit" && (await val("label")) === "Zayıf" && (await val("time")) === "1 saniyeden kısa" && (await val("note")).includes("15 karakter"), `${label}: small pool ${await val("bits")} ${await val("pool")}`);
+  await page.check("#each-set");
+  await page.fill("#length", "24");
+  for (let i = 0; i < 10; i++) {
+    await page.click("#regen");
+    expect((await rows()).every((p) => /[a-z]/.test(p) && /\d/.test(p) && !LOOK.test(p)), `${label}: each set missing`);
+  }
+
+  await pick("mode", "pin");
+  expect(!(await page.isVisible("#symbols")) && !(await page.isVisible("#each-set")) && (await page.inputValue("#length")) === "6" && (await page.getAttribute("#length-range", "max")) === "12", `${label}: PIN mode fields`);
+  pw = await rows();
+  expect(pw.length === 5 && pw.every((p) => /^\d{6}$/.test(p)) && (await val("bits")) === "19 bit" && (await val("pool")) === "10 rakam" && (await val("note")).includes("deneme sınırı"), `${label}: PIN ${pw} ${await val("bits")}`);
+  expect((await val("length-hint")) === "4 ile 12 rakam arası." && (await val("status")) === "5 PIN oluşturuldu.", `${label}: PIN hint ${await val("length-hint")}`);
+  await page.fill("#length", "13");
+  expect((await val("status")).includes("4 ile 12"), `${label}: PIN 13 accepted`);
+  await page.fill("#length", "4");
+  pw = await rows();
+  await page.screenshot({ path: `${shots}/tr-sifre-pin-${width}.png`, fullPage: true });
+
+  await page.reload({ waitUntil: "networkidle" });
+  const stored = await page.evaluate(() => localStorage.getItem("tools.sifre-olusturucu.options") ?? "");
+  expect((await page.isChecked('input[name="mode"][value="pin"]')) && (await page.inputValue("#length")) === "4", `${label}: settings not remembered`);
+  expect(!pw.some((p) => stored.includes(p)) && Object.keys(JSON.parse(stored)).join() === "mode,count,lengths,sets,eachSet,noLookalike", `${label}: storage holds a password: ${stored}`);
+  await pick("mode", "password");
+  expect((await page.inputValue("#length")) === "24" && (await page.isChecked("#no-lookalike")) && !(await page.isChecked("#upper")), `${label}: password settings lost after PIN`);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  await page.screenshot({ path: `${shots}/tr-sifre-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: "/", tr: SIFRE }, null);
+  finish(errors, label);
+  await context.close();
+
+  const dark = await open(width, SIFRE, `${label} dark`, { colorScheme: "dark" });
+  await dark.page.waitForSelector("#list code");
+  await dark.page.screenshot({ path: `${shots}/tr-sifre-${width}-dark.png`, fullPage: true });
+  finish(dark.errors, `${label} dark`);
+  await dark.context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 23, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 24, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${path === "/tr/" ? GUN : DAYS}"]`).count()) === 1, `${label}: index does not link days between dates`);
@@ -1592,6 +1683,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SAAT}"]`).count()) === 1, `${label}: index does not link saat hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${KURA}"]`).count()) === 1, `${label}: index does not link kura çekme`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${QR}"]`).count()) === 1 && (await page.locator(".tool-card .demo-qr svg path").count()) === 1, `${label}: index does not link QR kod oluşturma`);
+    if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SIFRE}"]`).count()) === 1, `${label}: index does not link şifre oluşturucu`);
     const lang = path === "/tr/" ? "tr" : "en";
     await langMenu(page, label, lang, HOME, `${shots}/menu${path.replace(/\//g, "_")}-${width}.png`);
     finish(errors, label);
