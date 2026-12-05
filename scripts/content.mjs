@@ -6,6 +6,7 @@ import { BAYRAMS, BAYRAM_NAMES, SOURCE_YEARS, countBusinessDays, yearTotal, form
 import { MONTHS as AYLAR, WEEKDAYS as GUNLER, addDays, weekday, formatDate as tarih } from "../src/yas.js";
 import { decimalHours, isExactHours } from "../src/saat.js";
 import { MAX_BYTES, encodeText } from "../src/qr.js";
+import { entropyBits, searchTime, LOOKALIKE } from "../src/sifre.js";
 
 const k = (...keys) => keys.map((key) => `<kbd>${key}</kbd>`).join("+");
 const a = (href, text) => `<a href="${href}" rel="noopener">${text}</a>`;
@@ -841,6 +842,39 @@ export const TOOLS = [
       demoBefore: "Bağlantı",
       demoFromText: "https://tools.halit.org",
       demoAfter: "QR kod",
+    },
+  },
+  {
+    id: "sifre-olusturucu",
+    en: {
+      path: "/tr/sifre-olusturucu/",
+      lang: "tr",
+      name: "Password generator (Turkish)",
+      blurb: "Generates random passwords and PINs in the browser with its secure random generator, and shows their entropy in bits. Nothing is sent or stored. In Turkish.",
+      about: [
+        "Pick a length from 4 to 128 and the character sets, and get one, five or ten random passwords with a copy button each. A PIN mode makes digit-only codes.",
+        "The strength is the entropy in bits worked out from the pool and the length, with the time a full search would take. The page is in Turkish only.",
+      ],
+      demo: "pair",
+      demoBefore: "Settings",
+      demoFromText: "16 characters\nletters, digits, symbols",
+      demoAfter: "Password",
+      demoToText: "q7#Lm2v!Xe9@tPz4\n104 bits",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/sifre-olusturucu/",
+      name: "Şifre oluşturucu",
+      blurb: "Tarayıcının güvenli rastgele sayı üreticisiyle rastgele şifre ve PIN oluşturur, gücünü bit olarak gösterir. Şifreler hiçbir yere gönderilmez, saklanmaz.",
+      about: [
+        "Uzunluğu ve karakter türlerini seç, tek seferde bir, beş ya da on şifre al. Her şifrenin yanında kopyalama düğmesi var. PIN modu yalnızca rakamdan oluşan kodlar üretir.",
+        "Şifrenin gücü havuzdaki karakter sayısı ve uzunluktan hesaplanan entropiyle gösterilir. Yanında tüm olasılıkları denemenin ne kadar süreceği yazar.",
+      ],
+      demo: "pair",
+      demoBefore: "Ayarlar",
+      demoFromText: "16 karakter\nharf, rakam, sembol",
+      demoAfter: "Şifre",
+      demoToText: "q7#Lm2v!Xe9@tPz4\n104 bit",
     },
   },
 ];
@@ -5439,8 +5473,175 @@ const trQr = {
 };
 trQr.jsonLd = [toolPage("tr", trQr, qrTool), faqLd(trQr.faq)];
 
+const sifreTool = TOOLS.find((t) => t.id === "sifre-olusturucu");
+const ondalik = (n) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(n);
+/** Every figure in the copy comes from the generator's own maths, so the page and the tool always agree. */
+const ALL = [26, 26, 10, 32];
+const bits16 = entropyBits(ALL, 16);
+const loss16 = bits16 - entropyBits(ALL, 16, { eachSet: true });
+const perChar = Math.log2(94);
+const symbolGain = Math.log2(94 / 62);
+const bits12 = Math.floor(entropyBits(ALL, 12));
+const bits20lower = Math.floor(entropyBits([26], 20));
+const noSymbolLength = Math.ceil(bits16 / Math.log2(62));
+const NIST = "https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver";
+
+const trSifre = {
+  kind: "tool",
+  tool: "sifre",
+  script: "sifre-olusturucu.js",
+  lang: "tr",
+  path: sifreTool.tr.path,
+  og: "sifre-olusturucu",
+  title: "Şifre oluşturucu: güçlü ve rastgele şifre oluştur",
+  ogTitle: "Şifre oluşturucu",
+  description: "Tarayıcında güçlü, rastgele şifre ve PIN oluştur. Uzunluğu ve karakter türlerini seç, gücü bit olarak gör. Şifreler hiçbir yere gönderilmez, saklanmaz.",
+  h1: "Güçlü şifre oluşturucu",
+  lede: "Uzunluğu ve karakter türlerini seç, şifreler hemen oluşsun. Her şifrenin yanında bir kopyalama düğmesi var, beğenmediysen Yeniden oluştur'a bas. Altta şifrenin kaç bit entropi taşıdığını ve tüm olasılıkları denemenin ne kadar süreceğini görürsün. Şifreler bu sekmede üretiliyor. Hiçbir sunucuya gitmiyor, hiçbir yerde saklanmıyor.",
+  ui: {
+    toolLabel: "Şifre oluşturucu",
+    modeLabel: "Ne oluşturulsun?",
+    modes: [
+      ["password", "Şifre"],
+      ["pin", "PIN"],
+    ],
+    length: "Uzunluk",
+    lengthHint: "4 ile 128 karakter arası.",
+    setsLabel: "Karakter türleri",
+    sets: [
+      ["lower", "Küçük harf", "a-z"],
+      ["upper", "Büyük harf", "A-Z"],
+      ["digits", "Rakam", "0-9"],
+      ["symbols", "Sembol", "!#$%&*+-/?@", "gibi 32 işaret"],
+    ],
+    eachSet: "Seçilen her türden en az bir karakter olsun",
+    eachSetHint: "Birçok site bunu şart koşuyor. Olası şifre sayısı biraz azalır, gösterilen bit değeri bunu hesaba katar.",
+    noLookalike: "Birbirine benzeyen karakterleri kullanma",
+    noLookalikeHint: [[...LOOKALIKE].join(" "), "çıkarılır. Şifreyi elle yazacak ya da birine okuyacaksan işe yarar."],
+    countLabel: "Kaç şifre?",
+    counts: [
+      ["1", "1"],
+      ["5", "5"],
+      ["10", "10"],
+    ],
+    regen: "Yeniden oluştur",
+    copyAll: "Tümünü kopyala",
+    copied: "Kopyalandı",
+    listLabel: "Oluşturulan şifreler",
+    strength: "Güç",
+    pool: "Karakter havuzu",
+    time: "Tüm olasılıkları denemek",
+    timeNote: "Saniyede 10 milyar tahminle",
+    noscript: "Şifreler bu sayfada JavaScript ile üretiliyor. JavaScript kapalıyken şifre oluşturulamıyor.",
+    messages: {
+      lengthHint: "{min} ile {max} karakter arası.",
+      lengthHintPin: "{min} ile {max} rakam arası.",
+      badLength: "Uzunluğu {min} ile {max} arasında bir tam sayı olarak yaz.",
+      noSets: "En az bir karakter türü seç.",
+      bits: "{n} bit",
+      labels: { weak: "Zayıf", fair: "Orta", strong: "Güçlü", veryStrong: "Çok güçlü" },
+      poolChars: "{n} karakter",
+      poolPin: "{n} rakam",
+      pinNote: "PIN'i koruyan şey uzunluğu değil, deneme sınırı. Telefonlar ve banka kartları birkaç yanlış denemeden sonra kilitleniyor. Bu yüzden PIN'i bir hesabın tek şifresi olarak kullanma.",
+      shortNote: "NIST, tek başına kullanılan şifreler için en az 15 karakter istiyor.",
+      made: "{n} şifre oluşturuldu.",
+      madePin: "{n} PIN oluşturuldu.",
+      copyOne: "{n}. şifreyi kopyala",
+      copyPin: "{n}. PIN'i kopyala",
+      copyAll: "Tümünü kopyala",
+      copyOnly: "Kopyala",
+      copiedOnly: "Panoya kopyalandı.",
+      copiedAll: "{n} şifre panoya kopyalandı, her satırda bir tane.",
+      copyFailed: "Tarayıcı panoya yazmaya izin vermedi. Şifreyi seçip kendin kopyala.",
+    },
+  },
+  sections: [
+    {
+      id: "guclu-sifre",
+      title: "Şifreyi güçlü yapan ne?",
+      paragraphs: [
+        `Bir şifrenin gücü, onu bulmak için kaç tahmin gerektiğiyle ölçülür. Rastgele üretilmiş bir şifrede bu sayıyı hesaplamak kolay: havuzdaki karakter sayısının uzunluk kadar kuvveti. Dört türün hepsi seçiliyse havuzda 94 karakter var, 16 karakterlik bir şifre için 94<sup>16</sup> olasılık çıkıyor. Bu sayının 2 tabanında logaritmasına entropi deniyor. 16 karakterde entropi yaklaşık ${Math.floor(bits16)} bit, her ek bit de denenecek şifre sayısını ikiye katlar.`,
+        `Uzunluk, yeni karakter türü eklemekten daha çok işe yarıyor. Harf ve rakamdan oluşan 62 karakterlik havuza sembolleri katmak karakter başına yaklaşık ${ondalik(symbolGain)} bit kazandırıyor. Şifreye tek bir karakter daha eklemek ise ${ondalik(perChar)} bit. Dört türün hepsini içeren 12 karakterlik bir şifre ${bits12} bit tutarken yalnızca küçük harften oluşan 20 karakterlik bir şifre ${bits20lower} bit tutuyor.`,
+        'Bu hesap yalnızca rastgele üretilmiş şifreler için geçerli. İnsanların seçtiği şifreler tahmin edilebilir kalıplara uyuyor: bir kelime, sonunda bir yıl, başta büyük harf, "a" yerine "@". Saldırganlar sözlükleri ve sızmış şifre listelerini bu kalıplarla birlikte deniyor. "Ankara2024!" uzun ve karışık görünse de bu yüzden çabuk bulunur. Burada şifreyi sen seçmediğin için bit değeri doğrudan hesaplanıyor, kalıp arayan güç ölçerlere gerek kalmıyor.',
+      ],
+    },
+    {
+      id: "tahmin-suresi",
+      title: "Tahmin süresi nasıl hesaplanıyor?",
+      paragraphs: [
+        "Sayfa, tüm olasılıkları saniyede 10 milyar tahminle denemenin ne kadar süreceğini gösteriyor. Bu bir çevrim dışı saldırı varsayımı: bir sitenin veritabanı sızmış, şifrelerin özetleri (hash) saldırganın elinde ve saldırgan kendi bilgisayarında istediği kadar deneme yapabiliyor. Şifre ortalamada bu sürenin yarısında bulunur.",
+        "Gerçek hız, sitenin şifreleri nasıl sakladığına bağlı. MD5 gibi hızlı özet işlevlerinde ekran kartları bu hızın çok üstüne çıkabiliyor. bcrypt ya da Argon2 gibi bilerek yavaş tasarlanmış işlevlerde ise hız binlerce kat düşüyor. Giriş sayfasına tahmin göndermek çok daha yavaş, çünkü siteler hatalı denemeleri sınırlıyor. Bu yüzden süreye kesin bir tahmin gözüyle bakma, şifreleri birbiriyle karşılaştırmak için kullan.",
+        `Etiketler de aynı varsayıma dayanıyor. 50 bitin altı Zayıf: bu hızla tüm olasılıklar ${searchTime(50)}den kısa sürede deneniyor. 50 ile 63 bit arası Orta, 64 ile 79 bit arası Güçlü, 80 bit ve üstü Çok güçlü. 64 bitlik bir şifre için süre ${searchTime(64)}, 80 bitlik bir şifre için ${searchTime(80)}.`,
+      ],
+    },
+    {
+      id: "uretim",
+      title: "Şifreler nasıl üretiliyor?",
+      paragraphs: [
+        "Rastgele sayıları tarayıcının <code>crypto.getRandomValues</code> işlevi üretiyor. Tarayıcılar şifreleme anahtarlarını da bu kaynaktan alıyor ve <code>Math.random</code>'ın tersine, çıkan sayılara bakıp sonrakini tahmin edemezsin. Kaynak her seferinde 0 ile 4.294.967.295 arasında bir sayı veriyor. 94 karakterden birini seçmek için bu sayının 94'e bölümünden kalanı almak yetmez: aralık 94'e tam bölünmediği için bazı karakterler çok az da olsa daha sık çıkardı. Sayfa, tam bölünmeyen artık kısma düşen sayıları atıp yeniden çekiyor. Aynı yöntemi <a href=\"/tr/kura-cekme/\">Kura çekme</a> sayfası da kullanıyor.",
+        `Seçilen her türden en az bir karakter olsun seçeneği açıksa sayfa şifreyi önce tamamen rastgele oluşturuyor, seçilen türlerden biri eksik kaldıysa şifreyi atıp baştan çekiyor. Böylece kurala uyan şifrelerin her birinin çıkma olasılığı eşit kalıyor. Şart olası şifre sayısını biraz azaltıyor, 16 karakterde dört tür açıkken kayıp yaklaşık ${ondalik(loss16)} bit. Gösterilen bit değeri bu kaybı hesaba katıyor.`,
+        "Şifreler yalnızca ASCII karakterlerden oluşuyor: İngiliz alfabesinin 26 harfi, 10 rakam ve klavyedeki 32 işaret. ç, ğ, ı, ö, ş ve ü yok, çünkü yabancı bir klavyede yazılamıyorlar ve bazı siteler kabul etmiyor. Bir site bazı işaretleri reddederse Yeniden oluştur'a bas ya da sembolleri kapatıp uzunluğu birkaç karakter artır.",
+      ],
+    },
+    {
+      id: "her-site",
+      title: "Her siteye ayrı şifre, şifre yöneticisi ve iki adımlı doğrulama",
+      paragraphs: [
+        "Sitelerin veritabanları zaman zaman sızıyor. Aynı şifreyi birden çok yerde kullanıyorsan tek bir sızıntı hepsini açar, çünkü saldırganlar sızan e-posta ve şifre çiftlerini programlarla başka sitelerde deniyor. Her hesabın kendi şifresi olursa bir sızıntı yalnızca o hesabı etkiler.",
+        "Onlarca rastgele şifreyi ezberlemek mümkün değil, şifre yöneticileri bu iş için var. Şifre yöneticisi şifrelerini senin belirlediğin bir ana şifreyle şifrelenmiş bir kasada tutuyor ve giriş sayfalarında dolduruyor. Tarayıcıların kendi şifre yöneticileri olduğu gibi ayrı uygulamalar da var. Yönetici şifreyi yalnızca kayıtlı adreste önerir. Sahte bir giriş sayfasında öneri çıkmayınca adresin yanlış olduğunu anlarsın. Ana şifre ezberleyeceğin tek şifre olacağından uzun olsun ve onu başka hiçbir yerde kullanma.",
+        "İki adımlı doğrulama (2FA) şifrenin yanına ikinci bir kanıt ekliyor: telefondaki bir uygulamanın ürettiği kod ya da bir güvenlik anahtarı. Şifren sızsa bile saldırgan ikinci adımı geçemiyor. Önemli hesaplarda, özellikle e-posta hesabında aç, çünkü öteki hesapların şifre sıfırlama bağlantıları oraya geliyor. SMS ile gelen kod hiç yoktan iyidir, ama numaran başka bir SIM karta taşınarak ele geçirilebilir. Seçeneğin varsa uygulama ya da güvenlik anahtarı kullan.",
+      ],
+    },
+    {
+      id: "nist",
+      title: "NIST ne öneriyor?",
+      paragraphs: [
+        `ABD Ulusal Standartlar ve Teknoloji Enstitüsü'nün (NIST) dijital kimlik yönergesi ${a(NIST, "SP 800-63B-4")} Temmuz 2025'te yayımlandı ve şifre kabul eden sistemlere şu kuralları koyuyor. Tek başına kullanılan şifreler en az 15 karakter olmalı, iki adımlı doğrulamanın parçası olanlar en az 8. Sistemler en az 64 karakterlik şifreleri kabul etmeli. Farklı karakter türlerini karıştırma şartı gibi bileşim kuralları dayatılmamalı. Kullanıcıdan şifresini belirli aralıklarla değiştirmesi istenmemeli, ama şifrenin ele geçirildiğine dair bir işaret varsa değişiklik zorunlu tutulmalı. Şifre yöneticilerine ve otomatik doldurmaya izin verilmeli.`,
+        "Bu sayfa varsayılan olarak 16 karakter üretiyor, yani yönergedeki 15 karakterlik alt sınırın üstünde. Şifreni takvime bakarak değiştirme. Kullandığın sitenin sızıntı yaşadığını öğrendiğinde ya da tanımadığın bir giriş bildirimi aldığında değiştir.",
+      ],
+    },
+    {
+      id: "gizlilik",
+      title: "Bu sayfa neyi yapıyor, neyi yapmıyor?",
+      paragraphs: [
+        "Şifreler bu sekmede, tarayıcındaki JavaScript ile üretiliyor. Hiçbir sunucuya gönderilmiyor ve tarayıcıda da saklanmıyor, sayfayı yenileyince ya da kapatınca gidiyor. Bu tarayıcıda hatırlanan tek şey seçtiğin ayarlar. Sayfa görüntülemelerini Cloudflare Web Analytics sayıyor, şifreleri görmüyor. Sayfayı bir kez açtıktan sonra internet bağlantısı olmadan da kullanabilirsin.",
+        "Sayfada şifre kontrol kutusu yok. Kullandığın bir şifreyi tanımadığın bir siteye yazmak o şifreyi riske atar, bu sayfa da senden bunu istemiyor. Kopyaladığın şifre panoda kalıyor. Şifre yöneticisine kaydettikten sonra panoya başka bir şey kopyalarsan şifre panodan silinir.",
+        'Rastgele bir Wi-Fi şifresi oluşturduysan misafirlerin şifreyi yazmak yerine okutabilmesi için <a href="/tr/qr-kod-olusturma/">QR kod oluşturma</a> sayfasında bir Wi-Fi kodu hazırlayabilirsin. WPA şifreleri en fazla 63 karakter olabiliyor.',
+      ],
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Bu şifre oluşturucu güvenli mi?",
+      a: `Şifreler tarayıcının şifreleme için kullandığı rastgele sayı üreticisiyle bu sekmede üretiliyor. Hiçbir sunucuya gönderilmiyor, hiçbir yere kaydedilmiyor. Sayfanın kodu ${a(`${REPO}/blob/main/src/sifre.js`, "GitHub'da açık")}, şifrelerin nasıl üretildiğini kendin okuyabilirsin.`,
+    },
+    {
+      q: "Şifre kaç karakter olmalı?",
+      a: `Tek başına kullanılan bir şifre için en az 15 karakter. NIST'in yönergesi de bu sınırı koyuyor. Sayfanın varsayılanı olan 16 karakter dört türle yaklaşık ${Math.floor(bits16)} bit ediyor. Şifreyi bir şifre yöneticisinde saklayacaksan ve site izin veriyorsa 20 karakter ya da daha uzununu seçmenin bir zararı yok.`,
+    },
+    {
+      q: "Şifremi ne sıklıkla değiştirmeliyim?",
+      a: "Belirli aralıklarla değiştirmen gerekmiyor. NIST de sistemlerin düzenli şifre değişikliği istememesini söylüyor. Şifreyi, ele geçirildiğine dair bir işaret olduğunda değiştir: kullandığın sitenin sızıntı duyurusu, tanımadığın bir giriş bildirimi ya da şifreyi birine söylemiş olman gibi.",
+    },
+    {
+      q: "Sembol kabul etmeyen sitelerde ne yapmalıyım?",
+      a: `Sembol seçeneğini kapatıp uzunluğu artır. Havuz 94 karakterden 62'ye iner ve karakter başına düşen bit azalır, ama bunu uzunlukla telafi edebilirsin. Sembolsüz ${noSymbolLength} karakterlik bir şifre, sembollü 16 karakterlik bir şifre kadar güçlü.`,
+    },
+    {
+      q: "PIN oluştururken nelere dikkat etmeliyim?",
+      a: "1234, 0000 ya da doğum yılı gibi PIN'ler ilk denenenler. Rastgele bir PIN bunlardan kaçınmanın en kolay yolu. 4 haneli bir PIN'in 10.000, 6 haneli bir PIN'in 1.000.000 olasılığı var. Bu sayılar şifreye göre çok küçük, PIN'i koruyan şey birkaç yanlış denemeden sonra devreye giren kilit. Telefonunda 6 haneli PIN seçebiliyorsan onu kullan.",
+    },
+    {
+      q: "Oluşturulan şifreler bir yere kaydediliyor mu?",
+      a: "Hayır. Şifreler bu sekmedeki JavaScript ile üretiliyor ve sayfayı kapattığında kayboluyor. Sayfa bu tarayıcıda yalnızca seçtiğin ayarları hatırlıyor, şifreleri değil. Beğendiğin şifreyi kaybetmemek için hemen şifre yöneticine kaydet.",
+    },
+  ],
+};
+trSifre.jsonLd = [toolPage("tr", trSifre, sifreTool), faqLd(trSifre.faq)];
+
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun, trIsGunu, trSaat, trKura, trQr],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun, trIsGunu, trSaat, trKura, trQr, trSifre],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

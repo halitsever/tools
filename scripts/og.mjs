@@ -146,6 +146,7 @@ const isGunu = TOOLS.find((x) => x.id === "is-gunu-hesaplama");
 const saat = TOOLS.find((x) => x.id === "saat-hesaplama");
 const kura = TOOLS.find((x) => x.id === "kura-cekme");
 const qrTool = TOOLS.find((x) => x.id === "qr-kod-olusturma");
+const sifre = TOOLS.find((x) => x.id === "sifre-olusturucu");
 const cards = [
   { file: "home", label: "Tools", title: enHome.h1, sub: enHome.lede, url: "tools.halit.org" },
   { file: "home-tr", label: "Araçlar", title: trHome.h1, sub: trHome.lede, url: "tools.halit.org/tr" },
@@ -178,6 +179,7 @@ const cards = [
   { file: "saat-hesaplama", label: "Araçlar", title: saat.tr.name, sub: "İki saat arası süre, gece vardiyası ve mola; saate süre ekle, süreleri topla.", url: "tools.halit.org/tr/saat-hesaplama", tool: { ...saat.tr, name: "" } },
   { file: "kura-cekme", label: "Araçlar", title: kura.tr.name, sub: "İsim listesinden asil ve yedek çek, takımlara böl ya da sayı çek.", url: "tools.halit.org/tr/kura-cekme", tool: { ...kura.tr, name: "" } },
   { file: "qr-kod-olusturma", label: "Araçlar", title: qrTool.tr.name, sub: "Bağlantı, Wi-Fi ya da kişi kartı için süresi dolmayan statik QR kod. PNG ve SVG indir.", url: "tools.halit.org/tr/qr-kod-olusturma", tool: { ...qrTool.tr, name: "" } },
+  { file: "sifre-olusturucu", label: "Araçlar", title: sifre.tr.name, sub: "Rastgele şifre ve PIN, gücü bit olarak. Tarayıcıda üretilir, hiçbir yere gönderilmez.", url: "tools.halit.org/tr/sifre-olusturucu", tool: { ...sifre.tr, name: "" } },
   { file: "metin-karsilastirma", label: "Araçlar", title: cmp.tr.name, sub: "İki metin arasında eklenen ve silinen satırları, kelimeleri gör.", url: "tools.halit.org/tr/metin-karsilastirma", tool: { ...cmp.tr, name: "" } },
 ];
 

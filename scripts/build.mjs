@@ -1031,7 +1031,39 @@ ${row("ecl", u.eclRow)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, isgunu: isgunuTool, saat: saatTool, kura: kuraTool, qr: qrTool };
+/** Settings on the left, passwords and their entropy on the right. Rows come from a template so the copy icons stay SVG. */
+function sifreTool(page) {
+  const u = page.ui;
+  const sample = ([chars, note]) => `<small><span class="mono">${esc(chars)}</span>${note ? ` ${esc(note)}` : ""}</small>`;
+  const set = ([id, label, chars, note]) => `<label class="opt"><input type="checkbox" id="${id}" checked><span>${esc(label)}${sample([chars, note])}</span></label>`;
+  const row = (id, label, note) => `<div class="calc-row"><dt>${esc(label)}${note ? `<small>${esc(note)}</small>` : ""}</dt><dd id="${id}">-</dd></div>`;
+  return `<section class="tool sifre" aria-label="${esc(u.toolLabel)}">
+<div class="pct-bar"><div class="seg seg-radio sifre-modes" role="radiogroup" aria-label="${esc(u.modeLabel)}">${u.modes.map(([v, l], i) => radio("mode", v, l, i === 0)).join("")}</div></div>
+<div class="calc">
+<div class="calc-in">
+<div class="field"><label for="length">${esc(u.length)}</label><div class="sifre-length"><input id="length-range" type="range" min="4" max="128" value="16" aria-label="${esc(u.length)}" aria-describedby="length-hint"><input id="length" class="input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="3" value="16" aria-describedby="length-hint"></div><small id="length-hint">${esc(u.lengthHint)}</small></div>
+<fieldset class="field" data-for="password"><legend>${esc(u.setsLabel)}</legend><div class="opt-grid">${u.sets.map(set).join("")}</div></fieldset>
+<label class="opt" data-for="password"><input type="checkbox" id="each-set" checked><span>${esc(u.eachSet)}<small>${esc(u.eachSetHint)}</small></span></label>
+<label class="opt" data-for="password"><input type="checkbox" id="no-lookalike"><span>${esc(u.noLookalike)}${sample(u.noLookalikeHint)}</span></label>
+<fieldset class="field"><legend>${esc(u.countLabel)}</legend><div class="seg seg-radio sifre-count">${u.counts.map(([v, l]) => radio("count", v, l, v === "5")).join("")}</div></fieldset>
+<div class="sifre-actions"><button type="button" class="btn btn-primary" id="regen">${esc(u.regen)}</button><button type="button" class="btn btn-outline" id="copy"><span class="idle">${esc(u.copyAll)}</span><span class="done">${CHECK}${esc(u.copied)}</span></button></div>
+</div>
+<div class="calc-out">
+<ol class="sifre-list" id="list" aria-label="${esc(u.listLabel)}"></ol>
+<div class="age-main sifre-strength"><span>${esc(u.strength)}</span><strong id="bits">-</strong><p id="label"></p></div>
+<dl>
+${row("pool", u.pool)}
+${row("time", u.time, u.timeNote)}
+</dl>
+<p class="sifre-note" id="note"></p>
+<p class="status calc-status" id="status" role="status" aria-live="polite"></p>
+</div>
+</div>
+<template id="row"><li><code class="pw"></code><button type="button" class="btn btn-quiet copy-mini"><span class="idle">${COPY}</span><span class="done">${CHECK}</span></button></li></template>
+</section>`;
+}
+
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, isgunu: isgunuTool, saat: saatTool, kura: kuraTool, qr: qrTool, sifre: sifreTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -1202,7 +1234,7 @@ function manifest(lang) {
   };
 }
 
-const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "qr.js", "qr-payload.js", "qr-kod-olusturma.js", "nav.js"];
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "qr.js", "qr-payload.js", "qr-kod-olusturma.js", "sifre.js", "sifre-olusturucu.js", "nav.js"];
 const sha = (...parts) => {
   const h = createHash("sha256");
   for (const p of parts) h.update(p);

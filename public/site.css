@@ -2302,6 +2302,109 @@ ol.kura-nums li::before {
   border-radius: 2px;
 }
 
+/* şifre oluşturucu: passwords read in a mono face and wrap anywhere, since 128 characters have no break points */
+.sifre [data-for][hidden] {
+  display: none;
+}
+
+.sifre-modes {
+  max-width: 16em;
+}
+
+.sifre-count {
+  max-width: 14em;
+}
+
+.sifre-length {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5em;
+  gap: 16px;
+  align-items: center;
+}
+
+.sifre-length input[type="range"] {
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.sifre-length .input {
+  text-align: center;
+}
+
+.sifre .opt-grid {
+  gap: 0 24px;
+}
+
+.sifre-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sifre-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.sifre-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+}
+
+.sifre-list code {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  font: 500 17px/1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.sifre-list .copy-mini {
+  flex: none;
+  align-self: flex-start;
+}
+
+.sifre-list .done,
+.sifre-list [data-state="copied"] .idle {
+  display: none;
+}
+
+.sifre-list [data-state="copied"] .done {
+  display: inline-flex;
+}
+
+.sifre-strength {
+  margin-top: 24px;
+}
+
+.calc-row dt small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.sifre-note {
+  margin-top: 12px;
+  color: var(--foreground-soft);
+  font-size: 14px;
+}
+
+.sifre-note:empty {
+  display: none;
+}
+
 /* word frequency counter: the table scrolls inside the output pane */
 .pane-title {
   font-size: 14px;
