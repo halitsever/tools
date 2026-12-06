@@ -3,7 +3,7 @@
 Halit Sever's personal design standard for every site, app page, docs site and social image.
 It is taken from the live code of [halit.org](https://www.halit.org) and
 [projects.halit.org](https://projects.halit.org): a monochrome zinc palette in the shadcn/ui style, set in Geist,
-with hairlines instead of colour bands and [Liquid Glass UI](https://liquidglass.onemorethink.dev) controls.
+with hairlines instead of colour bands.
 
 Copy [`tokens.css`](tokens.css) into a new project and build on it. When this file and the live site disagree,
 the site wins and this file gets fixed.
@@ -12,10 +12,9 @@ the site wins and this file gets fixed.
 
 - **Monochrome first.** Zinc greys on white (or near-black in dark mode). Colour comes only from real product logos and screenshots.
 - **Hairlines, not bands.** Sections are split by a 1px `--border` line, never by a full-bleed coloured background.
-- **Glass is for controls.** Buttons, the language menu, view filters and FAQ tiles are Liquid Glass components drawn in WebGL2. Panels, cards and sections stay plain: a bordered card with an 8px radius and a faint shadow. Never imitate glass with CSS: no gradients, glows or frosted panels of our own.
-- **The HTML is complete.** Every glass control is server-rendered markup first and mounts as an island over it (see "Glass islands"). Without JavaScript or a hardware GPU that markup is the finished page, and it has the same boxes, so nothing moves when the glass arrives.
+- **One surface.** A bordered card with an 8px radius and a faint shadow. No glass, gradients or glows.
 - **Products lead.** Pages open with what was built and what it does, then the proof, then the person.
-- **Calm.** One entrance on the first screen. Glass answers the pointer and the keyboard; nothing moves on its own.
+- **Calm.** One entrance on the first screen. Nothing else moves on its own.
 
 ## Colour tokens
 
@@ -42,7 +41,7 @@ Names follow shadcn/ui, as on projects.halit.org. halit.org uses older names for
 
 Other values in use:
 
-- Radius: `--radius` 8px for cards, inputs and logo tiles; `--radius-sm` 6px for code; 999px for buttons, tabs and badges (the glass is a pill); 50% for the avatar.
+- Radius: `--radius` 8px for cards, inputs and logo tiles; `--radius-sm` 6px for buttons and code; 999px for badges; 50% for the avatar.
 - Text selection: `--selection`, `#e4e4e7` light and `#27272a` dark, with foreground text.
 - `theme-color` meta: `#ffffff` light, `#09090b` dark. Nuxt loading bar: `#18181b`.
 - Contrast: `--muted-foreground` on white is 4.8:1, on `--muted` 4.4:1. Keep small grey text off `--muted` fills.
@@ -74,8 +73,7 @@ Headings get negative tracking, more as they grow. Headings use `text-wrap: bala
 | Prose h2                         | `clamp(22px, 2.6vw, 28px)`    | 1.15        | 600    | -0.024em            | foreground                         |
 | Prose h3                         | `clamp(18px, 2vw, 21px)`      | 1.2         | 600    | -0.02em             | foreground                         |
 | Stat number                      | `clamp(28px, 3vw, 36px)`      | 1.1         | 700    | -0.035em            | foreground, tabular-nums           |
-| Nav link, meta                   | 14px                          | 1.4         | 500    | 0                   | muted-foreground                   |
-| Button                           | 14px                          | 20px        | 600    | 0                   | foreground or primary-foreground   |
+| Nav link, button, meta           | 14px                          | 1.4         | 500    | 0                   | muted-foreground (nav, meta)       |
 | Badge, legal line                | 12-13px                       | 1.5         | 500    | 0                   | foreground-soft / muted-foreground |
 | Source footnotes                 | 12px                          | 1.5         | 400    | 0                   | muted-foreground                   |
 
@@ -108,51 +106,19 @@ Mobile layouts stack to one column capped at 520-560px and centred.
 
 Sticky, 56px, 1px bottom border. halit.org: `rgba(255,255,255,0.9)` with an 8px backdrop blur; projects: solid background.
 Signature on the left, links on the right: 14px, weight 500, muted, foreground on hover and for `aria-current="page"`.
-The language switch is a `GlassMenu` island at the right end of the bar on every width: a 48px round clear-glass trigger with an 18px globe SVG and `aria-label` "Language" / "Dil", growing into a menu of radio items, each a 21x14 SVG flag and the language name. Choosing the other language follows its `hreflang` link. The fallback is the same 48px circle opening a plain list with a check on the current language. Under 734px a two-bar SVG toggle (44px target) sits right of it, turns into an X and opens a full-height panel with 18px links on hairlines.
+The language switch is a globe icon button (18px SVG with a small chevron). It opens a dropdown below with each language as a 21x14 SVG flag and its name, and a check on the current one. On mobile it is a full menu row labelled "Language" / "Dil" and the list opens in place. Under 734px a two-bar SVG toggle (44px target) turns into an X and opens a full-height panel with 18px links on hairlines.
 
 ### Footer
 
 Top border, 14px muted text. Three link columns with 14px/600 foreground titles, then a 13px legal line
 (`Copyright © <year> Halit Sever.`) above a hairline. Footer links are text, not an icon row.
 
-### Glass islands
-
-The controls are [Liquid Glass UI](https://liquidglass.onemorethink.dev) (React 19, WebGL2, MIT), copied verbatim into
-halit.org's `glass-islands/` and built into `public/glass/` (`glass.js` plus chunks and `glass.css`). Its README pins the source commit,
-lists the island kinds and their markup, and shows how a static page loads it. The kit's rules apply: use its components as
-documented, customise only with props and classes, and never edit its files.
-
-- Mark the server markup: `<span data-glass-island="button" data-material="tinted"><a class="pill" href="…">Label</a></span>`. The wrapper is `display: contents` in the page CSS.
-- The page loads the script once it is idle (Nuxt: `plugins/glass.client.ts`, after hydration, and again on every client-side navigation). Nothing loads without WebGL2 on a hardware GPU.
-- The fallback element has the component's box: same height, padding, radius and type. Check with a screenshot before and after the glass mounts.
-- Internal links inside an island go through the router.
-
-Which component goes where, by the kit's one-verb list:
-
-| Need                                           | Component                      | On halit.org                        |
-| ---------------------------------------------- | ------------------------------ | ----------------------------------- |
-| One action, or a link that looks like a button | `GlassButton` (press)          | every solid and outline button      |
-| One choice among a few links                   | `GlassMenu` radio items (grow) | language switch                     |
-| Switch a list or view in place, 2 to 5 options | `GlassTabs` (travel)           | blog list language filter           |
-| Questions and answers                          | `GlassAccordion` tiles (part)  | hire page FAQ                       |
-| One short word on a card                       | `GlassBadge` (flow)            | not used: no label here is one word |
-| A text field, a search                         | `GlassInput`, `GlassSearch`    | not used yet                        |
-| Small content over colour or motion            | `GlassCard` (hold)             | not used: cards are plain panels    |
-
-Rows of controls are 40px (buttons and tabs at `md`) or 48px (menu trigger, select, search). Keep separate glass buttons at least 8px apart.
-
-On tools.halit.org the page scripts own their buttons and radios, so the glass never replaces them. A `layer` island puts
-`GlassLayer` on the page's own button (solid buttons tinted, outline and quiet ones clear), and a `radios` island shows `GlassTabs`
-over a `.seg` group, keeps the radios in the page and clicks the one chosen. Groups with more than five choices or wider than
-a phone (`.seg-wrap`), text fields, selects, checkboxes and small icon buttons in rows stay plain. The bundle is a copy of
-halit.org's `public/glass/`; `AGENTS.md` says how to update it.
-
 ### Buttons
 
-- **Solid**: `GlassButton material="tinted"` on `.pill`. 40px high, 20px sides, fully round, `--primary` fill that the glass takes as its colour, `--primary-foreground` text, 14px/600.
-- **Outline**: clear `GlassButton` on `.pill .pill-outline`. Same box. Before the first frame, and without glass, it shows the kit's own fallback: a 1px black 10% border, white at 60% with a 12px backdrop blur and a small shadow, `#171717` text.
+- **Solid**: height 40px, padding 0 16px, radius 6px, `--primary` fill, 14px/500, `--shadow-sm`. Hover `--primary-hover`.
+- **Outline**: same box, `--input` border, background fill, foreground text. Hover `--muted` fill.
 - One solid button per view. The rest are outline buttons or arrow links.
-- Do: plain verbs ("Try Watchbear", "Work with me"). Don't: icons inside buttons for decoration, square corners, colours of our own.
+- Do: plain verbs ("Try Watchbear", "Work with me"). Don't: icons inside buttons for decoration, pill radii, gradients.
 
 ### Arrow link
 
@@ -166,20 +132,18 @@ In prose: foreground, weight 500, underline in `--hover-border` with a 4px offse
 
 ### Cards
 
-1px `--border`, 8px radius, `--card` fill, `--shadow-sm`, 24px padding. Cards are plain panels, never glass: `GlassCard` is a small card over colour
-or motion and no page here has one. A card that is one big link darkens its border to `--hover-border` on hover and underlines its title;
-it does not lift, scale or glow. Grids of three collapse to two at 1068px and one at 833px. An odd last card spans the full row.
+1px `--border`, 8px radius, `--card` fill, `--shadow-sm`, 24px padding. A card that is one big link
+darkens its border to `--hover-border` on hover and underlines its title; it does not lift, scale or glow.
+Grids of three collapse to two at 1068px and one at 833px. An odd last card spans the full row.
 
 ### Badges and chips
 
-- **Badge**: a plain element: 999px radius, 1px border, 2-4px by 10-12px padding, 12-13px/500, foreground-soft. The hero badge adds a 12px arrow and `--shadow-sm`. `GlassBadge` is for one word of about six letters whose text flows through the glass; the badges here are phrases, so they stay plain.
-- **View filter**: `GlassTabs` at `md`, a 40px row of 32px segments, 13px/600, the chosen one under a travelling glass lens. Fallback: a pill track of black at 5% with 4px padding, the chosen button white with `#171717` text, the others `#737373`, each with `aria-pressed`. A change fires `glass-change` and the page filters in place; links and URLs stay the same. Without JavaScript the filter is hidden.
-- **Chip** (projects.halit.org filters with counts, more than five options): 32px high, 6-8px radius, `--input` border, 13px/500, count in muted tabular numbers. Pressed state (`aria-pressed="true"`) is a `--primary` fill.
+- **Badge**: 999px radius, 1px border, 2-4px by 10-12px padding, 12-13px/500, foreground-soft. The hero badge adds a 12px arrow and `--shadow-sm`.
+- **Chip** (filters): 32px high, 6-8px radius, `--input` border, 13px/500, count in muted tabular numbers. Pressed state (`aria-pressed="true"`) is a `--primary` fill.
 
 ### Inputs and search
 
-halit.org has no text field. A new one is a `GlassInput` island and a search across several sources a `GlassSearch` island (48px row).
-Until then, and as their fallback: 40px high, 1px `--input` border, 6-8px radius, 14px text, `--shadow-sm`. Focus: border `--ring` plus a 3px ring at 20% `--ring`.
+40px high, 1px `--input` border, 6-8px radius, 14px text, `--shadow-sm`. Focus: border `--ring` plus a 3px ring at 20% `--ring`.
 Search adds a 16px SVG magnifier on the left and a `/` key hint on the right that hides on focus, on input and on touch devices.
 
 ### Section dividers and rows
@@ -189,10 +153,8 @@ A section is `border-top: 1px solid var(--border)` with the section padding abov
 
 ### FAQ
 
-A `headline-sm` title, then a `GlassAccordion` island with `variant="tiles"`: one block of glass tiles, the question as a 16px/600 button in an `h3`,
-the answer under it. The first tile is open; pressing another opens it. Closed answers stay in the page with `hidden="until-found"`, so find in page
-and crawlers read them. The server markup, and the look without glass, is every pair visible between hairlines: question 17px/600, answer
-foreground-soft body text, 24px vertical padding. Mark it up as `FAQPage` when the page qualifies.
+A `headline-sm` title, then question and answer pairs between hairlines: question 17px/600, answer foreground-soft body text,
+24px vertical padding. Every answer is visible; no accordions. Mark it up as `FAQPage` when the page qualifies.
 
 ### Post reading column
 
@@ -302,10 +264,9 @@ shows both, states the usage rules and links the downloads.
 ## Motion
 
 - One calm entrance on the first screen: `opacity 0` and `translateY(6px)` to rest, 0.5s `cubic-bezier(0.25, 0.1, 0.25, 1)`, staggered by 80ms over at most four steps (`data-intro="1".."4"`). Reason: it settles the page without performing.
-- Glass moves only when touched: a button swells under the pointer, grows when pressed and follows a drag a little way; the tabs lens travels to the new choice; the menu grows out of its button; a tile opens on a spring. The kit's springs and timings are used as shipped.
-- Other hover and state changes: 0.15s ease on colour, border and background. The arrow moves 2px.
+- Hover and state changes: 0.15s ease on colour, border and background. The arrow moves 2px. Menus open in 0.25s.
 - Nothing loops, parallaxes, auto-plays or animates on scroll. The signature is the only signature moment.
-- Wrap every animation in `@media (prefers-reduced-motion: no-preference)` and turn transitions off under `reduce`. Smooth scrolling follows the same rule. Under `reduce` the kit holds its springs still: the lens jumps, the menu and the tiles open at once and a drag does not pull.
+- Wrap every animation in `@media (prefers-reduced-motion: no-preference)` and turn transitions off under `reduce`. Smooth scrolling follows the same rule.
 
 ## Imagery
 
@@ -337,18 +298,14 @@ shows both, states the usage rules and links the downloads.
 - Hit areas: 40px buttons, 44px icon-only buttons.
 - Landmarks: `header` / `nav aria-label="Site"` / `main` / `footer`; sections use `aria-labelledby` on their heading.
 - Decorative images use `alt=""`; icons and the signature are `aria-hidden` inside a labelled link.
-- Live regions (`role="status"`) for search results; `aria-pressed` for filter chips and the tabs fallback; `aria-expanded` for the menu; Escape closes it.
-- Glass controls keep the kit's behaviour from UI SDK: a real `<a>` or `<button>`, a radiogroup with arrow keys for tabs, the menu button pattern, and heading buttons with `aria-expanded` in the accordion. The glass canvas is `aria-hidden`.
+- Live regions (`role="status"`) for search results; `aria-pressed` for filter chips; `aria-expanded` for the menu; Escape closes it.
 - `scroll-padding-top` clears the sticky nav for anchor links.
 
 ## Known gaps on the live sites
 
 Fix these toward the standard when touching the code nearby.
 
-- halit.org has no dark theme. Add one from the dark column above, and put `class="dark"` on `<html>` in dark mode so the glass turns dark with it.
-- The kit's focus ring is its own blue (`#3291FF`), not `--ring`.
-- Lighthouse and PageSpeed Insights run Chrome without a GPU, so they measure the plain markup, not the glass. Check the glass on a real phone.
-- projects.halit.org does not load the glass islands yet.
+- halit.org has no dark theme. Add one from the dark column above.
 
 ## Use in a new project
 
@@ -374,7 +331,5 @@ Fix these toward the standard when touching the code nearby.
    ```
 
 4. Copy the nav, footer, button, card and arrow-link styles from halit.org (`assets/css/site.css`, `components/AppNav.vue`, `components/AppFooter.vue`) or projects.halit.org (`public/site.css`).
-5. For glass controls, copy `public/glass/` from halit.org, add `[data-glass-island]{display:contents}` to the page CSS and
-   `<script type="module" src="/glass/glass.js"></script>`, then mark controls as in "Glass islands" (`glass-islands/README.md` has the markup of each kind).
-6. For a docs site (VitePress), map `--vp-c-bg`, `--vp-c-text-1`, `--vp-c-text-2`, `--vp-c-divider` and `--vp-c-brand-1` to the tokens above and set `--vp-font-family-base` to `--font-sans`.
-7. A product that already has a brand colour (Watchbear) keeps it for its own surfaces and uses this standard for everything else: type, spacing, borders, motion and copy.
+5. For a docs site (VitePress), map `--vp-c-bg`, `--vp-c-text-1`, `--vp-c-text-2`, `--vp-c-divider` and `--vp-c-brand-1` to the tokens above and set `--vp-font-family-base` to `--font-sans`.
+6. A product that already has a brand colour (Watchbear) keeps it for its own surfaces and uses this standard for everything else: type, spacing, borders, motion and copy.

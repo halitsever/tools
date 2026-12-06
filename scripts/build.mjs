@@ -8,7 +8,6 @@ import { BLANKS, MAX_COPIES, describe } from "../src/invisible.js";
 import { MAX_COUNT, DEFAULTS } from "../src/repeat.js";
 import { DEFAULT_WPM, MIN_WPM, MAX_WPM } from "../src/count.js";
 import { encodeText, svgPath } from "../src/qr.js";
-import { GLASS } from "./glass.mjs";
 
 const ORIGIN = "https://tools.halit.org";
 const REPO = "https://github.com/halitsever/tools";
@@ -21,16 +20,13 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&a
 const INTRO = `(function(){try{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return}catch(e){}var d=document.documentElement;d.classList.add("sig-intro");document.addEventListener("animationend",function f(e){if(e.target.matches&&e.target.matches(".signature path:last-child")){d.classList.remove("sig-intro");document.removeEventListener("animationend",f)}})})();`;
 const INTRO_HASH = createHash("sha256").update(INTRO).digest("base64");
 
-/**
- * The CSP is the proof behind "nothing you paste leaves your device": the only allowed connection is Cloudflare's page-view beacon.
- * The glass adds its own <style> elements (allowed by hash) and paints inline SVG icons from data: images.
- */
+/** The CSP is the proof behind "nothing you paste leaves your device": the only allowed connection is Cloudflare's page-view beacon. */
 const CSP = [
   "default-src 'none'",
   `script-src 'self' 'sha256-${INTRO_HASH}' https://static.cloudflareinsights.com`,
-  ["style-src 'self'", ...GLASS.styles.map((h) => `'${h}'`)].join(" "),
+  "style-src 'self'",
   "font-src 'self'",
-  "img-src 'self' data:",
+  "img-src 'self'",
   "manifest-src 'self'",
   "worker-src 'self'",
   "connect-src https://cloudflareinsights.com",
@@ -47,7 +43,7 @@ const signature = (await read("../public/signature.svg"))
 const ARROW = `<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.25 6h7.5M6.5 2.75 9.75 6 6.5 9.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const GLOBE = `<svg class="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/></svg>`;
 const CHEV = `<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5 9 4.5"/></svg>`;
-const TICK = `<svg class="tick" data-glass-skip-copy viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>`;
+const TICK = `<svg class="tick" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>`;
 const LANGS = [
   ["en", "English"],
   ["tr", "Türkçe"],
@@ -118,7 +114,7 @@ function langMenu(page) {
     const current = code === page.lang;
     return `<li><a href="${href}" hreflang="${code}" lang="${code}"${current ? ' aria-current="true"' : ""}>${FLAGS[code]}<span>${esc(name)}</span>${current ? TICK : ""}</a></li>`;
   }).join("");
-  return `<div class="lang" data-lang-menu><div data-glass-island="menu" data-align="end"><button type="button" class="lang-btn" aria-expanded="false" aria-controls="lang-list" aria-label="${esc(s.language)}">${GLOBE}</button><ul id="lang-list" class="lang-list" hidden>${items}</ul></div></div>`;
+  return `<div class="lang" data-lang-menu><button type="button" class="lang-btn" aria-expanded="false" aria-controls="lang-list" aria-label="${esc(s.language)}">${GLOBE}<span class="lang-label">${esc(s.language)}</span>${CHEV}</button><ul id="lang-list" class="lang-list" hidden>${items}</ul></div>`;
 }
 
 /** Hidden until nav.js learns the browser can install the site, or that it is iOS, where the hint replaces a prompt. */
@@ -164,31 +160,8 @@ ${col(s.siteTitle, [
 </footer>`;
 }
 
-/** Glass goes on by class, so a new tool gets it from the markup it already writes. */
-const GLASS_SKIP = /\b(copy-mini|avg-del|today-btn)\b/;
-const GLASS_MATERIAL = (cls) => (/\bbtn-primary\b/.test(cls) ? "tinted" : "clear");
-
-/**
- * Wraps the page's own controls in glass islands: solid, outline and quiet buttons get GlassLayer, and a .seg group that
- * fits one row gets GlassTabs. The elements stay as they are, so the page scripts keep their ids and listeners.
- */
-function glassify(html) {
-  return html
-    .replace(/<(button|label) [^>]*class="btn (btn-primary|btn-outline|btn-quiet)\b[^"]*"[^>]*>[\s\S]*?<\/\1>/g, (el) => {
-      const cls = el.match(/class="([^"]*)"/)[1];
-      if (GLASS_SKIP.test(cls)) return el;
-      return `<span data-glass-island="layer" data-material="${GLASS_MATERIAL(cls)}">${el}</span>`;
-    })
-    .replace(/<div class="seg(?: [^"]*)?"[^>]*>(?:(?!<\/div>)[\s\S])*<\/div>/g, (el) => {
-      const cls = el.match(/class="([^"]*)"/)[1];
-      if (/\bseg-wrap\b/.test(cls)) return el;
-      return `<div data-glass-island="radios">${el}</div>`;
-    });
-}
-
 function shell(page, body, scripts = "") {
   check(page);
-  body = glassify(body);
   return `<!doctype html>
 <html lang="${page.lang}">
 <head>
@@ -575,7 +548,7 @@ function frequencyTool(page) {
   const u = page.ui;
   return `<section class="tool" aria-label="${esc(u.toolLabel)}">
 <div class="rep-bar">
-<fieldset class="field"><legend>${esc(u.size)}</legend><div class="seg seg-radio seg-wrap">${u.sizes.map(([v, l], i) => radio("size", v, l, i === 0)).join("")}</div></fieldset>
+<fieldset class="field"><legend>${esc(u.size)}</legend><div class="seg seg-radio">${u.sizes.map(([v, l], i) => radio("size", v, l, i === 0)).join("")}</div></fieldset>
 <div class="field"><label for="min">${esc(u.min)}</label><input id="min" class="input" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="${esc(u.minPh)}" aria-describedby="min-hint"><small id="min-hint">${esc(u.minHint)}</small></div>
 </div>
 <div class="panes">
@@ -1268,22 +1241,9 @@ const sha = (...parts) => {
   return h.digest("hex").slice(0, 12);
 };
 
-/** The glass bundle as served: chunk names carry their own hash, glass.js and glass.css get one from the whole folder. */
-const GLASS_DIR = new URL("../public/glass/", import.meta.url);
-const GLASS_FILES = (await readdir(GLASS_DIR, { recursive: true })).filter((f) => /\.(js|css)$/.test(f)).sort();
-const GLASS_V = sha(...(await Promise.all(GLASS_FILES.map((f) => readFile(new URL(f, GLASS_DIR))))));
-const GLASS_JS = `/glass/glass.js?v=${GLASS_V}`;
-
 const css = minifyCss((await read("../tokens.css")) + "\n" + (await read("../public/site.css")));
 const scripts = {};
-for (const f of SCRIPTS) {
-  let code = await read(`../src/${f}`);
-  if (f === "nav.js") {
-    if (!code.includes('"/glass/glass.js"')) throw new Error("nav.js: glass.js URL not found");
-    code = code.replace('"/glass/glass.js"', () => JSON.stringify(GLASS_JS));
-  }
-  scripts[f] = (await transform(code, { minify: true, format: "esm", target: "es2022" })).code;
-}
+for (const f of SCRIPTS) scripts[f] = (await transform(await read(`../src/${f}`), { minify: true, format: "esm", target: "es2022" })).code;
 
 /** Asset URLs carry this hash, so a service worker from the previous deploy can never answer them from its cache. */
 const ASSET_V = sha(css, ...SCRIPTS.map((f) => f + scripts[f]));
@@ -1312,12 +1272,9 @@ await writeFile(new URL("llms.txt", OUT), llms());
 for (const lang of ["en", "tr"]) await writeFile(new URL(`.${MANIFEST[lang]}`, OUT), JSON.stringify(manifest(lang), null, 2) + "\n");
 
 /** Everything a tool needs offline. The cache name hashes these files, so any change to them installs a new worker. */
-const PRECACHE = [
-  ...[...built.map((p) => p.path), "/site.css", ...SCRIPTS, ...Object.values(MANIFEST), ...ICONS, ...FONTS, "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png"].map((u) =>
-    u.endsWith(".css") || u.endsWith(".js") ? asset(u.replace(/^\//, "")) : u,
-  ),
-  ...GLASS_FILES.map((f) => (f === "glass.js" ? GLASS_JS : `/glass/${f}`)),
-];
+const PRECACHE = [...built.map((p) => p.path), "/site.css", ...SCRIPTS, ...Object.values(MANIFEST), ...ICONS, ...FONTS, "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png"].map((u) =>
+  u.endsWith(".css") || u.endsWith(".js") ? asset(u.replace(/^\//, "")) : u,
+);
 const files = await Promise.all(PRECACHE.map((u) => readFile(new URL(`.${u.replace(/\?.*$/, "").replace(/\/$/, "/index.html")}`, OUT))));
 const BUILD = sha(...PRECACHE, ...files);
 const sw = (await read("../src/sw.js")).replace('const BUILD = "dev";', () => `const BUILD = ${JSON.stringify(BUILD)};`).replace("const PRECACHE = [];", () => `const PRECACHE = ${JSON.stringify(PRECACHE)};`);
