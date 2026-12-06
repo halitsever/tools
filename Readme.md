@@ -43,7 +43,7 @@ Small tools Halit Sever uses himself, at tools.halit.org. They run in your brows
 <img src="https://halitsever-api.vercel.app/api/installation"/>
 </p>
 
-The site is static HTML written by `scripts/build.mjs`, with no framework and no runtime dependencies. With Node.js 22 or newer:
+The site is static HTML written by `scripts/build.mjs`, and the tools are plain JavaScript with no framework. The buttons and choices are [Liquid Glass UI](https://liquidglass.onemorethink.dev) controls from a prebuilt bundle in `public/glass/`, drawn over the plain markup only on a device with a GPU. With Node.js 22 or newer:
 
 ```sh
 npm test        # unit tests for the cleaning functions (node:test)
