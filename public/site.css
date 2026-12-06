@@ -47,21 +47,6 @@
 
 /* tools.halit.org components. Tokens come from tokens.css, which the build puts in front of this file. */
 
-/* an island wrapper adds no box, so the fallback and the glass sit in the layout the same way */
-[data-glass-island] {
-  display: contents;
-}
-
-/* the kit is written against Tailwind's preflight, so its own buttons start with no border, fill or font */
-:where([data-glass-island], [data-glass], [data-glass-popup]) :where(button) {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -89,8 +74,6 @@ ol {
   z-index: 10;
   background: var(--background);
   border-bottom: 1px solid var(--border);
-  /* the menu's glass canvas reaches past its button for the shadow, which must not widen a phone page */
-  overflow-x: clip;
 }
 
 .bar-in {
@@ -194,47 +177,52 @@ ol {
   position: relative;
 }
 
-/* the fallback has the GlassMenu trigger's 48px box and its look before the first frame, so nothing moves when the glass mounts */
 .lang-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
+  gap: 4px;
+  height: var(--nav-h);
   padding: 0;
-  border: 1px solid rgb(0 0 0 / 0.1);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.6);
-  box-shadow:
-    0 1px 3px 0 rgb(0 0 0 / 0.1),
-    0 1px 2px -1px rgb(0 0 0 / 0.1);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  border: 0;
+  background: none;
   font: inherit;
-  color: #171717;
+  color: var(--muted-foreground);
   cursor: pointer;
-  transition: background-color var(--fast) var(--ease);
+  transition: color var(--fast) var(--ease);
 }
 
 .lang-btn:hover,
 .lang-btn[aria-expanded="true"] {
-  background: var(--muted);
+  color: var(--foreground);
 }
 
-.lang-btn:focus-visible {
-  outline: 2px solid #3291ff;
-  outline-offset: 2px;
+.globe,
+.chev {
+  flex: none;
 }
 
 .globe {
-  flex: none;
   width: 18px;
   height: 18px;
 }
 
+.lang-label {
+  display: none;
+}
+
+.chev {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--fast) var(--ease);
+}
+
+.lang-btn[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+
 .lang-list {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% - 8px);
   right: 0;
   z-index: 20;
   min-width: 168px;
@@ -344,94 +332,60 @@ ol {
   margin-left: auto;
 }
 
-/*
- * Buttons have the box of the Liquid Glass GlassButton at size md, so the glass mounts over them without a shift.
- * A solid button is tinted glass, which takes this fill; outline and quiet buttons are clear glass, and this is its look before the first frame.
- */
+/* buttons */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   height: 40px;
-  padding: 0 20px;
+  padding: 0 16px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font: inherit;
   font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
+  font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  -webkit-user-select: none;
-  user-select: none;
   transition:
     background-color var(--fast) var(--ease),
     border-color var(--fast) var(--ease);
 }
 
 .btn svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-
-.btn:focus-visible {
-  outline: 2px solid #3291ff;
-  outline-offset: 2px;
+  width: 14px;
+  height: 14px;
 }
 
 .btn-primary {
   background: var(--primary);
   color: var(--primary-foreground);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-primary:hover {
   background: var(--primary-hover);
 }
 
-.btn-outline,
-.btn-quiet {
-  border-color: rgb(0 0 0 / 0.1);
-  background: rgb(255 255 255 / 0.6);
-  color: #171717;
-  box-shadow:
-    0 1px 3px 0 rgb(0 0 0 / 0.1),
-    0 1px 2px -1px rgb(0 0 0 / 0.1);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+.btn-outline {
+  border-color: var(--input);
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm);
 }
 
-.btn-outline:hover,
-.btn-quiet:hover {
+.btn-outline:hover {
   background: var(--muted);
 }
 
-/* clear glass sets its tone from what it ends up showing, so the label reads on it */
-.btn[data-glass-tone="dark"] {
-  color: #fff;
-}
-
-.btn[data-glass-tone="light"] {
-  color: #171717;
-}
-
-/* small icon buttons inside rows stay plain */
-.copy-mini,
-.avg-del,
-.today-btn {
-  border-color: transparent;
-  border-radius: var(--radius-sm);
+.btn-quiet {
+  padding: 0 12px;
   background: transparent;
   color: var(--muted-foreground);
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
-.copy-mini:hover,
-.avg-del:hover,
-.today-btn:hover {
+.btn-quiet:hover {
   background: var(--muted);
   color: var(--foreground);
 }
@@ -710,7 +664,7 @@ ol {
 
 .rep-times .btn {
   height: 44px;
-  padding: 0 16px;
+  padding: 0 12px;
 }
 
 /* invisible character */
@@ -942,13 +896,12 @@ ol {
 .presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
-/* GlassButton's sm box */
 .presets .btn {
-  height: 32px;
-  padding: 0 16px;
+  height: 34px;
+  padding: 0 12px;
   font-family: var(--font-mono);
   font-size: 13px;
 }
@@ -1159,22 +1112,17 @@ ol {
   border-bottom: 1px solid var(--border);
 }
 
-/* more choices than fit one row: no glass, a grid of the same segments */
 .seg-radio.seg-wrap {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr));
-  width: 100%;
-  border-radius: 20px;
+  gap: 2px;
 }
 
 .seg-radio.seg-wrap span {
   height: auto;
-  min-height: 32px;
-  padding: 6px 14px;
-  border-radius: 16px;
+  min-height: 36px;
   white-space: normal;
   text-align: center;
-  line-height: 1.25;
 }
 
 /* remove line breaks options */
@@ -1591,99 +1539,26 @@ kbd {
   gap: 8px;
 }
 
-/*
- * A segmented control has the box and the resting look of Liquid Glass GlassTabs at size md:
- * a 40px pill track sized to its choices, 32px segments, the chosen one white.
- */
 .seg {
   display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  align-self: flex-start;
-  gap: 4px;
-  max-width: 100%;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.05);
+  padding: 3px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
 }
 
-.seg .btn,
-.seg-radio span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.seg .btn {
   height: 32px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
+  padding: 0 12px;
+  border-radius: 4px;
   background: transparent;
-  color: #737373;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: none;
-  cursor: pointer;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transition: color 0.2s var(--ease);
+  color: var(--muted-foreground);
 }
 
-.seg .btn:hover,
-.seg-radio span:hover {
-  background: transparent;
-  color: #171717;
-}
-
-.seg .btn[aria-pressed="true"],
-.seg-radio input:checked + span {
-  background: #fff;
-  color: #171717;
-}
-
-/* the kit's dark fallbacks: clear glass, the tabs track and the menu trigger */
-@media (prefers-color-scheme: dark) {
-  .btn-outline,
-  .btn-quiet,
-  .lang-btn {
-    border-color: rgb(255 255 255 / 0.15);
-    background: rgb(255 255 255 / 0.1);
-    color: #fff;
-  }
-
-  .btn-outline:hover,
-  .btn-quiet:hover,
-  .lang-btn:hover,
-  .lang-btn[aria-expanded="true"] {
-    background: var(--muted);
-  }
-
-  .copy-mini,
-  .avg-del,
-  .today-btn {
-    border-color: transparent;
-    background: transparent;
-    color: var(--muted-foreground);
-  }
-
-  .seg {
-    background: rgb(255 255 255 / 0.08);
-  }
-
-  .seg .btn,
-  .seg-radio span {
-    color: #a3a3a3;
-  }
-
-  .seg .btn:hover,
-  .seg-radio span:hover {
-    color: #fff;
-  }
-
-  .seg .btn[aria-pressed="true"],
-  .seg-radio input:checked + span {
-    background: #404040;
-    color: #fff;
-  }
+.seg .btn[aria-pressed="true"] {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm);
 }
 
 .diff {
@@ -1925,12 +1800,40 @@ code {
   font-weight: 600;
 }
 
+.seg-radio {
+  display: flex;
+  width: 100%;
+}
+
 .seg-radio label {
+  flex: 1;
   position: relative;
 }
 
+.seg-radio span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.seg-radio input:checked + span {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm);
+}
+
 .seg-radio input:focus-visible + span {
-  outline: 2px solid #3291ff;
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }
 
 .calc-out dl {
@@ -2042,6 +1945,10 @@ code {
   gap: 12px;
 }
 
+.pct-dir {
+  max-width: 16em;
+}
+
 .pct .age-main strong {
   overflow-wrap: anywhere;
 }
@@ -2063,6 +1970,10 @@ code {
 .isg-arefe {
   display: grid;
   gap: 6px;
+}
+
+.isg-arefe .seg-radio span {
+  padding: 0 8px;
 }
 
 .isg-note {
@@ -2170,6 +2081,10 @@ code {
 /* kura çekme: the result gets screenshotted, so names read large and in drawn order */
 .kura [data-for][hidden] {
   display: none;
+}
+
+.kura-modes {
+  max-width: 28em;
 }
 
 /* one field carries a hint, so the inputs line up only from the top */
@@ -2390,6 +2305,14 @@ ol.kura-nums li::before {
 /* şifre oluşturucu: passwords read in a mono face and wrap anywhere, since 128 characters have no break points */
 .sifre [data-for][hidden] {
   display: none;
+}
+
+.sifre-modes {
+  max-width: 16em;
+}
+
+.sifre-count {
+  max-width: 14em;
 }
 
 .sifre-length {
@@ -2891,9 +2814,17 @@ ol.kura-nums li::before {
     display: none;
   }
 
-  /* the list opens as full-width rows under the bar */
+  /* with the switch alone in the bar it carries its name, and the list opens as full-width rows under the bar */
   .lang {
     position: static;
+  }
+
+  .lang-btn {
+    gap: 8px;
+  }
+
+  .lang-label {
+    display: inline;
   }
 
   .install {
