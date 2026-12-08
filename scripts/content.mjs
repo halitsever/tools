@@ -3162,9 +3162,9 @@ const enFlip = {
   path: flips.en.path,
   alternates: pair(flips),
   og: "upside-down-text",
-  title: "Upside Down Text Generator: Flip Text and Copy It",
+  title: "Upside Down Text Generator: Flip Letters and Copy Them",
   ogTitle: "Upside down text",
-  description: "Turn text upside down with Unicode letters that look rotated, then copy and paste it into any app. Accents and capitals included. Runs in your browser.",
+  description: "Turn text and letters upside down with rotated Unicode characters, then copy and paste them into any app. Accents and capitals flip too. Runs in your browser.",
   h1: "Turn text upside down",
   lede: "Type or paste text and it comes out upside down as you type, ready to copy into a message, a bio or a game name. Every letter is a real Unicode character, so it pastes as text, not as a picture. Nothing you type leaves this tab.",
   ui: {
