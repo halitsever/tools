@@ -137,5 +137,19 @@ for (const r of radios("rule")) {
   });
 }
 
+/** The age table is built at deploy time; a visit in a later year recounts it so it never shows last year's ages. */
+function refreshAgeTable() {
+  const table = $("yas-tablo");
+  const year = new Date().getFullYear();
+  if (!table || Number(table.dataset.year) === year) return;
+  for (const cell of table.querySelectorAll("td[data-born]")) {
+    const ageNow = year - Number(cell.dataset.born);
+    cell.textContent = ageNow >= 1 ? String(ageNow) : "";
+  }
+  for (const el of table.querySelectorAll("[data-year-text]")) el.textContent = String(year);
+  table.dataset.year = String(year);
+}
+
 load();
+refreshAgeTable();
 render();

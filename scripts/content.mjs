@@ -1769,6 +1769,24 @@ const LAW = {
   tbk: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6098&MevzuatTur=1&MevzuatTertip=5",
 };
 
+/** Age reached this year per birth year; the page script redraws it when the calendar year has moved past the build. */
+function ageTable() {
+  const year = new Date().getFullYear();
+  const decades = [];
+  for (let d = 1940; d <= 2020; d += 10) decades.push(d);
+  const head = Array.from({ length: 10 }, (_, i) => `<th scope="col" class="n">${i}</th>`).join("");
+  const rows = decades
+    .map((d) => {
+      const cells = Array.from({ length: 10 }, (_, i) => {
+        const age = year - (d + i);
+        return `<td class="n" data-born="${d + i}">${age >= 1 ? age : ""}</td>`;
+      }).join("");
+      return `<tr><th scope="row">${d}'${[0, 20, 50, 70, 80].includes(d % 100) ? "ler" : "lar"}</th>${cells}</tr>`;
+    })
+    .join("");
+  return `<div class="found-wrap hol-table yas-table"><table class="found" id="yas-tablo" data-year="${year}"><caption><span data-year-text>${year}</span> yılında doldurulan yaş. Satırdan doğum yılının onluğunu, sütundan son hanesini bul.</caption><thead><tr><th scope="col">Doğum yılı</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
 const trYas = {
   kind: "tool",
   tool: "yas",
@@ -1776,9 +1794,9 @@ const trYas = {
   lang: "tr",
   path: yas.tr.path,
   og: "yas-hesaplama",
-  title: "Yaş hesaplama: kaç yaşındayım? Yıl, ay ve gün olarak",
+  title: "Yaş hesaplama: kaç yaşındayım? Doğum yılı ve yaş tablosu",
   ogTitle: "Yaş hesaplama",
-  description: "Doğum tarihini gir, yaşını yıl, ay ve gün olarak gör. Doğum gününe kaç gün kaldığını, kaç gün yaşadığını ve hangi gün doğduğunu da gösterir.",
+  description: "Doğum tarihini gir, yaşını yıl, ay ve gün olarak gör. Hangi yıl doğanın bu yıl kaç yaşına bastığını tablodan oku, doğum gününe kalan günü öğren.",
   h1: "Doğum tarihinden yaş hesaplama",
   lede: "Doğum tarihini yaz, yaş yıl, ay ve gün olarak hemen çıksın. Bugün yerine geçmişte ya da ileride bir tarihi de esas alabilirsin. Hesap bu sekmede yapılır; girdiğin tarih hiçbir yere gönderilmez, saklanmaz.",
   ui: {
@@ -1857,12 +1875,25 @@ const trYas = {
       ],
       note: "Kanun maddeleri 30 Kasım 2026'da mevzuat.gov.tr'deki güncel metinlerden kontrol edildi.",
     },
+    {
+      id: "tablo",
+      title: "Doğum yılına göre yaş tablosu",
+      paragraphs: [
+        "Bir yıl doğanların bu yıl kaç yaşına bastığını tablodan okuyabilirsin. Satırda doğum yılının onluğunu, sütunda son hanesini bul: 1995 doğumlu biri için 1990'lar satırına, 5 sütununa bakarsın. Hücredeki sayı, doğum günü bu yıl geldiyse doldurduğu yaştır. Doğum günü daha gelmediyse bir eksiğini al.",
+        "Tablo ters yönde de okunur. Yaşını bildiğin birinin kaç doğumlu olduğunu bulmak için o sayıyı tabloda ara, satırın onluğuna sütunun hanesini ekle. Doğum günü bu yıl henüz gelmediyse bulduğun yılın bir öncesinde doğmuştur. Tablo sayfayı açtığın yıla göre hesaplanıyor, ay ve günüyle tam yaş içinse yukarıdaki hesaplayıcıya doğum tarihini yaz.",
+      ],
+      html: ageTable(),
+    },
   ],
   faqTitle: "Sık sorulanlar",
   faq: [
     {
       q: "Kaç yaşındayım, elle nasıl hesaplarım?",
       a: "İçinde bulunduğun yıldan doğum yılını çıkar. Bu yılki doğum günün henüz gelmediyse sonuçtan 1 düş. 1990 doğumlu biri 2026'da doğum gününden sonra 36, öncesinde 35 yaşındadır. Ay ve günü de bilmek istiyorsan son doğum gününden bu yana dolan tam ayları, sonra artan günleri say.",
+    },
+    {
+      q: "Kaç yaşında olan biri kaç doğumludur?",
+      a: "İçinde bulunduğun yıldan yaşı çıkar. Doğum günü bu yıl geçtiyse çıkan sayı doğum yılıdır, geçmediyse bir eksiği. 2026'da 29 yaşında olan biri doğum günü geçtiyse 1997, geçmediyse 1996 doğumludur.",
     },
     {
       q: "Doğum günüme kaç gün kaldı?",
@@ -4999,6 +5030,18 @@ const saat = TOOLS.find((t) => t.id === "saat-hesaplama");
 const SAAT_SRC = { is: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=4857&MevzuatTur=1&MevzuatTertip=5" };
 
 /** Common minutes as decimal hours, worked out by the same function the calculator uses. */
+/** Hours searched as "kaç gün", split into whole days and the hours left over. */
+function hourDayTable() {
+  const rows = [24, 36, 48, 72, 96, 100, 120, 168, 200, 240, 336, 500, 720, 1000]
+    .map((h) => {
+      const d = Math.floor(h / 24);
+      const r = h % 24;
+      return `<tr><th scope="row" class="n">${h.toLocaleString("tr-TR")}</th><td class="n">${d} gün${r ? ` ${r} saat` : ""}</td></tr>`;
+    })
+    .join("");
+  return `<div class="found-wrap hol-table saat-table saat-gun"><table class="found"><caption>Saatin gün karşılığı: tam günler ve artan saat.</caption><thead><tr><th scope="col" class="n">Saat</th><th scope="col" class="n">Gün</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
 function minuteTable() {
   const rows = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 90]
     .map((m) => `<tr><th scope="row" class="n">${m}</th><td class="n">${isExactHours(m) ? "" : "≈ "}${decimalHours(m)}</td></tr>`)
@@ -5015,7 +5058,7 @@ const trSaat = {
   og: "saat-hesaplama",
   title: "Saat hesaplama: iki saat arası süre ve mesai hesabı",
   ogTitle: "Saat hesaplama",
-  description: "İki saat arasındaki süreyi saat, dakika ve ondalık saat olarak hesapla. Gece vardiyası ve mola dahil; saate süre ekle, haftalık mesaiyi topla.",
+  description: "İki saat arasındaki süreyi mola ve gece vardiyası dahil hesapla. Saate süre ekleyip kaç saat sonra saatin kaç olacağını bul, saati güne çevir.",
   h1: "İki saat arası süre hesaplama",
   lede: "Başlangıç ve bitiş saatini yaz; aradaki süre saat ve dakika, toplam dakika ve ondalık saat olarak çıksın. Bitiş saati başlangıçtan önceyse süre gece yarısını geçip ertesi güne uzanır. Mola verdiysen dakikasını yazman yeterli. Alttaki iki hesaplayıcı bir saate süre ekler ya da çıkarır ve birden çok süreyi toplar. Girdiğin saatler hiçbir yere gönderilmez.",
   ui: {
@@ -5134,6 +5177,15 @@ const trSaat = {
       ],
       html: minuteTable(),
     },
+    {
+      id: "gun",
+      title: "Saati güne çevirme",
+      paragraphs: [
+        "Saati güne çevirmek için 24'e böl. Bölüm tam gün sayısını, kalan da artan saati verir: 510 saat 21 gün 6 saattir, çünkü 21 × 24 = 504 eder ve geriye 6 saat kalır. Günü saate çevirirken 24'le çarparsın: 3 gün 72 saat, 1 hafta 168 saattir.",
+        "Bir saatten 16 ya da 30 saat sonrasını ararken de aynı hesap işine yarar. Saate süre ekle ya da çıkar bölümü bunu kendisi yapar, gece yarısı geçilince sonucun yanına kaç gün sonrası olduğunu yazar. 20:00'ye 16 saat eklersen ertesi gün 12:00'yi, 30 saat eklersen iki gün sonra 02:00'yi bulursun.",
+      ],
+      html: hourDayTable(),
+    },
   ],
   faqTitle: "Sık sorulanlar",
   faq: [
@@ -5152,6 +5204,14 @@ const trSaat = {
     {
       q: "Dakika saate nasıl çevrilir?",
       a: "Dakikayı 60'a böl. 90 dakika 1,5 saat, yani 1 saat 30 dakikadır. 150 dakika 2,5 saat, yani 2 saat 30 dakikadır. Bölme tam çıkmazsa kalan dakikalar saatin yanına yazılır: 100 dakika 1 saat 40 dakikadır.",
+    },
+    {
+      q: "Saat güne nasıl çevrilir?",
+      a: "Saati 24'e böl. 72 saat 3 gün, 100 saat 4 gün 4 saattir. Bölme tam çıkmazsa kalan saat günün yanına yazılır: 510 saat 21 gün 6 saat eder.",
+    },
+    {
+      q: "Kaç saat sonra saat kaç olur?",
+      a: "Saate süre ekle ya da çıkar bölümüne başlangıç saatini ve süreyi yaz. Örneğin 15:00'ten 10 saat sonrası ertesi gün 01:00'dir. Süre 24 saati aşınca hesaplayıcı sonucun kaç gün sonrasına düştüğünü de gösterir.",
     },
     {
       q: "Haftalık çalışma saati nasıl hesaplanır?",

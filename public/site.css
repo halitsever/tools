@@ -2057,6 +2057,15 @@ code {
   visibility: hidden;
 }
 
+/* yaş tablosu: eleven columns have to fit a 390 px phone without a sideways scroll */
+@media (max-width: 480px) {
+  .yas-table th,
+  .yas-table td {
+    padding: 8px 3px;
+    font-size: 14px;
+  }
+}
+
 /* saat hesaplama: two short columns read better than a full-width table */
 .saat-table {
   max-width: 22em;
