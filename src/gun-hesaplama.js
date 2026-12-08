@@ -1,6 +1,7 @@
 /** Wires the gün hesaplama page. Dates stay in this tab: no network call, and only the two options are stored. */
 import { parseDate, parseDateText, daysInMonth, addMonths, addDays, weekday, formatDate, formatNumber, MONTHS, WEEKDAYS } from "./yas.js";
 import { between, shiftDays } from "./date-diff.js";
+import { UNITS, readCount, toDays, splitDays } from "./sure.js";
 
 const $ = (id) => document.getElementById(id);
 const t = JSON.parse($("strings").textContent);
@@ -111,9 +112,38 @@ function renderShift() {
   $("shift-status").textContent = "";
 }
 
+const durInputs = Object.fromEntries(Object.keys(UNITS).map((k) => [k, $(`dur-${k}`)]));
+const TERM = { y: t.termY, m: t.termM, w: t.termW, d: t.termD };
+
+function clearConvert(message) {
+  for (const id of ["dur-out", "dur-weeks", "dur-months"]) $(id).textContent = "-";
+  $("dur-formula").textContent = "";
+  $("dur-status").textContent = message ?? "";
+}
+
+function renderConvert() {
+  const parts = {};
+  for (const [k, el] of Object.entries(durInputs)) parts[k] = readCount(el.value);
+  if (Object.values(durInputs).every((el) => !el.value.trim())) return clearConvert("");
+  if (Object.values(parts).includes(null)) return clearConvert(t.badDur);
+  const total = toDays(parts);
+  const s = splitDays(total);
+  $("dur-out").textContent = days(total);
+  /** "17 gün" reads better than "0 ay 17 gün" when the length is under one unit. */
+  const part = (n, rest, one, both) => (!n ? days(rest) : rest ? fill(both, { w: formatNumber(n), m: formatNumber(n), d: rest }) : fill(one, { w: formatNumber(n), m: formatNumber(n) }));
+  $("dur-weeks").textContent = part(s.weeks, s.weekDays, t.weeks, t.weeksDays);
+  $("dur-months").textContent = part(s.months, s.monthDays, t.months, t.monthsDays);
+  const terms = Object.keys(UNITS)
+    .filter((k) => parts[k])
+    .map((k) => fill(TERM[k], { n: formatNumber(parts[k]) }));
+  $("dur-formula").textContent = fill(t.formulaDur, { terms: terms.join(" + ") || "0", total: days(total) });
+  $("dur-status").textContent = "";
+}
+
 const render = () => {
   renderBetween();
   renderShift();
+  renderConvert();
 };
 
 for (const f of Object.values(F)) {
@@ -144,6 +174,7 @@ for (const r of ops)
     renderShift();
   });
 shiftInput.addEventListener("input", renderShift);
+for (const el of Object.values(durInputs)) el.addEventListener("input", renderConvert);
 
 load();
 set(F.start, today());

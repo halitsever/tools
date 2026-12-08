@@ -4625,6 +4625,7 @@ trOrtalama.jsonLd = [toolPage("tr", trOrtalama, ortalama), faqLd(trOrtalama.faq)
 const GUN_SRC = {
   tatil: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=2429&MevzuatTur=1&MevzuatTertip=5",
   excel: "https://support.microsoft.com/tr-tr/excel/get-started/calculate-the-difference-between-two-dates",
+  meb: "https://tymm.meb.gov.tr/ilkokul-matematik-dersi/unite/254",
 };
 
 const trGun = {
@@ -4639,7 +4640,7 @@ const trGun = {
   ogTitle: "Gün hesaplama",
   description: "Bir tarihe kaç gün kaldığını bugünden say, iki tarih arasındaki gün ve hafta farkını bul, tarihe gün ekle ya da çıkar. Artık yıllar doğru sayılır.",
   h1: "İki tarih arasında kaç gün var?",
-  lede: "Bir güne kaç gün kaldığını ya da iki tarih arasında kaç gün olduğunu bul. Başlangıç bugün olarak gelir, kalan günü görmek için bitiş tarihini yazman yeter. Aradaki süreyi yıl ve ay cinsinden de görürsün, hafta içi günler ayrıca sayılıyor. Aşağıdaki ikinci hesaplayıcı bir tarihe gün ekleyip çıkarıyor. Girdiğin tarihler hiçbir yere gönderilmez.",
+  lede: "Bir güne kaç gün kaldığını ya da iki tarih arasında kaç gün olduğunu bul. Başlangıç bugün olarak gelir, kalan günü görmek için bitiş tarihini yazman yeter. Aradaki süreyi yıl ve ay cinsinden de görürsün, hafta içi günler ayrıca sayılıyor. İkinci hesaplayıcı bir tarihe gün ekleyip çıkarıyor, üçüncüsü hafta, ay ve yılı güne çeviriyor. Girdiğin tarihler hiçbir yere gönderilmez.",
   ui: {
     toolLabel: "Gün hesaplama",
     start: "Başlangıç tarihi",
@@ -4661,8 +4662,23 @@ const trGun = {
     },
     shift: {
       title: "Tarihe gün ekle ya da çıkar",
-      question: "Örnek: bugünden 90 gün sonra hangi tarih?",
+      question: "Örnek: bugünden 90 gün sonra hangi gün?",
       result: "Sonuç tarihi",
+    },
+    convert: {
+      title: "Hafta, ay ve yılı güne çevir",
+      question: "Örnek: 4 ay 29 gün kaç gün eder?",
+      legend: "Süre",
+      units: [
+        ["y", "Yıl"],
+        ["m", "Ay"],
+        ["w", "Hafta"],
+        ["d", "Gün"],
+      ],
+      hint: "Okuldaki gibi ay 30, yıl 365 gün sayılır. Bir tarihten başlayan gerçek süre için iki tarihi ilk hesaplayıcıya yaz.",
+      result: "Toplam gün",
+      asWeeks: "Hafta olarak",
+      asMonths: "Ay olarak (30 gün)",
     },
     opLabel: "Gün eklensin mi çıkarılsın mı?",
     ops: [
@@ -4694,6 +4710,12 @@ const trGun = {
       formulaWeeks: "{days} gün = {w} hafta {d} gün",
       formulaAdd: "{base} + {n} gün = {out}",
       formulaSub: "{base} - {n} gün = {out}",
+      termY: "{n} yıl × 365",
+      termM: "{n} ay × 30",
+      termW: "{n} hafta × 7",
+      termD: "{n} gün",
+      formulaDur: "{terms} = {total}",
+      badDur: "Kutulara 12 gibi tam sayılar yaz, boş kutu sıfır sayılır.",
       badStart: "Başlangıç tarihini gün, ay ve dört haneli yıl olarak gir, örneğin 15 Mayıs 1990.",
       badEnd: "Bitiş tarihini gün, ay ve dört haneli yıl olarak gir.",
       badBase: "Tarihi gün, ay ve dört haneli yıl olarak gir.",
@@ -4737,11 +4759,22 @@ const trGun = {
     },
     {
       id: "ekle",
-      title: "Tarihe gün ekleme ve çıkarma",
+      title: "Kaç gün sonra hangi gün? Tarihe gün ekleme ve çıkarma",
       paragraphs: [
-        "Bir tarihten belirli gün sonrasını bulmak için Gün ekle'yi seçip gün sayısını yaz. 2 Aralık 2026'dan 90 gün sonrası 2 Mart 2027'dir. Gün çıkar ile geriye gidersin: aynı tarihten 30 gün öncesi 2 Kasım 2026'dır.",
+        "Bir tarihten belirli gün sonrasını bulmak için Gün ekle'yi seçip gün sayısını yaz, sonucun altında haftanın hangi günü olduğu da çıkar. 2 Aralık 2026'dan 90 gün sonrası 2 Mart 2027'dir. Gün çıkar ile geriye gidersin: aynı tarihten 30 gün öncesi 2 Kasım 2026'dır.",
         "Ekleme başlangıç gününü saymaz, bugüne 1 gün eklemek yarını verir. Süre gün olarak değil de ay ya da yıl olarak verilmişse onu güne çevirme: aylar 28 ile 31 gün arasında değiştiği için 3 ay her zaman 90 gün etmez.",
       ],
+    },
+    {
+      id: "cevir",
+      title: "Hafta ve ayı güne çevirme",
+      paragraphs: [
+        "Bir hafta 7 gün. Haftayı güne çevirmek için hafta sayısını 7 ile çarp, kalan günleri üstüne ekle: 2 hafta 3 gün 17, 5 hafta 2 gün 37 gün eder. Ters yönde günü 7'ye bölersin. 28 gün tam 4 hafta, 19 gün de 2 hafta 5 gündür.",
+        `Ay için tek bir sayı yok. Takvimde aylar 28 ile 31 gün arasında çekiyor, okuldaki zaman ölçme sorularında ise ay 30 gün sayılıyor. ${a(GUN_SRC.meb, "MEB'in 3. sınıf matematik programı")} 1 ayı ortalama 4 haftalık ya da 30 günlük süre, 1 yılı da 365 gün olarak anlatıyor. Bu hesapla 4 ay 29 gün 149 gün, 3 ay 28 gün 118 gün, 19 ay da 570 gün tutar. Yukarıdaki üçüncü hesaplayıcı da böyle sayar.`,
+        "\"1 ay, 15 günden kaç gün fazladır?\" gibi sorularda iki süreyi de güne çevirip küçüğü büyükten çıkar. 1 ay 30 gün olduğuna göre cevap 30 - 15 = 15 gün. 3 ay, 35 günden 90 - 35 = 55 gün fazladır; 17 gün de 2 haftadan, yani 14 günden 3 gün fazla.",
+        "Belli bir tarihten başlayan süre sorulduysa çevirme, iki tarihi ilk hesaplayıcıya yaz. 1 Temmuz 2027'den 4 ay 29 gün sonrası 30 Kasım 2027 ve arada 149 değil 152 gün var, çünkü temmuz, ağustos ve ekim 31 çekiyor.",
+      ],
+      note: "MEB'in tanımı 8 Aralık 2026'da tymm.meb.gov.tr'deki 3. sınıf matematik ünite sayfasından (MAT.3.1.13) kontrol edildi.",
     },
     {
       id: "takvim",
@@ -4770,7 +4803,11 @@ const trGun = {
     },
     {
       q: "Hafta ve ay olarak verilen süre kaç gün eder?",
-      a: "Haftayı 7 ile çarpıp kalan günleri ekle: 5 hafta 2 gün 37 gündür, 2 hafta 5 gün de 19. Ay için böyle sabit bir çarpan yok. Aylar 28 ile 31 gün arasında değiştiğinden 2 ay, başladığı aya göre 59 ile 62 gün arasında tutuyor. Kesin sayı için başlangıç tarihini ve iki ay sonrasını yazıp aradaki günü say.",
+      a: "Haftayı 7 ile çarpıp kalan günleri ekle: 5 hafta 2 gün 37 gündür, 2 hafta 5 gün de 19. Okul sorularında ay 30 gün sayılır, bu hesapla 4 ay 29 gün 149 gün eder. Takvimde ise ayların uzunluğu değiştiği için 2 ay, başladığı aya göre 59 ile 62 gün arasında tutuyor. Kesin sayı için başlangıç tarihini ve iki ay sonrasını yazıp aradaki günü say.",
+    },
+    {
+      q: "Bir süre başka bir süreden kaç gün fazladır?",
+      a: "İkisini de güne çevir, farkı al. Ay 30 gün sayıldığı için 2 ay, 25 günden 60 - 25 = 35 gün fazladır. 3 hafta da 15 günden 21 - 15 = 6 gün fazla.",
     },
     {
       q: "İki tarih arasında kaç hafta var?",

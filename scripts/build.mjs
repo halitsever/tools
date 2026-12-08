@@ -830,6 +830,25 @@ ${dateFields("base", u.base, u, { today: u.today })}
 <p class="status calc-status" id="shift-status" role="status" aria-live="polite"></p>
 </div>
 </div>
+<div class="calc pct-card" id="convert">
+<div class="calc-in">
+<div class="pct-head"><h3>${esc(u.convert.title)}</h3><p>${esc(u.convert.question)}</p></div>
+<fieldset class="field"><legend>${esc(u.convert.legend)}</legend>
+<div class="date-fields dur-fields">
+${u.convert.units.map(([k, l]) => `<label><span>${esc(l)}</span><input id="dur-${k}" class="input" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="0"></label>`).join("\n")}
+</div></fieldset>
+<p class="dur-note">${esc(u.convert.hint)}</p>
+</div>
+<div class="calc-out">
+<div class="age-main"><span>${esc(u.convert.result)}</span><strong id="dur-out">-</strong></div>
+<dl>
+${row("dur-weeks", u.convert.asWeeks)}
+${row("dur-months", u.convert.asMonths)}
+</dl>
+<p class="formula" id="dur-formula" aria-label="${esc(u.formula)}"></p>
+<p class="status calc-status" id="dur-status" role="status" aria-live="polite"></p>
+</div>
+</div>
 </section>`;
 }
 
@@ -1233,7 +1252,7 @@ function manifest(lang) {
   };
 }
 
-const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "qr.js", "qr-payload.js", "qr-kod-olusturma.js", "sifre.js", "sifre-olusturucu.js", "nav.js"];
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "sure.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "qr.js", "qr-payload.js", "qr-kod-olusturma.js", "sifre.js", "sifre-olusturucu.js", "nav.js"];
 const sha = (...parts) => {
   const h = createHash("sha256");
   for (const p of parts) h.update(p);

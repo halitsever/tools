@@ -2519,6 +2519,22 @@ ol.kura-nums li::before {
   padding-right: 8px;
 }
 
+.dur-fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dur-note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .dur-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .date-fields.month-first {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.2fr);
 }
