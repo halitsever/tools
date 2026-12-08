@@ -3162,9 +3162,9 @@ const enFlip = {
   path: flips.en.path,
   alternates: pair(flips),
   og: "upside-down-text",
-  title: "Upside Down Text Generator: Flip Text and Copy It",
+  title: "Upside Down Text Generator: Flip Letters and Copy Them",
   ogTitle: "Upside down text",
-  description: "Turn text upside down with Unicode letters that look rotated, then copy and paste it into any app. Accents and capitals included. Runs in your browser.",
+  description: "Turn text and letters upside down with rotated Unicode characters, then copy and paste them into any app. Accents and capitals flip too. Runs in your browser.",
   h1: "Turn text upside down",
   lede: "Type or paste text and it comes out upside down as you type, ready to copy into a message, a bio or a game name. Every letter is a real Unicode character, so it pastes as text, not as a picture. Nothing you type leaves this tab.",
   ui: {
@@ -4566,11 +4566,11 @@ const trGun = {
   path: days.tr.path,
   alternates: pair(days),
   og: "gun-hesaplama",
-  title: "Gün hesaplama: iki tarih arası kaç gün var?",
+  title: "Kaç gün kaldı? Gün hesaplama, iki tarih arası gün sayısı",
   ogTitle: "Gün hesaplama",
-  description: "İki tarih arasındaki gün sayısını, haftayı, ayı ve hafta içi günleri hesapla, bir tarihe gün ekle ya da çıkar. Artık yıllar ve ay sonları doğru sayılır.",
+  description: "Bir tarihe kaç gün kaldığını bugünden say, iki tarih arasındaki gün ve hafta farkını bul, tarihe gün ekle ya da çıkar. Artık yıllar doğru sayılır.",
   h1: "İki tarih arasında kaç gün var?",
-  lede: "Başlangıç ve bitiş tarihini seç; aradaki gün sayısı, yıl, ay ve gün olarak süre, hafta içi ve hafta sonu günleri hemen çıkar. Başlangıç bugün olarak gelir, bir güne kaç gün kaldığını görmek için yalnızca bitiş tarihini yazman yeter. Aşağıdaki ikinci hesaplayıcı bir tarihe gün ekler ya da çıkarır. Girdiğin tarihler hiçbir yere gönderilmez.",
+  lede: "Bir güne kaç gün kaldığını ya da iki tarih arasında kaç gün olduğunu bul. Başlangıç bugün olarak gelir, kalan günü görmek için bitiş tarihini yazman yeter. Aradaki süreyi yıl ve ay cinsinden de görürsün, hafta içi günler ayrıca sayılıyor. Aşağıdaki ikinci hesaplayıcı bir tarihe gün ekleyip çıkarıyor. Girdiğin tarihler hiçbir yere gönderilmez.",
   ui: {
     toolLabel: "Gün hesaplama",
     start: "Başlangıç tarihi",
@@ -4639,12 +4639,21 @@ const trGun = {
   },
   sections: [
     {
+      id: "kalan",
+      title: "Bugünden bir tarihe kaç gün kaldı?",
+      paragraphs: [
+        "Başlangıcı bugün bırak, bitiş kutusuna beklediğin günü yaz. Çıkan sayı bugünden o tarihe kalan gündür, kaç hafta ve kaç ay kaldığı da yanında yazıyor. 8 Aralık 2026'dan 21 Şubat 2027'ye 75 gün, yani 10 hafta 5 gün kalıyor.",
+        "Sayıma bugün girmez, yarına 1 gün kalmıştır. Hedef günü de saymak istersen Bitiş gününü de say kutusunu işaretle. Yılbaşına kalan süre için bitişe 1 Ocak 2027 yaz. 8 Aralık'tan yılbaşına 24 gün var.",
+        `Bayramlar ay takvimine bağlı olduğundan her yıl başka bir güne denk geliyor. ${a("https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=159", "Diyanet'in 2027 takvimine")} göre Ramazan Bayramı 9 Mart'ta, Kurban Bayramı 16 Mayıs'ta başlıyor; iki bayramın ilk günleri arasında 68 gün var.`,
+      ],
+      note: "Bayram tarihleri 8 Aralık 2026'da Diyanet'in 2027 resmî tatil günleri sayfasından kontrol edildi.",
+    },
+    {
       id: "nasil",
       title: "İki tarih arasındaki gün nasıl hesaplanır?",
       paragraphs: [
         "Gün sayısı, başlangıç tarihinden bitiş tarihine takvimde kaç gün ilerlediğindir. Aynı haftanın pazartesisinden cumasına 4 gün, 1 Ocak'tan 31 Aralık 2026'ya 364 gün vardır. Yaş da böyle sayılır: bebek doğduğu gün 0, ertesi gün 1 günlüktür.",
         "Süreye iki uç gün de giriyorsa, örneğin bir iznin ilk ve son günü, Bitiş gününü de say kutusunu işaretle. 1 Ocak ile 31 Aralık 2026 arası o zaman 365 gün olur.",
-        "Bir tarihe kaç gün kaldığını bulmak için başlangıcı bugün bırak, bitiş tarihini yaz. 2 Aralık 2026'dan 1 Ocak 2027'ye 30 gün vardır.",
         "Yıl, ay ve gün takvimden gelir; toplam gün 365'e ya da 30'a bölünmez. Hesaplayıcı başlangıç tarihine önce tam yılları ve ayları ekler, sonra kalan günleri sayar. 15 Mayıs 1990'dan 30 Temmuz 2026'ya 36 yıl 2 ay 15 gün vardır; bu toplam 13.225 gün, yani 1.889 hafta 2 gün eder.",
       ],
     },
@@ -4689,6 +4698,10 @@ const trGun = {
     {
       q: "Bir tarihe kaç gün kaldı?",
       a: "Başlangıç tarihi sayfa açılınca bugüne ayarlanır. Bitiş kutusuna hedef tarihi yazınca kalan gün sayısı, kaç hafta ve kaç hafta içi gün kaldığı çıkar.",
+    },
+    {
+      q: "Hafta ve ay olarak verilen süre kaç gün eder?",
+      a: "Haftayı 7 ile çarpıp kalan günleri ekle: 5 hafta 2 gün 37 gündür, 2 hafta 5 gün de 19. Ay için böyle sabit bir çarpan yok. Aylar 28 ile 31 gün arasında değiştiğinden 2 ay, başladığı aya göre 59 ile 62 gün arasında tutuyor. Kesin sayı için başlangıç tarihini ve iki ay sonrasını yazıp aradaki günü say.",
     },
     {
       q: "İki tarih arasında kaç hafta var?",
