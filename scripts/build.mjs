@@ -84,8 +84,7 @@ ${alt}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="${MANIFEST[page.lang]}">
 <meta name="apple-mobile-web-app-title" content="${esc(SITE[page.lang].short)}">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#08090a">
 <meta name="author" content="Halit Sever">
 <script>${INTRO}</script>
 <meta property="og:type" content="website">
@@ -1222,8 +1221,8 @@ function manifest(lang) {
     start_url: s.home,
     scope: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#ffffff",
+    background_color: "#08090a",
+    theme_color: "#08090a",
     categories: ["utilities", "productivity"],
     icons: [
       { src: ICONS[0], sizes: "192x192", type: "image/png" },

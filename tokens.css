@@ -1,21 +1,21 @@
-/* Halit Sever design tokens: monochrome zinc in the shadcn/ui style, set in Geist. See DESIGN.md. */
+/* Halit Sever design tokens: dark monochrome in the Linear and Vercel style, set in Geist. See DESIGN.md. */
 
 :root {
-  --background: #ffffff;
-  --foreground: #09090b;
-  --foreground-soft: #3f3f46;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --card: #ffffff;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --hover-border: #a1a1aa;
-  --primary: #18181b;
-  --primary-hover: #27272a;
-  --primary-foreground: #fafafa;
-  --ring: #18181b;
-  --selection: #e4e4e7;
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --background: #08090a;
+  --foreground: #f7f8f8;
+  --foreground-soft: #d0d6e0;
+  --muted: #141516;
+  --muted-foreground: #8a8f98;
+  --card: #0f1011;
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.16);
+  --hover-border: rgb(255 255 255 / 0.24);
+  --primary: #f7f8f8;
+  --primary-hover: #e2e4e7;
+  --primary-foreground: #08090a;
+  --ring: #d0d6e0;
+  --selection: #2a2c31;
+  --shadow-sm: none;
 
   --radius: 8px;
   --radius-sm: 6px;
@@ -33,29 +33,7 @@
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
   --fast: 0.15s;
 
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #09090b;
-    --foreground: #fafafa;
-    /** zinc-300: no live site sets a dark soft text colour yet */
-    --foreground-soft: #d4d4d8;
-    --muted: #27272a;
-    --muted-foreground: #a1a1aa;
-    --card: #09090b;
-    --border: #27272a;
-    --input: #27272a;
-    --hover-border: #52525b;
-    --primary: #fafafa;
-    --primary-hover: color-mix(in srgb, #fafafa 90%, #09090b);
-    --primary-foreground: #18181b;
-    --ring: #d4d4d8;
-    --selection: #27272a;
-    --shadow-sm: none;
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }
 
 *,

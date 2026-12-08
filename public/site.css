@@ -230,7 +230,7 @@ ol {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--background);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
 }
 
 .lang-list[hidden] {
@@ -302,7 +302,7 @@ ol {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--background);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
   color: var(--foreground);
   font-size: 14px;
   font-weight: 400;
@@ -323,7 +323,7 @@ ol {
   width: 21px;
   height: 14px;
   border-radius: 2px;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
 .tick {
@@ -1487,23 +1487,12 @@ kbd {
 
 /* text compare: red and green mark removed and added text, and a drawn sign repeats it so colour is not the only cue */
 :root {
-  --del-bg: #fef2f2;
-  --del-mark: #fecaca;
-  --del-fg: #991b1b;
-  --ins-bg: #f0fdf4;
-  --ins-mark: #bbf7d0;
-  --ins-fg: #166534;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --del-bg: rgb(127 29 29 / 0.28);
-    --del-mark: rgb(220 38 38 / 0.45);
-    --del-fg: #fca5a5;
-    --ins-bg: rgb(20 83 45 / 0.32);
-    --ins-mark: rgb(22 163 74 / 0.45);
-    --ins-fg: #86efac;
-  }
+  --del-bg: rgb(127 29 29 / 0.28);
+  --del-mark: rgb(220 38 38 / 0.45);
+  --del-fg: #fca5a5;
+  --ins-bg: rgb(20 83 45 / 0.32);
+  --ins-mark: rgb(22 163 74 / 0.45);
+  --ins-fg: #86efac;
 }
 
 .file-btn {
@@ -2848,7 +2837,7 @@ ol.kura-nums li::before {
     border: 0;
     border-bottom: 1px solid var(--border);
     border-radius: 0;
-    box-shadow: 0 8px 16px rgb(0 0 0 / 0.06);
+    box-shadow: 0 8px 16px rgb(0 0 0 / 0.5);
     font-size: 16px;
   }
 
@@ -2861,7 +2850,7 @@ ol.kura-nums li::before {
     border: 0;
     border-bottom: 1px solid var(--border);
     border-radius: 0;
-    box-shadow: 0 8px 16px rgb(0 0 0 / 0.06);
+    box-shadow: 0 8px 16px rgb(0 0 0 / 0.5);
   }
 
   .bar nav .lang-list a {
