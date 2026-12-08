@@ -11,33 +11,33 @@ const pw = process.env.PLAYWRIGHT_CORE ?? `${process.env.HOME}/.cache/seo-cdp/no
 const { chromium } = await import(pathToFileURL(pw).href);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const signature = (await readFile(new URL("../public/signature.svg", import.meta.url), "utf8")).trim();
-const arrow = `<svg viewBox="0 0 12 12" width="22" height="22" fill="none"><path d="M2.25 6h7.5M6.5 2.75 9.75 6 6.5 9.25" stroke="#71717a" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const arrow = `<svg viewBox="0 0 12 12" width="22" height="22" fill="none"><path d="M2.25 6h7.5M6.5 2.75 9.75 6 6.5 9.25" stroke="#8a8f98" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const css = `
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:1200px;height:630px;background:#fff;color:#09090b;font-family:Geist,sans-serif;-webkit-font-smoothing:antialiased}
+body{width:1200px;height:630px;background:#08090a;color:#f7f8f8;font-family:Geist,sans-serif;-webkit-font-smoothing:antialiased}
 .card{position:relative;display:flex;flex-direction:column;height:100%;padding:64px 72px 56px}
 .top{display:flex;align-items:center;gap:20px}
 .top svg{height:44px;width:auto}
-.top span{padding-left:20px;border-left:1px solid #e4e4e7;font-size:24px;font-weight:600;line-height:32px}
+.top span{padding-left:20px;border-left:1px solid rgb(255 255 255 / 0.12);font-size:24px;font-weight:600;line-height:32px}
 .body{display:flex;align-items:center;gap:48px;flex:1}
 .text{flex:1}
 h1{font-size:64px;line-height:1.05;font-weight:700;letter-spacing:-0.04em}
-p{margin-top:20px;color:#71717a;font-size:26px;line-height:1.4;max-width:24em}
+p{margin-top:20px;color:#8a8f98;font-size:26px;line-height:1.4;max-width:24em}
 .demo{display:grid;gap:14px;width:420px}
-.box{padding:20px 22px;border:1px solid #e4e4e7;border-radius:8px;font-size:18px;line-height:1.5}
-.tag{display:block;margin-bottom:8px;font-family:Geist,sans-serif;white-space:normal;color:#71717a;font-size:15px;font-weight:500}
+.box{padding:20px 22px;border:1px solid rgb(255 255 255 / 0.12);border-radius:8px;font-size:18px;line-height:1.5}
+.tag{display:block;margin-bottom:8px;font-family:Geist,sans-serif;white-space:normal;color:#8a8f98;font-size:15px;font-weight:500}
 .r1{font-family:Georgia,serif;font-size:24px;font-weight:700}
-.r2{font-style:italic}.r3{text-decoration:underline}.r4{background:#e4e4e7;padding:0 4px}
+.r2{font-style:italic}.r3{text-decoration:underline}.r4{background:#2a2c31;padding:0 4px}
 .plain{font-family:"DejaVu Sans Mono",monospace;font-size:16px;white-space:pre-line}
 .diff{font-family:"DejaVu Sans Mono",monospace;font-size:17px}
-del{background:#fecaca;text-decoration:none;padding:0 3px;border-radius:2px}ins{background:#bbf7d0;text-decoration:none;padding:0 3px;border-radius:2px}
-.kdvbox strong{display:block;font-size:30px;font-weight:700;letter-spacing:-0.02em}.kdvbox .sub{display:block;margin-top:4px;color:#71717a;font-size:17px}
-mark{padding:2px 6px;border-radius:4px;background:#09090b;color:#fff;font-family:"DejaVu Sans Mono",monospace;font-size:14px;font-weight:700;vertical-align:2px;margin:0 2px}
+del{background:rgb(220 38 38 / 0.45);text-decoration:none;padding:0 3px;border-radius:2px}ins{background:rgb(22 163 74 / 0.45);text-decoration:none;padding:0 3px;border-radius:2px}
+.kdvbox strong{display:block;font-size:30px;font-weight:700;letter-spacing:-0.02em}.kdvbox .sub{display:block;margin-top:4px;color:#8a8f98;font-size:17px}
+mark{padding:2px 6px;border-radius:4px;background:#f7f8f8;color:#08090a;font-family:"DejaVu Sans Mono",monospace;font-size:14px;font-weight:700;vertical-align:2px;margin:0 2px}
 .chip{display:block;height:22px;margin-top:10px;border-radius:4px;background:#1e90ff}
 .qrbox svg{display:block}
 .arrow{display:flex;justify-content:center}.arrow svg{transform:rotate(90deg)}
-.foot{display:flex;justify-content:space-between;padding-top:24px;border-top:1px solid #e4e4e7;color:#71717a;font-size:20px;font-weight:500}
+.foot{display:flex;justify-content:space-between;padding-top:24px;border-top:1px solid rgb(255 255 255 / 0.12);color:#8a8f98;font-size:20px;font-weight:500}
 `;
 
 function diffDemo(t) {
