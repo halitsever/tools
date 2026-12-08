@@ -1149,6 +1149,19 @@ for (const width of [1440, 390]) {
   await page.reload({ waitUntil: "networkidle" });
   expect(await page.isChecked('input[name="op"][value="sub"]'), `${label}: op not remembered`);
 
+  await page.fill("#dur-m", "4");
+  await page.fill("#dur-d", "29");
+  expect((await val("dur-out")) === "149 gün" && (await val("dur-weeks")) === "21 hafta 2 gün" && (await val("dur-months")) === "4 ay 29 gün", `${label}: convert gave ${await val("dur-out")} ${await val("dur-weeks")} ${await val("dur-months")}`);
+  expect((await val("dur-formula")) === "4 ay × 30 + 29 gün = 149 gün", `${label}: convert formula ${await val("dur-formula")}`);
+  await page.fill("#dur-m", "");
+  await page.fill("#dur-d", "");
+  await page.fill("#dur-w", "2");
+  await page.fill("#dur-d", "3");
+  expect((await val("dur-out")) === "17 gün" && (await val("dur-months")) === "17 gün", `${label}: weeks gave ${await val("dur-out")} ${await val("dur-months")}`);
+  await page.fill("#dur-y", "1,5");
+  expect((await val("dur-out")) === "-" && (await val("dur-status")).length > 10, `${label}: bad duration not reported`);
+  await page.fill("#dur-y", "");
+
   await page.locator('label:has(input[name="op"][value="add"]) span').click();
   await setDate("start", 15, 5, 1990);
   await setDate("end", 30, 7, 2026);
