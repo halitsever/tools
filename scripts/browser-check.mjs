@@ -347,6 +347,14 @@ for (const width of [1440, 390]) {
   await setDate("birth", String(now[0]), String(now[1]), String(now[2] - 30));
   expect((await val("age")) === "30 yıl 0 ay 0 gün" && (await val("age-sub")) === "Doğum günü: 30 yaşını tam dolduruyor.", `${label}: birthday today gave ${await val("age")} ${await val("age-sub")}`);
 
+  const table = await page.evaluate(() => {
+    const t = document.getElementById("yas-tablo");
+    const wrap = t.closest(".found-wrap");
+    return { year: Number(t.dataset.year), y1990: t.querySelector('td[data-born="1990"]').textContent, fits: wrap.scrollWidth <= wrap.clientWidth };
+  });
+  expect(table.year === now[2] && table.y1990 === String(now[2] - 1990), `${label}: age table gave ${JSON.stringify(table)}`);
+  expect(table.fits, `${label}: age table scrolls sideways`);
+
   await setDate("birth", "15", "5", "1990");
   await page.screenshot({ path: `${shots}/tr-yas-${width}.png`, fullPage: true });
   await langMenu(page, label, "tr", { en: "/", tr: YAS }, null);
@@ -1239,7 +1247,8 @@ for (const width of [1280, 390]) {
   const row = (n, k) => page.locator(".avg-row:not(.avg-head)").nth(n).locator(`[data-k="${k}"]`);
   const pick = (value) => page.locator(`label:has(input[name="op"][value="${value}"]) span`).click();
   expect((await page.locator(`a[href="${ISG}"]`).count()) >= 1 && (await page.locator(`a[href="${GUN}"]`).count()) >= 1, `${label}: no links to the date tools`);
-  expect((await page.locator(".saat-table tbody tr").count()) === 12, `${label}: minute table rows`);
+  expect((await page.locator(".saat-table:not(.saat-gun) tbody tr").count()) === 12, `${label}: minute table rows`);
+  expect((await page.locator(".saat-gun tbody tr").nth(5).locator("td").textContent()) === "4 gün 4 saat", `${label}: 100 hours not 4 gün 4 saat`);
 
   await page.fill("#start", "08:30");
   await page.fill("#end", "17:00");
