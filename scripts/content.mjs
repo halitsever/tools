@@ -4219,6 +4219,17 @@ const PCT_SRC = {
   excel: "https://support.microsoft.com/tr-tr/excel/calculate-percentages",
 };
 
+/** Every cell is exact (whole or ,5), so the table needs no rounding note. */
+function percentTable() {
+  const nums = [100, 250, 1000, 5000];
+  const fmt = (n) => n.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+  const head = nums.map((n) => `<th scope="col" class="n">${fmt(n)}</th>`).join("");
+  const rows = [1, 5, 10, 15, 20, 25, 30, 50, 75]
+    .map((p) => `<tr><th scope="row" class="n">%${p}</th>${nums.map((n) => `<td class="n">${fmt((n * p) / 100)}</td>`).join("")}</tr>`)
+    .join("");
+  return `<div class="found-wrap hol-table"><table class="found"><caption>Bir sayının yüzdesi: satırdaki yüzde, sütundaki sayıya uygulanmış.</caption><thead><tr><th scope="col" class="n">Yüzde</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
 const trYuzde = {
   kind: "tool",
   tool: "yuzde",
@@ -4226,9 +4237,9 @@ const trYuzde = {
   lang: "tr",
   path: yuzde.tr.path,
   og: "yuzde-hesaplama",
-  title: "Yüzde hesaplama: formül, artış, azalış ve indirim",
+  title: "Yüzde hesaplama: formül, örnekler, artış ve indirim",
   ogTitle: "Yüzde hesaplama",
-  description: "Bir sayının yüzdesini, yüzde kaç ettiğini, yüzde artış ve azalışı, indirimli ve zamlı fiyatı hesapla. Her sonucun altında kullanılan formül yazar.",
+  description: "Bir sayının yüzdesini, yüzde kaç ettiğini, artış ve azalışı, indirimli fiyatı hesapla. Maaş zammı, peşinat ve %10, %20 için çözülmüş örnekler var.",
   h1: "Yüzde hesaplama nasıl yapılır?",
   lede: "Bir sayının yüzdesini bulmak için sayıyı yüzdeyle çarpıp 100'e bölersin: 200'ün %15'i 200 × 15 ÷ 100 = 30 eder. Bir sayının ötekinin yüzde kaçı olduğunu bulmak için bölüp 100 ile çarparsın: 30 ÷ 200 × 100 = %15. Aşağıdaki hesaplayıcılar artışı, azalışı ve indirimi de hesaplar, her sonucun altına formülü yazar. Yazdığın sayılar hiçbir yere gönderilmez.",
   ui: {
@@ -4357,6 +4368,25 @@ const trYuzde = {
       ],
     },
     {
+      id: "ornekler",
+      title: "Yüzde hesaplama örnekleri",
+      paragraphs: [
+        "Gündelik yüzde sorularının çoğu aynı üç formülle çözülür, zor olan hangisini seçeceğini bilmek. Aşağıda her sorunun yanında formülü ve sonucu var.",
+        "<strong>Maaş zammı yüzde kaç?</strong> Net maaşın 42.000 TL'den 50.400 TL'ye çıktıysa (50.400 - 42.000) ÷ 42.000 × 100 = %20 zam almışsın. Zam oranı belliyse yeni maaşı bulmak için eski maaşı 1,20 ile çarparsın: 42.000 × 1,20 = 50.400 TL.",
+        "<strong>Peşinat yüzdesi nasıl hesaplanır?</strong> Peşinatı fiyata böl, 100 ile çarp. 1.250.000 TL'lik araca 312.500 TL peşinat veriyorsan fiyatın 312.500 ÷ 1.250.000 × 100 = %25'ini peşin ödüyorsun. Kalan %75, yani 937.500 TL krediyle ya da taksitle ödenecek kısım.",
+        "<strong>Kâr yüzdesi ile kâr marjı aynı şey değil.</strong> 400 TL'ye alıp 520 TL'ye sattığın üründe kâr 120 TL. Maliyete göre kâr oranı 120 ÷ 400 × 100 = %30, satış fiyatına göre kâr marjı ise 120 ÷ 520 × 100 ≈ %23,08. Pazarlıkta hangisinden söz ettiğini baştan söyle, yoksa karşındaki öbürünü anlayabilir.",
+        'KDV de bir yüzde hesabıdır. Hariç fiyata KDV eklemek ya da dahil fiyattan KDV\'yi ayırmak için <a href="/tr/kdv-hesaplama/">KDV hesaplama</a> sayfasına bak.',
+      ],
+    },
+    {
+      id: "hazir",
+      title: "Sık aranan yüzdelerin hazır sonuçları",
+      paragraphs: [
+        "Tabloda satırlar yüzdeyi, sütunlar sayıyı gösteriyor. 1.000'in %15'ini arıyorsan %15 satırıyla 1.000 sütununun kesiştiği hücreye bak: 150. Tabloda olmayan bir sayı için en üstteki ilk hesaplayıcıyı kullan.",
+      ],
+      html: percentTable(),
+    },
+    {
       id: "kafadan",
       title: "Kafadan basit yüzde hesaplama",
       paragraphs: [
@@ -4381,6 +4411,14 @@ const trYuzde = {
     {
       q: "Yüzde hesaplama formülü nedir?",
       a: "Bir sayının yüzdesi için Sayı × Yüzde ÷ 100, bir sayının ötekinin yüzde kaçı olduğunu bulmak için Sayı ÷ Bütün × 100, yüzde değişim için (Yeni - Eski) ÷ Eski × 100. 200'ün %15'i 30'dur; tersinden bakınca 30 da 200'ün %15'idir.",
+    },
+    {
+      q: "Bir sayının %10'u nasıl hesaplanır?",
+      a: "Sayıyı 10'a böl, ya da virgülü bir basamak sola kaydır: 350'nin %10'u 35, 1.250'nin %10'u 125. %10'u bulduktan sonra %5 onun yarısı, %20 iki katıdır.",
+    },
+    {
+      q: "Bir sayının %20'si nasıl hesaplanır?",
+      a: "Sayıyı 20 ile çarpıp 100'e böl ya da kısaca 5'e böl, çünkü %20 beşte birdir. 750'nin %20'si 150, 2.400 TL'nin %20'si 480 TL eder.",
     },
     {
       q: "Yüzde artış nasıl hesaplanır?",
