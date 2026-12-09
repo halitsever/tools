@@ -2076,6 +2076,22 @@ code {
   font-size: 14px;
 }
 
+/* iş günü: month rows read like the saat tables, the year total stands apart */
+.isg-ay {
+  max-width: 22em;
+}
+
+.isg-ay th[scope="row"] {
+  color: var(--foreground);
+  font-size: 14px;
+}
+
+.isg-ay tfoot th,
+.isg-ay tfoot td {
+  border-bottom: 0;
+  font-weight: 600;
+}
+
 /* kura çekme: the result gets screenshotted, so names read large and in drawn order */
 .kura [data-for][hidden] {
   display: none;

@@ -4876,6 +4876,18 @@ const bayramDays = (b) => {
 const y2026 = countBusinessDays({ y: 2026, m: 1, d: 1 }, { y: 2026, m: 12, d: 31 });
 const jan2026 = countBusinessDays({ y: 2026, m: 1, d: 1 }, { y: 2026, m: 1, d: 31 });
 
+const MONTH_YEARS = [2026, 2027];
+const monthCount = (y, m) => countBusinessDays({ y, m, d: 1 }, { y, m, d: new Date(Date.UTC(y, m, 0)).getUTCDate() });
+const may2026 = monthCount(2026, 5);
+const dec2026 = monthCount(2026, 12);
+
+function monthTable() {
+  const rows = AYLAR.map((name, i) => `<tr><th scope="row">${name}</th>${MONTH_YEARS.map((y) => `<td class="n">${formatValue(monthCount(y, i + 1).value)}</td>`).join("")}</tr>`).join("");
+  const head = MONTH_YEARS.map((y) => `<th scope="col" class="n">${y}</th>`).join("");
+  const total = MONTH_YEARS.map((y) => `<td class="n">${formatValue(yearTotal(y))}</td>`).join("");
+  return `<div class="found-wrap hol-table isg-ay"><table class="found"><caption>Ayın iş günü sayısı: cumartesi ve pazar tatil, arefe ve 28 Ekim yarım gün.</caption><thead><tr><th scope="col">Ay</th>${head}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th scope="row">Yıl</th>${total}</tr></tfoot></table></div>`;
+}
+
 const trIsGunu = {
   kind: "tool",
   tool: "isgunu",
@@ -4885,7 +4897,7 @@ const trIsGunu = {
   og: "is-gunu-hesaplama",
   title: "İş günü hesaplama: resmî tatiller ve hafta sonu hariç",
   ogTitle: "İş günü hesaplama",
-  description: "İki tarih arasındaki iş gününü hafta sonu ve resmî tatiller hariç hesapla, tarihe iş günü ekle. Bayramlar Diyanet listesinden, arefe yarım gün.",
+  description: "İki tarih arasındaki iş gününü hafta sonu ve resmî tatiller hariç hesapla, tarihe iş günü ekle. 2026 ve 2027 için ay ay iş günü sayısı, arefe yarım gün.",
   h1: "İki tarih arası iş günü hesaplama",
   lede: `Başlangıç ve bitiş tarihini seç; hafta sonları ve resmî tatiller düşülmüş iş günü sayısı çıksın, aralığa denk gelen tatiller de tek tek listelensin. Alttaki hesaplayıcı bir tarihe iş günü ekler ya da çıkarır. ${SOURCE_YEARS.first}-${SOURCE_YEARS.last} arasındaki Ramazan ve Kurban bayramı tarihleri Diyanet İşleri Başkanlığı'nın resmî tatil listelerinden alındı. Girdiğin tarihler hiçbir yere gönderilmez.`,
   ui: {
@@ -5001,6 +5013,23 @@ const trIsGunu = {
       note: `2429 sayılı Kanun 2 Aralık 2026'da mevzuat.gov.tr'deki güncel metinden, bayram tarihleri aynı gün Diyanet İşleri Başkanlığı'nın ${SOURCE_YEARS.first}-${SOURCE_YEARS.last} resmî tatil listelerinden kontrol edildi.`,
     },
     {
+      id: "aylar",
+      title: "2026 ve 2027'de ay ay iş günü sayısı",
+      paragraphs: [
+        `Bir ayın iş günü sayısı, içindeki hafta sonu günlerine ve hafta içine gelen tatillere göre değişir. Mayıs 2026'da 1 Mayıs, 19 Mayıs ve Kurban Bayramı'nın üç günü hafta içine denk geliyor, arefe de yarım gün; ayda yalnızca ${formatValue(may2026.value)} iş günü kalıyor. Aralık 2026'da hiç tatil yok, hafta sonu da ${dec2026.weekendDays} gün. ${formatValue(dec2026.value)} iş günüyle yılın en uzun ayı bu.`,
+        `Aylık mesaiyi bulmak için ayın iş günü sayısını günlük çalışma saatiyle çarp: Haziran 2026'nın ${formatValue(monthCount(2026, 6).value)} iş günü, günde 8 saatle ${monthCount(2026, 6).value * 8} saat eder. Cumartesi çalışılan ya da arefesi tam gün sayılan bir işyeri için ayı yukarıdaki hesaplayıcıda say.`,
+      ],
+      html: monthTable(),
+    },
+    {
+      id: "sure",
+      title: "İş günüyle verilen süre takvimde kaç gün eder?",
+      paragraphs: [
+        "Kargo ve iade süreleri çoğu zaman iş günüyle verilir. 7 iş günü, hafta sonları ve resmî tatiller sayılmadan geçen yedi gün demek. Araya tatil girmezse hafta içi bir günde başlayan 5 iş günlük süre tam bir hafta sonra, 7. takvim gününde dolar.",
+        "Aynı hesapla 10 iş günü 14, 20 iş günü 28, 30 iş günü 42 takvim günü sürer. 7 iş günü ise başladığı güne bağlı: pazartesiden çarşambaya kadar verilen süre 9, perşembe ya da cuma verilen süre 11 takvim günü sonra dolar, çünkü araya iki hafta sonu girer. Bayram araya girerse süre uzar, kesin tarihi Tarihe iş günü ekle hesaplayıcısında bul.",
+      ],
+    },
+    {
       id: "cumartesi",
       title: "Cumartesi iş günü sayılır mı?",
       paragraphs: [
@@ -5022,6 +5051,10 @@ const trIsGunu = {
     {
       q: "1 haftada kaç iş günü var?",
       a: "Cumartesi ve pazarın tatil olduğu düzende haftada 5, cumartesi de çalışılan düzende 6 iş günü vardır. Haftaya bir tatil denk gelirse sayı düşer: 25-29 Mayıs 2026 haftasında yalnızca pazartesi tam iş günüdür, salı Kurban Bayramı arefesi olduğu için yarım gündür ve toplam 1,5 iş günü eder.",
+    },
+    {
+      q: "7 iş günü ne demek?",
+      a: "Hafta sonları ve resmî tatiller sayılmadan geçen yedi gün demek. Araya tatil girmezse pazartesiden çarşambaya kadar başlayan süre 9, perşembe ya da cuma başlayan süre 11 takvim günü sonra dolar.",
     },
     {
       q: "İş günü cumartesi dahil mi?",

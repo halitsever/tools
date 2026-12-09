@@ -1186,7 +1186,9 @@ for (const width of [1440, 390]) {
   };
   const pick = (name, value) => page.locator(`label:has(input[name="${name}"][value="${value}"]) span`).click();
   expect((await page.inputValue("#start-y")) === String(new Date().getFullYear()), `${label}: start is not today`);
-  expect((await page.locator(".hol-table tbody tr").count()) === 14, `${label}: bayram table rows`);
+  expect((await page.locator(".hol-table:not(.isg-ay) tbody tr").count()) === 14, `${label}: bayram table rows`);
+  const ay = page.locator(".isg-ay");
+  expect((await ay.locator("tbody tr").count()) === 12 && (await ay.locator("tbody tr").nth(4).locator("td").first().textContent()) === "15,5" && (await ay.locator("tfoot td").first().textContent()) === "249,5", `${label}: month table`);
   expect((await page.locator('a[href="/tr/gun-hesaplama/"]').count()) >= 1, `${label}: no link to gün hesaplama`);
 
   await setDate("start", 1, 1, 2026);
