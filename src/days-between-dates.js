@@ -1,13 +1,17 @@
-/** Wires the days between dates page. Dates stay in this tab: no network call, and only the end date option is stored. */
+/** Wires the days between dates page. Dates stay in this tab: no network call, and only the two options are stored. */
 import { parseDate, daysInMonth, addMonths, addDays } from "./yas.js";
-import { between, parseDateText, formatDate, formatLong, formatNumber, formatYmd, count, MONTHS } from "./date-diff.js";
+import { between, shiftDays, offsetRows, parseDateText, formatDate, formatLong, formatNumber, formatYmd, count, MONTHS, WEEKDAYS } from "./date-diff.js";
+import { weekday } from "./yas.js";
 
 const $ = (id) => document.getElementById(id);
 const t = JSON.parse($("strings").textContent);
 const KEY = "tools.days-between-dates.options";
 const fields = (p) => ({ d: $(`${p}-d`), m: $(`${p}-m`), y: $(`${p}-y`) });
-const F = { start: fields("start"), end: fields("end") };
+const F = { start: fields("start"), end: fields("end"), base: fields("base") };
 const includeEnd = $("include-end");
+const shiftInput = $("shift-days");
+const ops = [...document.querySelectorAll('input[name="op"]')];
+const op = () => ops.find((r) => r.checked)?.value ?? "add";
 const fill = (tpl, map) => tpl.replace(/\{(\w+)\}/g, (_, k) => map[k] ?? "");
 
 /** Read at every use so a tab left open past midnight moves to the new day. */
@@ -18,13 +22,15 @@ function today() {
 
 function load() {
   try {
-    includeEnd.checked = JSON.parse(localStorage.getItem(KEY) || "{}").includeEnd === true;
+    const o = JSON.parse(localStorage.getItem(KEY) || "{}");
+    includeEnd.checked = o.includeEnd === true;
+    if (ops.some((r) => r.value === o.op)) for (const r of ops) r.checked = r.value === o.op;
   } catch {}
 }
 
 function save() {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ includeEnd: includeEnd.checked }));
+    localStorage.setItem(KEY, JSON.stringify({ includeEnd: includeEnd.checked, op: op() }));
   } catch {}
 }
 
@@ -85,21 +91,65 @@ function render() {
   $("formula").textContent = lines.join("\n");
 }
 
+function clearShift(message) {
+  $("shift-out").textContent = "-";
+  $("shift-sub").textContent = "";
+  $("shift-formula").textContent = "";
+  $("shift-status").textContent = message ?? "";
+}
+
+function renderShift() {
+  const base = read(F.base);
+  const raw = shiftInput.value.trim().replace(/,/g, "");
+  if (empty(F.base) && !raw) return clearShift("");
+  if (!base) return clearShift(complete(F.base) ? dateError(F.base, t.badBase) : empty(F.base) ? t.needBase : "");
+  if (!raw) return clearShift("");
+  if (!/^\d{1,7}$/.test(raw)) return clearShift(t.badShift);
+  const n = Number(raw);
+  const out = shiftDays(base, op() === "sub" ? -n : n);
+  if (!out) return clearShift(t.shiftOutOfRange);
+  $("shift-out").textContent = formatDate(out);
+  $("shift-sub").textContent = WEEKDAYS[weekday(out)];
+  $("shift-formula").textContent = fill(op() === "sub" ? t.formulaSub : t.formulaAdd, { base: formatDate(base), n: count(n, "day"), out: formatDate(out) });
+  $("shift-status").textContent = "";
+}
+
+/** The table is built on the deploy date; recounting it from this device's date keeps "from today" true every day. */
+function refreshOffsets() {
+  const table = $("offsets");
+  const now = today();
+  if (!table || table.dataset.from === `${now.y}-${now.m}-${now.d}`) return;
+  const rows = new Map(offsetRows(now).map((r) => [String(r.n), r]));
+  for (const tr of table.querySelectorAll("tr[data-n]")) {
+    const r = rows.get(tr.dataset.n);
+    if (!r) continue;
+    tr.querySelector('[data-k="after"]').textContent = r.after;
+    tr.querySelector('[data-k="before"]').textContent = r.before;
+  }
+  for (const el of table.querySelectorAll("[data-from-text]")) el.textContent = formatLong(now);
+  table.dataset.from = `${now.y}-${now.m}-${now.d}`;
+}
+
+const renderAll = () => {
+  render();
+  renderShift();
+};
+
 for (const f of Object.values(F)) {
   /** A whole date pasted or typed into the day field is spread over the three fields. */
   f.d.addEventListener("input", () => {
     const date = parseDateText(f.d.value);
     if (date) set(f, date);
-    render();
+    renderAll();
   });
-  f.m.addEventListener("change", render);
-  f.y.addEventListener("input", render);
+  f.m.addEventListener("change", renderAll);
+  f.y.addEventListener("input", renderAll);
 }
 
 for (const b of document.querySelectorAll("[data-today]")) {
   b.addEventListener("click", () => {
     set(F[b.dataset.today], today());
-    render();
+    renderAll();
   });
 }
 
@@ -108,6 +158,15 @@ includeEnd.addEventListener("change", () => {
   render();
 });
 
+for (const r of ops)
+  r.addEventListener("change", () => {
+    save();
+    renderShift();
+  });
+shiftInput.addEventListener("input", renderShift);
+
 load();
+refreshOffsets();
 set(F.end, today());
-render();
+set(F.base, today());
+renderAll();

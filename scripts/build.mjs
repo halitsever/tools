@@ -692,12 +692,14 @@ ${row("milestone", u.milestone)}
 </section>`;
 }
 
+/** Days between two dates on top, a date plus or minus some days below, as on the Turkish twin: "date calculator" searches want both. */
 function datesTool(page) {
   const u = page.ui;
   const row = (id, label, cls = "") => `<div class="calc-row${cls}"><dt>${esc(label)}</dt><dd id="${id}">-</dd></div>`;
-  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
-<div class="calc">
+  return `<section class="tool pct" aria-label="${esc(u.toolLabel)}">
+<div class="calc pct-card" id="between">
 <div class="calc-in">
+<div class="pct-head"><h3>${esc(u.between.title)}</h3><p>${esc(u.between.question)}</p></div>
 ${dateFields("start", u.start, u, { monthFirst: true, today: u.today })}
 ${dateFields("end", u.end, u, { monthFirst: true, today: u.today })}
 <label class="opt"><input type="checkbox" id="include-end"><span>${esc(u.includeEnd)}<small>${esc(u.includeEndHint)}</small></span></label>
@@ -713,6 +715,19 @@ ${row("weekend", u.weekend)}
 </dl>
 <p class="formula" id="formula" aria-label="${esc(u.formula)}"></p>
 <p class="status calc-status" id="status" role="status" aria-live="polite"></p>
+</div>
+</div>
+<div class="calc pct-card" id="shift">
+<div class="calc-in">
+<div class="pct-head"><h3>${esc(u.shift.title)}</h3><p>${esc(u.shift.question)}</p></div>
+${dateFields("base", u.base, u, { monthFirst: true, today: u.today })}
+<div class="seg seg-radio pct-dir" role="radiogroup" aria-label="${esc(u.opLabel)}">${u.ops.map(([v, l], i) => radio("op", v, l, i === 0)).join("")}</div>
+<div class="field"><label for="shift-days">${esc(u.shiftDays)}</label><input id="shift-days" class="input" type="text" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="${esc(u.shiftPh)}"></div>
+</div>
+<div class="calc-out">
+<div class="age-main"><span>${esc(u.shift.result)}</span><strong id="shift-out">-</strong><p id="shift-sub"></p></div>
+<p class="formula" id="shift-formula" aria-label="${esc(u.formula)}"></p>
+<p class="status calc-status" id="shift-status" role="status" aria-live="polite"></p>
 </div>
 </div>
 </section>`;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { between, weekdaysFrom, parseDateText, formatDate, formatLong, formatNumber, formatYmd, count, shiftDays } from "../src/date-diff.js";
+import { between, weekdaysFrom, parseDateText, formatDate, formatLong, formatNumber, formatYmd, count, shiftDays, offsetRows } from "../src/date-diff.js";
 import { addDays, weekday } from "../src/yas.js";
 
 const D = (y, m, d) => ({ y, m, d });
@@ -105,4 +105,12 @@ test("shiftDays moves a date across months, leap days and years", () => {
   assert.equal(shiftDays({ y: 9999, m: 12, d: 31 }, 1), null);
   assert.equal(shiftDays({ y: 1, m: 1, d: 1 }, -1), null);
   assert.equal(shiftDays({ y: 2026, m: 2, d: 30 }, 1), null);
+});
+
+test("offsetRows gives the dates before and after a day for each offset", () => {
+  const rows = offsetRows({ y: 2026, m: 12, d: 10 }, [90, 365]);
+  assert.deepEqual(rows, [
+    { n: 90, after: "Wed, March 10, 2027", before: "Fri, September 11, 2026" },
+    { n: 365, after: "Fri, December 10, 2027", before: "Wed, December 10, 2025" },
+  ]);
 });

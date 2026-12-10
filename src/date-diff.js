@@ -79,3 +79,12 @@ export function shiftDays(date, n) {
   const out = addDays(date, n);
   return isValidDate(out) ? out : null;
 }
+
+/** Day counts people search as "X days from today": a whole number of weeks, months or years, or a round number. */
+export const OFFSETS = Object.freeze([7, 14, 30, 45, 60, 90, 100, 120, 180, 365]);
+
+/** The dates `n` days after and before `from` for each offset, short-formatted with the weekday. */
+export function offsetRows(from, offsets = OFFSETS) {
+  const short = (date) => `${WEEKDAYS[weekday(date)].slice(0, 3)}, ${formatDate(date)}`;
+  return offsets.map((n) => ({ n, after: short(addDays(from, n)), before: short(addDays(from, -n)) }));
+}
