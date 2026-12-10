@@ -420,8 +420,26 @@ for (const width of [1440, 390]) {
   await page.click('[data-today="start"]');
   expect((await page.inputValue("#start-y")) === String(now[2]) && (await val("days")) === "0 days", `${label}: today button gave ${await val("days")}`);
 
+  expect((await page.inputValue("#base-y")) === String(now[2]) && (await page.inputValue("#base-m")) === String(now[0]), `${label}: base date not prefilled with today`);
+  await setDate("base", "12", "1", "2026");
+  await page.fill("#shift-days", "90");
+  expect((await val("shift-out")) === "March 1, 2027" && (await val("shift-sub")) === "Monday", `${label}: add gave ${await val("shift-out")} ${await val("shift-sub")}`);
+  expect((await val("shift-formula")) === "December 1, 2026 + 90 days = March 1, 2027", `${label}: add formula ${await val("shift-formula")}`);
+  await page.locator('label:has(input[name="op"][value="sub"]) span').click();
+  await page.fill("#shift-days", "30");
+  expect((await val("shift-out")) === "November 1, 2026" && (await val("shift-formula")).includes("- 30 days"), `${label}: sub gave ${await val("shift-out")}`);
+  await page.fill("#shift-days", "abc");
+  expect((await val("shift-out")) === "-" && (await val("shift-status")).length > 10, `${label}: bad shift not reported`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await page.isChecked('input[name="op"][value="sub"]'), `${label}: op not remembered`);
+  await page.locator('label:has(input[name="op"][value="add"]) span').click();
+  expect((await page.locator("#offsets tr[data-n]").count()) === 10, `${label}: offset table rows missing`);
+  const todayLong = await page.evaluate(() => new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }));
+  expect((await page.textContent("#offsets caption")).includes(todayLong), `${label}: offset table not counted from today (${todayLong})`);
+
   await setDate("start", "5", "15", "1990");
   await setDate("end", "7", "30", "2026");
+  await page.fill("#shift-days", "90");
   await page.screenshot({ path: `${shots}/en-days-${width}.png`, fullPage: true });
   await langMenu(page, label, "en", { en: DAYS, tr: GUN }, null);
   finish(errors, label);

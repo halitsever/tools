@@ -6,6 +6,7 @@ import { BAYRAMS, BAYRAM_NAMES, SOURCE_YEARS, countBusinessDays, yearTotal, form
 import { picksHtml, upcomingHtml, monthsHtml } from "../src/kalan.js";
 import { MONTHS as AYLAR, WEEKDAYS as GUNLER, addDays, weekday, formatDate as tarih } from "../src/yas.js";
 import { decimalHours, isExactHours } from "../src/saat.js";
+import { offsetRows, formatLong as enLong } from "../src/date-diff.js";
 import { MAX_BYTES, encodeText } from "../src/qr.js";
 import { entropyBits, searchTime, LOOKALIKE } from "../src/sifre.js";
 
@@ -237,10 +238,10 @@ export const TOOLS = [
     en: {
       path: "/days-between-dates/",
       name: "Days between dates",
-      blurb: "Counts the days between two dates and gives the exact years, months and days, with weeks, weekdays and an option to include the end date.",
+      blurb: "Counts the days between two dates in years, months and days, with weeks and weekdays, and adds or subtracts days from a date.",
       about: [
         "Pick two dates and see the time between them in years, months and days, along with the total days, weeks and weekdays.",
-        "It works as an age calculator between two dates too: enter a date of birth, or two of them for an age difference.",
+        "Add or subtract days to find the date 90 days from today or 30 days before a deadline. It works as an age calculator between two dates too.",
       ],
       demo: "yas",
       demoBefore: "From",
@@ -1955,6 +1956,16 @@ trYas.jsonLd = [toolPage("tr", trYas, yas), faqLd(trYas.faq)];
 
 const days = TOOLS[4];
 
+/** Built on the UTC date of the deploy; the page script recounts it from the visitor's own date. */
+function offsetTable() {
+  const [y, m, d] = new Date().toISOString().slice(0, 10).split("-").map(Number);
+  const from = { y, m, d };
+  const rows = offsetRows(from)
+    .map((r) => `<tr data-n="${r.n}"><th scope="row" class="n">${r.n}</th><td data-k="after">${r.after}</td><td data-k="before">${r.before}</td></tr>`)
+    .join("");
+  return `<div class="found-wrap hol-table offset-table"><table class="found" id="offsets" data-from="${y}-${m}-${d}"><caption>Counted from <span data-from-text>${enLong(from)}</span>, which is day 0.</caption><thead><tr><th scope="col" class="n">Days</th><th scope="col">From today</th><th scope="col">Before today</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
 const enDays = {
   kind: "tool",
   tool: "dates",
@@ -1965,13 +1976,30 @@ const enDays = {
   og: "days-between-dates",
   title: "Days Between Dates Calculator: Years, Months and Days",
   ogTitle: "Days between dates",
-  description: "Count the days between two dates, or get the exact years, months and days, like an age calculator between two dates. Weeks and weekdays included.",
+  description: "Count the days between two dates in years, months and days, or add and subtract days from a date. Weeks, weekdays and an age mode included.",
   h1: "How many days are between two dates?",
-  lede: "Pick a start date and an end date to see the time between them in years, months and days, with the total days, weeks and weekdays. The dates stay in this tab and are never sent anywhere.",
+  lede: "Pick a start date and an end date to see the time between them in years, months and days, with the total days, weeks and weekdays. The second calculator adds or subtracts days, for the date 90 days from today or 30 days before a deadline. The dates stay in this tab and are never sent anywhere.",
   ui: {
     toolLabel: "Days between dates calculator",
     start: "Start date",
     end: "End date",
+    base: "Date",
+    between: {
+      title: "Days between two dates",
+      question: "Example: how many days from May 15, 1990 to July 30, 2026?",
+    },
+    shift: {
+      title: "Add or subtract days",
+      question: "Example: what date is 90 days from today?",
+      result: "Resulting date",
+    },
+    opLabel: "Add or subtract days",
+    ops: [
+      ["add", "Add days"],
+      ["sub", "Subtract days"],
+    ],
+    shiftDays: "Number of days",
+    shiftPh: "For example 90",
     day: "Day",
     month: "Month",
     year: "Year",
@@ -1997,6 +2025,12 @@ const enDays = {
       formulaDays: "{anchor} + {span} = {until}",
       dayAfter: "{date} (the day after the end date)",
       formulaWeeks: "{days} = {weeks}, {rest}",
+      formulaAdd: "{base} + {n} = {out}",
+      formulaSub: "{base} - {n} = {out}",
+      badBase: "Enter the date as a month, a day and a four-digit year.",
+      needBase: "Enter the date too.",
+      badShift: "Enter the number of days as a whole number, like 90.",
+      shiftOutOfRange: "The resulting date has to fall between the years 1 and 9999.",
       badStart: "Enter the start date as a month, a day and a four-digit year, for example May 15, 1990.",
       badEnd: "Enter the end date as a month, a day and a four-digit year.",
       needStart: "Enter the start date too.",
@@ -2016,6 +2050,16 @@ const enDays = {
         "Years, months and days come from the calendar itself, not from dividing the total by 365 or 30. The calculator adds whole years and months to the start date, then counts the days that are left. May 15, 1990 to July 30, 2026 is 36 years and 2 months to July 15, 2026, plus 15 days. That is 13,225 days in all, or 1,889 weeks and 2 days.",
         "Weekdays are the Mondays to Fridays among those days and weekend days are the Saturdays and Sundays. Public holidays differ by country and are not taken off, so for business days subtract the holidays that fall in the range yourself.",
       ],
+    },
+    {
+      id: "add",
+      title: "Add or subtract days from a date",
+      paragraphs: [
+        "The second calculator moves a date forward or back by a number of days and names the weekday it lands on. The date you start from is day 0, so 1 day from today is tomorrow, and 90 days from Tuesday, December 1, 2026 is Monday, March 1, 2027. Counting back 30 days from the same date gives Sunday, November 1, 2026.",
+        `It counts the same way as the days between two dates above: from the starting date to the result is always exactly the number of days you entered. US federal courts count deadlines like this too. Rule 6(a) of the ${a("https://www.law.cornell.edu/rules/frcp/rule_6", "Federal Rules of Civil Procedure")} leaves out the day of the event, counts weekends and holidays, and moves a deadline that ends on a Saturday, Sunday or legal holiday to the next business day. Contracts and other laws can set their own rule, so read the wording when a date matters.`,
+        "The table gives the date for the day counts people look up most, forward from today and back from today.",
+      ],
+      html: offsetTable(),
     },
     {
       id: "age",
@@ -2049,6 +2093,14 @@ const enDays = {
     {
       q: "How many weeks are between two dates?",
       a: "The Weeks row divides the total days by 7 and shows what is left over. November 30, 2026 to January 1, 2027 is 32 days, which is 4 weeks and 4 days.",
+    },
+    {
+      q: "What date is 90 days from today?",
+      a: "Use Add or subtract days: the date starts as today, so type 90 and the result shows the date and its weekday. The table under Add or subtract days from a date lists 7 to 365 days from today and the same number of days back.",
+    },
+    {
+      q: "Is the start date counted when adding days?",
+      a: "No. The start date is day 0, so adding 1 day gives the next day and adding 7 days gives the same weekday a week later. Counting the days between the start date and the result gives back the number you added.",
     },
     {
       q: "Can it count business days?",
