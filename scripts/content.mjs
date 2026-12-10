@@ -3,6 +3,7 @@ import { flipText, FLIP_TABLE } from "../src/flip.js";
 import { toSymbolic } from "../src/chmod.js";
 import { STOPWORDS } from "../src/frequency.js";
 import { BAYRAMS, BAYRAM_NAMES, SOURCE_YEARS, countBusinessDays, yearTotal, formatValue } from "../src/is-gunu.js";
+import { picksHtml, upcomingHtml, monthsHtml } from "../src/kalan.js";
 import { MONTHS as AYLAR, WEEKDAYS as GUNLER, addDays, weekday, formatDate as tarih } from "../src/yas.js";
 import { decimalHours, isExactHours } from "../src/saat.js";
 import { MAX_BYTES, encodeText } from "../src/qr.js";
@@ -875,6 +876,39 @@ export const TOOLS = [
       demoFromText: "16 karakter\nharf, rakam, sembol",
       demoAfter: "Şifre",
       demoToText: "q7#Lm2v!Xe9@tPz4\n104 bit",
+    },
+  },
+  {
+    id: "kac-gun-kaldi",
+    en: {
+      path: "/tr/kac-gun-kaldi/",
+      lang: "tr",
+      name: "Days left countdown (Turkish)",
+      blurb: "Counts the days left from today to any date, with Turkish public holidays, bayrams and school dates ready to pick. In Turkish.",
+      about: [
+        "Pick a date and see how many days, weeks and weekdays are left from today, with a live clock to midnight of that day.",
+        "Turkish holidays, the next bayrams and the 2026-2027 school calendar are one click away. The page is in Turkish only.",
+      ],
+      demo: "yas",
+      demoBefore: "From 8 December 2026",
+      demoBirth: "8 February 2027",
+      demoAfter: "Days left",
+      demoAge: "62 days",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/kac-gun-kaldi/",
+      name: "Kaç gün kaldı",
+      blurb: "Bugünden bir tarihe kaç gün kaldığını sayar, saat saat geri sayar. Tatil ve okul tarihlerini tek tıkla seçebilirsin.",
+      about: [
+        "Tarihi yaz ya da hazır günlerden birini seç. Kalan günün yanında hafta sayısı ve o günün başına kadar saniye saniye geri sayım çıkıyor.",
+        "Önümüzdeki dört ayın her günü, kaç gün kaldığıyla birlikte takvimde duruyor. Bir güne dokununca sayım o tarihe geçiyor.",
+      ],
+      demo: "yas",
+      demoBefore: "8 Aralık 2026'dan",
+      demoBirth: "8 Şubat 2027",
+      demoAfter: "Kalan",
+      demoAge: "62 gün",
     },
   },
 ];
@@ -4735,6 +4769,7 @@ const trGun = {
       paragraphs: [
         "Başlangıcı bugün bırak, bitiş kutusuna beklediğin günü yaz. Çıkan sayı bugünden o tarihe kalan gündür, kaç hafta ve kaç ay kaldığı da yanında yazıyor. 8 Aralık 2026'dan 21 Şubat 2027'ye 75 gün, yani 10 hafta 5 gün kalıyor.",
         "Sayıma bugün girmez, yarına 1 gün kalmıştır. Hedef günü de saymak istersen Bitiş gününü de say kutusunu işaretle. Yılbaşına kalan süre için bitişe 1 Ocak 2027 yaz. 8 Aralık'tan yılbaşına 24 gün var.",
+        'Tek bir tarihe geri sayım için <a href="/tr/kac-gun-kaldi/">Kaç gün kaldı</a> sayfası daha kısa yol. Tatil ve okul tarihleri orada hazır, önümüzdeki dört ayın her günü de kalan gün sayısıyla takvimde duruyor.',
         `Bayramlar ay takvimine bağlı olduğundan her yıl başka bir güne denk geliyor. ${a("https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=159", "Diyanet'in 2027 takvimine")} göre Ramazan Bayramı 9 Mart'ta, Kurban Bayramı 16 Mayıs'ta başlıyor; iki bayramın ilk günleri arasında 68 gün var.`,
       ],
       note: "Bayram tarihleri 8 Aralık 2026'da Diyanet'in 2027 resmî tatil günleri sayfasından kontrol edildi.",
@@ -4799,7 +4834,7 @@ const trGun = {
     },
     {
       q: "Bir tarihe kaç gün kaldı?",
-      a: "Başlangıç tarihi sayfa açılınca bugüne ayarlanır. Bitiş kutusuna hedef tarihi yazınca kalan gün sayısı, kaç hafta ve kaç hafta içi gün kaldığı çıkar.",
+      a: 'Başlangıç tarihi sayfa açılınca bugüne ayarlanır. Bitiş kutusuna hedef tarihi yazınca kalan gün sayısı, kaç hafta ve kaç hafta içi gün kaldığı çıkar. Yalnızca geri sayım istiyorsan <a href="/tr/kac-gun-kaldi/">Kaç gün kaldı</a> sayfası tatil ve okul tarihlerini hazır getiriyor.',
     },
     {
       q: "Hafta ve ay olarak verilen süre kaç gün eder?",
@@ -4832,6 +4867,148 @@ const trGun = {
   ],
 };
 trGun.jsonLd = [toolPage("tr", trGun, days), faqLd(trGun.faq)];
+
+const kalan = TOOLS.find((t) => t.id === "kac-gun-kaldi");
+const KALAN_SRC = {
+  meb: "https://www.meb.gov.tr/2026-2027-egitim-ogretim-yili-takvimi-aciklandi/haber/41057/tr",
+  diyanet: "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=159",
+};
+
+/** The deploy's day in Turkey; the page script recounts everything on the visitor's own day. */
+const buildDay = (() => {
+  const [y, m, d] = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" }).split("-").map(Number);
+  return { y, m, d };
+})();
+const buildToday = `Bugün: ${tarih(buildDay)} ${GUNLER[weekday(buildDay)]}`;
+
+const trKalan = {
+  kind: "tool",
+  tool: "kalan",
+  script: "kac-gun-kaldi.js",
+  lang: "tr",
+  path: kalan.tr.path,
+  og: "kac-gun-kaldi",
+  title: "Kaç gün kaldı hesaplama: bugünden tarihe geri sayım",
+  ogTitle: "Kaç gün kaldı",
+  description: "Bir tarihe bugünden kaç gün ve kaç saat kaldığını hesapla. Yılbaşı, bayram ve okul tarihleri hazır; dört aylık takvimde her güne kalan gün sayısı yazıyor.",
+  h1: "Bir tarihe kaç gün kaldı?",
+  lede: "Tarihi yaz ya da hazır günlerden birini seç, bugünden o güne kaç gün kaldığını gör. Kalan süre hafta ve ay olarak da yazıyor, saat satırı o günün başına kadar saniye saniye geri sayıyor. Tatillere ve okul tarihlerine kalan günler aşağıdaki tabloda, önümüzdeki dört ayın her günü de takvimde. Seçtiğin tarih hiçbir yere gönderilmez.",
+  ui: {
+    toolLabel: "Kaç gün kaldı hesaplama",
+    title: "Hedef tarih",
+    todayText: buildToday,
+    target: "Tarih",
+    day: "Gün",
+    month: "Ay",
+    year: "Yıl",
+    dayPh: "GG",
+    monthPh: "Ay seç",
+    yearPh: "YYYY",
+    months: AYLAR,
+    picks: "Hazır tarihler",
+    picksHtml: picksHtml(buildDay, 8),
+    weeks: "Hafta",
+    ymd: "Ay ve gün",
+    weekdays: "Hafta içi gün (pazartesi-cuma)",
+    clock: "Saatiyle kalan süre",
+    clockHint: "Hedef günün 00.00'ına kadar",
+    noscript: "Bu hesaplayıcı JavaScript ister. Elle saymak için bu ayda kalan günleri al, aradaki tam ayların gün sayılarını ekle, hedef tarihin ayın kaçı olduğunu da üstüne koy.",
+    messages: {
+      days: "{n} gün",
+      leftLabel: "Kalan gün",
+      passedLabel: "Geçen gün",
+      today: "Bugün",
+      on: "{date} {day} gününe kalan süre.",
+      passedOn: "{date} {day} geride kaldı.",
+      weeks: "{w} hafta",
+      weeksDays: "{w} hafta {d} gün",
+      yearPart: "{n} yıl",
+      monthPart: "{n} ay",
+      clock: "{d} gün {h} saat {m} dakika {s} saniye",
+      todayIs: "Bugün: {date} {day}",
+      badDate: "Tarihi gün, ay ve dört haneli yıl olarak gir, örneğin 8 Şubat 2027.",
+      noSuchDay: "{month} {year} {days} gün çekiyor, bu ayda o gün yok.",
+      outOfRange: "Tarih 1 ile 9999 yılları arasında kalmalı.",
+    },
+  },
+  sections: [
+    {
+      id: "yaklasan",
+      title: "Yaklaşan tatillere ve okul tarihlerine kaç gün kaldı?",
+      paragraphs: [
+        "Tablo resmî tatilleri, sıradaki iki bayramı ve bu eğitim yılının okul tarihlerini en yakından başlayarak sıralıyor. Sayılar her gün kendiliğinden güncelleniyor, geçen tarih listeden düşüyor ve yerine bir sonraki yılınki geliyor.",
+      ],
+      html: `<div class="found-wrap hol-table kalan-list"><table class="found"><caption>Kalan gün sayısı, bugün sayılmadan.</caption><thead><tr><th scope="col">Gün</th><th scope="col" class="kalan-when">Tarih</th><th scope="col" class="n">Kalan</th></tr></thead><tbody id="upcoming-body">${upcomingHtml(buildDay)}</tbody></table></div>`,
+      note: "Bayram tarihleri Diyanet'in resmî tatil listelerinden, okul tarihleri MEB'in 2026-2027 çalışma takviminden 10 Aralık 2026'da kontrol edildi.",
+    },
+    {
+      id: "takvim",
+      title: "Önümüzdeki aylarda her güne kaç gün kaldı",
+      paragraphs: ["Her günün altında bugünden o güne kalan gün yazıyor. Bir güne dokunursan hesaplayıcı o tarihe geçiyor, kalan süreyi hafta ve saat olarak da görüyorsun. Geçmiş günler soluk duruyor."],
+      html: `<div class="kalan-months" id="months">${monthsHtml(buildDay, 4)}</div>`,
+    },
+    {
+      id: "nasil",
+      title: "Kalan gün nasıl sayılır?",
+      paragraphs: [
+        "Kalan gün, bugünden hedef tarihe takvimde kaç gün ilerleneceğidir. Bugün sayılmaz: yarına 1 gün, haftaya bugüne 7 gün kalmıştır. 10 Aralık 2026'dan 1 Ocak 2027'ye 22 gün var, bu da 3 hafta 1 gün eder.",
+        "Hedef günü de saymak istersen sonuca 1 ekle. Yılbaşı gecesi sorulduğunda çoğu kişi 31 Aralık'ı kasteder, o güne 1 Ocak'tan bir gün az kalır.",
+        `Ay satırı takvime bakar: 10 Aralık'tan 8 Şubat 2027'ye 1 ay 29 gün var, toplam 60 gün. Hafta içi satırı aradaki pazartesi-cuma günlerini sayar, resmî tatilleri düşmez. Tatilleri de düşen sayım için <a href="/tr/is-gunu-hesaplama/">İş günü hesaplama</a> sayfasına bak.`,
+        "Saat satırı hedef günün gece yarısına, yani 00.00'ına kadar kalan süreyi saniye saniye sayıyor. Sayım bu cihazın saatini kullanıyor.",
+      ],
+    },
+    {
+      id: "okul",
+      title: "Karneye, yarıyıl tatiline ve okulların açılmasına kaç gün kaldı?",
+      paragraphs: [
+        `${a(KALAN_SRC.meb, "MEB'in 2026-2027 çalışma takvimine")} göre birinci dönem 22 Ocak 2027 Cuma günü bitiyor. Yarıyıl tatili 25 Ocak Pazartesi başlayıp 5 Şubat Cuma günü sona eriyor, ikinci dönem 8 Şubat 2027 Pazartesi açılıyor.`,
+        "İkinci dönem ara tatili 8-12 Mart 2027 arasında. Ramazan Bayramı da 9 Mart'ta başladığı için bu yıl ara tatil bayramla aynı haftaya denk geliyor. Okullar 25 Haziran 2027 Cuma günü kapanıyor.",
+      ],
+      note: "Okul tarihleri 10 Aralık 2026'da meb.gov.tr'deki duyurudan kontrol edildi.",
+    },
+    {
+      id: "bayram",
+      title: "Bayramlara kaç gün kaldı?",
+      paragraphs: [
+        `Ramazan ve Kurban bayramları ay takvimine göre belirlendiği için her yıl yaklaşık 11 gün öne kayıyor. ${a(KALAN_SRC.diyanet, "Diyanet'in 2027 listesine")} göre Ramazan Bayramı 9-11 Mart, Kurban Bayramı 16-19 Mayıs 2027'de. Arefe günleri 8 Mart ve 15 Mayıs, ikisinde de öğleden sonra tatil.`,
+        `Tabloda bayramın ilk günü yer alıyor. Sabit tarihli tatiller ${a(GUN_SRC.tatil, "2429 sayılı Kanun'dan")} geliyor: 1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos ve 29 Ekim.`,
+      ],
+      note: "Bayram tarihleri 10 Aralık 2026'da Diyanet'in 2027 resmî tatil günleri sayfasından kontrol edildi.",
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Yılbaşına kaç gün kaldı?",
+      a: "Hazır tarihlerden Yılbaşı'nı seç, sayım 1 Ocak'a geçer. 10 Aralık 2026'dan 1 Ocak 2027'ye 22 gün var. Yılbaşı gecesi, yani 31 Aralık için bu sayıdan 1 çıkar.",
+    },
+    {
+      q: "Karneye ve yarıyıl tatiline kaç gün kaldı?",
+      a: "MEB takvimine göre birinci dönem 22 Ocak 2027 Cuma günü bitiyor, yarıyıl tatili 25 Ocak'ta başlıyor. İkinci dönem 8 Şubat 2027'de açılıyor. Bu tarihleri hazır düğmelerden seçebilir, tabloda da görebilirsin.",
+    },
+    {
+      q: "Ramazan Bayramı'na kaç gün kaldı?",
+      a: "Diyanet'in 2027 listesine göre Ramazan Bayramı 9 Mart 2027 Salı günü başlıyor, arefe 8 Mart. 10 Aralık 2026'dan bayramın ilk gününe 89 gün var.",
+    },
+    {
+      q: "Bugün de sayılıyor mu?",
+      a: "Hayır. Sayım yarından başlıyor, yarına 1 gün kalmıştır. Hedef günü de saymak istersen sonuca 1 ekle.",
+    },
+    {
+      q: "İki tarih arasında kaç gün olduğunu nasıl bulurum?",
+      a: 'Başlangıç bugün değilse <a href="/tr/gun-hesaplama/">Gün hesaplama</a> sayfasını kullan. İki tarihi yazınca aradaki gün sayısı yıl ve ay olarak da çıkıyor, tarihe gün ekleyip çıkarmak da orada.',
+    },
+    {
+      q: "Kaç iş günü kaldı?",
+      a: 'Hafta içi satırı pazartesi-cuma günlerini sayar ama resmî tatilleri düşmez. Hafta sonu ve tatiller hariç sayım için <a href="/tr/is-gunu-hesaplama/">İş günü hesaplama</a> sayfasını kullan, arefeyi yarım gün sayar.',
+    },
+    {
+      q: "Seçtiğim tarih bir yere kaydediliyor mu?",
+      a: "Hayır. Hesap bu sekmede yapılır, tarih hiçbir sunucuya gönderilmez ve saklanmaz. Seçtiğin tarih adres çubuğunda # işaretinden sonra yazar, bağlantıyı paylaşırsan aynı tarih açılır; bu kısım da sunucuya gitmez. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, seçtiğin tarihi görmez.",
+    },
+  ],
+};
+trKalan.jsonLd = [toolPage("tr", trKalan, kalan), faqLd(trKalan.faq)];
 
 const isGunu = TOOLS.find((t) => t.id === "is-gunu-hesaplama");
 const ISG_SRC = {
@@ -5822,7 +5999,7 @@ const trSifre = {
 trSifre.jsonLd = [toolPage("tr", trSifre, sifreTool), faqLd(trSifre.faq)];
 
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun, trIsGunu, trSaat, trKura, trQr, trSifre],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun, trKalan, trIsGunu, trSaat, trKura, trQr, trSifre],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

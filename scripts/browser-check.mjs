@@ -8,6 +8,8 @@ import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { upcoming } from "../src/kalan.js";
+import { addDays as shiftDate } from "../src/yas.js";
 
 const root = fileURLToPath(new URL("../_site/", import.meta.url));
 const shots = process.argv[2] ?? "shots";
@@ -51,6 +53,7 @@ const YUZDE = "/tr/yuzde-hesaplama/";
 const ORTALAMA = "/tr/ortalama-hesaplama/";
 const GUN = "/tr/gun-hesaplama/";
 const ISG = "/tr/is-gunu-hesaplama/";
+const KALAN = "/tr/kac-gun-kaldi/";
 const SAAT = "/tr/saat-hesaplama/";
 const KURA = "/tr/kura-cekme/";
 const QR = "/tr/qr-kod-olusturma/";
@@ -1682,12 +1685,57 @@ for (const width of [1280, 390]) {
   await dark.context.close();
 }
 
+for (const width of [1440, 390]) {
+  const label = `kalan ${width}`;
+  const { context, page, errors } = await open(width, KALAN, label);
+  const val = (id) => page.textContent(`#${id}`);
+  const setDate = async (date) => {
+    await page.fill("#target-d", String(date.d));
+    await page.selectOption("#target-m", String(date.m));
+    await page.fill("#target-y", String(date.y));
+  };
+  const now = new Date();
+  const today = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+  const first = upcoming(today)[0];
+  expect((await page.inputValue("#target-d")) === String(first.date.d) && (await page.inputValue("#target-y")) === String(first.date.y), `${label}: default target is not ${first.name}`);
+  expect((await page.locator("#picks button").count()) === 8 && (await page.locator("#upcoming-body tr").count()) >= 9, `${label}: presets or upcoming table`);
+  expect((await page.locator("#months table").count()) === 4, `${label}: month grids`);
+  expect((await page.locator('a[href="/tr/gun-hesaplama/"]').count()) >= 1 && (await page.locator(`a[href="${ISG}"]`).count()) >= 1, `${label}: no links to the date tools`);
+
+  await setDate(shiftDate(today, 60));
+  expect((await val("left-main")) === "60 gün" && (await val("weeks")) === "8 hafta 4 gün", `${label}: 60 days gave ${await val("left-main")} ${await val("weeks")}`);
+  expect((await val("clock")).startsWith("59 gün "), `${label}: clock gave ${await val("clock")}`);
+  expect((await page.evaluate(() => location.hash)).length === 11, `${label}: hash not written`);
+  await setDate(shiftDate(today, 1));
+  expect((await val("left-main")) === "1 gün" && (await val("ym")) === "1 gün", `${label}: tomorrow gave ${await val("left-main")} ${await val("ym")}`);
+  await setDate(shiftDate(today, -9));
+  expect((await val("left-main")) === "9 gün" && (await val("main-label")) === "Geçen gün", `${label}: past date gave ${await val("main-label")} ${await val("left-main")}`);
+  await setDate({ y: 2027, m: 2, d: 31 });
+  expect((await val("left-main")) === "-" && (await val("status")).includes("28 gün"), `${label}: missing day not reported`);
+
+  const day = page.locator("#months table").nth(1).locator("button").first();
+  const shown = await day.locator(".l").textContent();
+  await day.click();
+  expect((await val("left-main")) === shown, `${label}: calendar click gave ${await val("left-main")}, cell says ${shown}`);
+  await page.locator("#picks button").first().click();
+  expect((await page.inputValue("#target-d")) === String(first.date.d), `${label}: preset click`);
+
+  await page.goto("about:blank");
+  await page.goto(`${base}${KALAN}#2030-01-01`, { waitUntil: "networkidle" });
+  expect((await page.inputValue("#target-y")) === "2030" && (await page.inputValue("#target-d")) === "1", `${label}: hash date not loaded`);
+  await page.goto(base + KALAN, { waitUntil: "networkidle" });
+  await page.screenshot({ path: `${shots}/tr-kalan-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: "/", tr: KALAN }, null);
+  finish(errors, label);
+  await context.close();
+}
+
 for (const path of OTHER) {
   for (const width of [1440, 390]) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 24, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 25, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${path === "/tr/" ? GUN : DAYS}"]`).count()) === 1, `${label}: index does not link days between dates`);
@@ -1705,6 +1753,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/ortalama-hesaplama/"]').count()) === 1, `${label}: index does not link ortalama hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${ISG}"]`).count()) === 1, `${label}: index does not link iş günü hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SAAT}"]`).count()) === 1, `${label}: index does not link saat hesaplama`);
+    if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${KALAN}"]`).count()) === 1, `${label}: index does not link kaç gün kaldı`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${KURA}"]`).count()) === 1, `${label}: index does not link kura çekme`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${QR}"]`).count()) === 1 && (await page.locator(".tool-card .demo-qr svg path").count()) === 1, `${label}: index does not link QR kod oluşturma`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SIFRE}"]`).count()) === 1, `${label}: index does not link şifre oluşturucu`);

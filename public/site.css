@@ -2965,3 +2965,117 @@ ol.kura-nums li::before {
     transition: none !important;
   }
 }
+
+/* kaç gün kaldı: four month grids, two per row on wide screens, each day a button with its count */
+.kalan-picks .btn {
+  font-family: inherit;
+}
+
+.kalan-list {
+  max-width: 46em;
+}
+
+.kalan-months {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 32px;
+  margin-top: 24px;
+}
+
+.kalan-cal {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.kalan-cal caption {
+  padding-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.kalan-cal th {
+  padding: 4px 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.kalan-cal td {
+  padding: 2px;
+  text-align: center;
+}
+
+.kalan-cal button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 6px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.kalan-cal button:hover {
+  background: var(--muted);
+}
+
+.kalan-cal button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.kalan-cal .d {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kalan-cal .l {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.kalan-cal .gone {
+  padding: 8px 0;
+  color: var(--muted-foreground);
+  opacity: 0.5;
+}
+
+@media (max-width: 833px) {
+  .kalan-months {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.kalan-list td.n {
+  white-space: nowrap;
+}
+
+.kalan-date {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .kalan-list .kalan-when {
+    display: none;
+  }
+
+  .kalan-list th[scope="row"] {
+    white-space: normal;
+  }
+
+  .kalan-date {
+    display: block;
+    margin-top: 2px;
+    color: var(--foreground);
+    font-weight: 400;
+  }
+}

@@ -852,6 +852,31 @@ ${row("dur-months", u.convert.asMonths)}
 </section>`;
 }
 
+/** Days left: one date, presets for the next holidays and school dates, the count and a live clock. The preset buttons come prerendered from content.mjs. */
+function kalanTool(page) {
+  const u = page.ui;
+  const row = (id, label) => `<div class="calc-row"><dt>${esc(label)}</dt><dd id="${id}">-</dd></div>`;
+  return `<section class="tool pct kalan" aria-label="${esc(u.toolLabel)}">
+<div class="calc pct-card" id="countdown">
+<div class="calc-in">
+<div class="pct-head"><h3>${esc(u.title)}</h3><p id="today-text">${esc(u.todayText)}</p></div>
+${dateFields("target", u.target, u)}
+<div class="field"><span class="field-label" id="picks-label">${esc(u.picks)}</span><div class="presets kalan-picks" id="picks" role="group" aria-labelledby="picks-label">${u.picksHtml}</div></div>
+</div>
+<div class="calc-out">
+<div class="age-main"><span id="main-label">${esc(u.messages.leftLabel)}</span><strong id="left-main">-</strong><p id="target-long"></p></div>
+<dl>
+${row("weeks", u.weeks)}
+${row("ym", u.ymd)}
+${row("weekdays", u.weekdays)}
+<div class="calc-row"><dt>${esc(u.clock)}<small>${esc(u.clockHint)}</small></dt><dd id="clock">-</dd></div>
+</dl>
+<p class="status calc-status" id="status" role="status" aria-live="polite"></p>
+</div>
+</div>
+</section>`;
+}
+
 /** Holiday rows for one result; the page script fills the body and keeps the wrapper hidden while it is empty. */
 function holTable(id, title, u) {
   return `<div class="found-wrap isg-hol" id="${id}-wrap" hidden><table class="found"><caption>${esc(title)}</caption><thead><tr><th scope="col">${esc(u.holDate)}</th><th scope="col">${esc(u.holName)}</th><th scope="col">${esc(u.holEffect)}</th></tr></thead><tbody id="${id}-body"></tbody></table><p class="isg-more" id="${id}-more"></p></div>`;
@@ -1081,7 +1106,7 @@ ${row("time", u.time, u.timeNote)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, isgunu: isgunuTool, saat: saatTool, kura: kuraTool, qr: qrTool, sifre: sifreTool };
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, kalan: kalanTool, isgunu: isgunuTool, saat: saatTool, kura: kuraTool, qr: qrTool, sifre: sifreTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -1252,7 +1277,7 @@ function manifest(lang) {
   };
 }
 
-const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "sure.js", "gun-hesaplama.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "qr.js", "qr-payload.js", "qr-kod-olusturma.js", "sifre.js", "sifre-olusturucu.js", "nav.js"];
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "sure.js", "gun-hesaplama.js", "kalan.js", "kac-gun-kaldi.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "qr.js", "qr-payload.js", "qr-kod-olusturma.js", "sifre.js", "sifre-olusturucu.js", "nav.js"];
 const sha = (...parts) => {
   const h = createHash("sha256");
   for (const p of parts) h.update(p);
