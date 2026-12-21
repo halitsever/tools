@@ -6,7 +6,6 @@ import { BAYRAMS, BAYRAM_NAMES, SOURCE_YEARS, countBusinessDays, yearTotal, form
 import { picksHtml, upcomingHtml, monthsHtml } from "../src/kalan.js";
 import { MONTHS as AYLAR, WEEKDAYS as GUNLER, addDays, weekday, formatDate as tarih } from "../src/yas.js";
 import { decimalHours, isExactHours } from "../src/saat.js";
-import { offsetRows, formatLong as enLong } from "../src/date-diff.js";
 import { MAX_BYTES, encodeText } from "../src/qr.js";
 import { entropyBits, searchTime, LOOKALIKE } from "../src/sifre.js";
 
@@ -238,10 +237,10 @@ export const TOOLS = [
     en: {
       path: "/days-between-dates/",
       name: "Days between dates",
-      blurb: "Counts the days between two dates in years, months and days, with weeks and weekdays, and adds or subtracts days from a date.",
+      blurb: "Counts the days between two dates and gives the exact years, months and days, with weeks, weekdays and an option to include the end date.",
       about: [
         "Pick two dates and see the time between them in years, months and days, along with the total days, weeks and weekdays.",
-        "Add or subtract days to find the date 90 days from today or 30 days before a deadline. It works as an age calculator between two dates too.",
+        "It works as an age calculator between two dates too: enter a date of birth, or two of them for an age difference.",
       ],
       demo: "yas",
       demoBefore: "From",
@@ -1804,24 +1803,6 @@ const LAW = {
   tbk: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6098&MevzuatTur=1&MevzuatTertip=5",
 };
 
-/** Age reached this year per birth year; the page script redraws it when the calendar year has moved past the build. */
-function ageTable() {
-  const year = new Date().getFullYear();
-  const decades = [];
-  for (let d = 1940; d <= 2020; d += 10) decades.push(d);
-  const head = Array.from({ length: 10 }, (_, i) => `<th scope="col" class="n">${i}</th>`).join("");
-  const rows = decades
-    .map((d) => {
-      const cells = Array.from({ length: 10 }, (_, i) => {
-        const age = year - (d + i);
-        return `<td class="n" data-born="${d + i}">${age >= 1 ? age : ""}</td>`;
-      }).join("");
-      return `<tr><th scope="row">${d}'${[0, 20, 50, 70, 80].includes(d % 100) ? "ler" : "lar"}</th>${cells}</tr>`;
-    })
-    .join("");
-  return `<div class="found-wrap hol-table yas-table"><table class="found" id="yas-tablo" data-year="${year}"><caption><span data-year-text>${year}</span> yılında doldurulan yaş. Satırdan doğum yılının onluğunu, sütundan son hanesini bul.</caption><thead><tr><th scope="col">Doğum yılı</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
-}
-
 const trYas = {
   kind: "tool",
   tool: "yas",
@@ -1829,9 +1810,9 @@ const trYas = {
   lang: "tr",
   path: yas.tr.path,
   og: "yas-hesaplama",
-  title: "Yaş hesaplama: kaç yaşındayım? Doğum yılı ve yaş tablosu",
+  title: "Yaş hesaplama: kaç yaşındayım? Yıl, ay ve gün olarak",
   ogTitle: "Yaş hesaplama",
-  description: "Doğum tarihini gir, yaşını yıl, ay ve gün olarak gör. Hangi yıl doğanın bu yıl kaç yaşına bastığını tablodan oku, doğum gününe kalan günü öğren.",
+  description: "Doğum tarihini gir, yaşını yıl, ay ve gün olarak gör. Doğum gününe kaç gün kaldığını, kaç gün yaşadığını ve hangi gün doğduğunu da gösterir.",
   h1: "Doğum tarihinden yaş hesaplama",
   lede: "Doğum tarihini yaz, yaş yıl, ay ve gün olarak hemen çıksın. Bugün yerine geçmişte ya da ileride bir tarihi de esas alabilirsin. Hesap bu sekmede yapılır; girdiğin tarih hiçbir yere gönderilmez, saklanmaz.",
   ui: {
@@ -1910,25 +1891,12 @@ const trYas = {
       ],
       note: "Kanun maddeleri 30 Kasım 2026'da mevzuat.gov.tr'deki güncel metinlerden kontrol edildi.",
     },
-    {
-      id: "tablo",
-      title: "Doğum yılına göre yaş tablosu",
-      paragraphs: [
-        "Bir yıl doğanların bu yıl kaç yaşına bastığını tablodan okuyabilirsin. Satırda doğum yılının onluğunu, sütunda son hanesini bul: 1995 doğumlu biri için 1990'lar satırına, 5 sütununa bakarsın. Hücredeki sayı, doğum günü bu yıl geldiyse doldurduğu yaştır. Doğum günü daha gelmediyse bir eksiğini al.",
-        "Tablo ters yönde de okunur. Yaşını bildiğin birinin kaç doğumlu olduğunu bulmak için o sayıyı tabloda ara, satırın onluğuna sütunun hanesini ekle. Doğum günü bu yıl henüz gelmediyse bulduğun yılın bir öncesinde doğmuştur. Tablo sayfayı açtığın yıla göre hesaplanıyor, ay ve günüyle tam yaş içinse yukarıdaki hesaplayıcıya doğum tarihini yaz.",
-      ],
-      html: ageTable(),
-    },
   ],
   faqTitle: "Sık sorulanlar",
   faq: [
     {
       q: "Kaç yaşındayım, elle nasıl hesaplarım?",
       a: "İçinde bulunduğun yıldan doğum yılını çıkar. Bu yılki doğum günün henüz gelmediyse sonuçtan 1 düş. 1990 doğumlu biri 2026'da doğum gününden sonra 36, öncesinde 35 yaşındadır. Ay ve günü de bilmek istiyorsan son doğum gününden bu yana dolan tam ayları, sonra artan günleri say.",
-    },
-    {
-      q: "Kaç yaşında olan biri kaç doğumludur?",
-      a: "İçinde bulunduğun yıldan yaşı çıkar. Doğum günü bu yıl geçtiyse çıkan sayı doğum yılıdır, geçmediyse bir eksiği. 2026'da 29 yaşında olan biri doğum günü geçtiyse 1997, geçmediyse 1996 doğumludur.",
     },
     {
       q: "Doğum günüme kaç gün kaldı?",
@@ -1956,16 +1924,6 @@ trYas.jsonLd = [toolPage("tr", trYas, yas), faqLd(trYas.faq)];
 
 const days = TOOLS[4];
 
-/** Built on the UTC date of the deploy; the page script recounts it from the visitor's own date. */
-function offsetTable() {
-  const [y, m, d] = new Date().toISOString().slice(0, 10).split("-").map(Number);
-  const from = { y, m, d };
-  const rows = offsetRows(from)
-    .map((r) => `<tr data-n="${r.n}"><th scope="row" class="n">${r.n}</th><td data-k="after">${r.after}</td><td data-k="before">${r.before}</td></tr>`)
-    .join("");
-  return `<div class="found-wrap hol-table offset-table"><table class="found" id="offsets" data-from="${y}-${m}-${d}"><caption>Counted from <span data-from-text>${enLong(from)}</span>, which is day 0.</caption><thead><tr><th scope="col" class="n">Days</th><th scope="col">From today</th><th scope="col">Before today</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-}
-
 const enDays = {
   kind: "tool",
   tool: "dates",
@@ -1976,30 +1934,13 @@ const enDays = {
   og: "days-between-dates",
   title: "Days Between Dates Calculator: Years, Months and Days",
   ogTitle: "Days between dates",
-  description: "Count the days between two dates in years, months and days, or add and subtract days from a date. Weeks, weekdays and an age mode included.",
+  description: "Count the days between two dates, or get the exact years, months and days, like an age calculator between two dates. Weeks and weekdays included.",
   h1: "How many days are between two dates?",
-  lede: "Pick a start date and an end date to see the time between them in years, months and days, with the total days, weeks and weekdays. The second calculator adds or subtracts days, for the date 90 days from today or 30 days before a deadline. The dates stay in this tab and are never sent anywhere.",
+  lede: "Pick a start date and an end date to see the time between them in years, months and days, with the total days, weeks and weekdays. The dates stay in this tab and are never sent anywhere.",
   ui: {
     toolLabel: "Days between dates calculator",
     start: "Start date",
     end: "End date",
-    base: "Date",
-    between: {
-      title: "Days between two dates",
-      question: "Example: how many days from May 15, 1990 to July 30, 2026?",
-    },
-    shift: {
-      title: "Add or subtract days",
-      question: "Example: what date is 90 days from today?",
-      result: "Resulting date",
-    },
-    opLabel: "Add or subtract days",
-    ops: [
-      ["add", "Add days"],
-      ["sub", "Subtract days"],
-    ],
-    shiftDays: "Number of days",
-    shiftPh: "For example 90",
     day: "Day",
     month: "Month",
     year: "Year",
@@ -2025,12 +1966,6 @@ const enDays = {
       formulaDays: "{anchor} + {span} = {until}",
       dayAfter: "{date} (the day after the end date)",
       formulaWeeks: "{days} = {weeks}, {rest}",
-      formulaAdd: "{base} + {n} = {out}",
-      formulaSub: "{base} - {n} = {out}",
-      badBase: "Enter the date as a month, a day and a four-digit year.",
-      needBase: "Enter the date too.",
-      badShift: "Enter the number of days as a whole number, like 90.",
-      shiftOutOfRange: "The resulting date has to fall between the years 1 and 9999.",
       badStart: "Enter the start date as a month, a day and a four-digit year, for example May 15, 1990.",
       badEnd: "Enter the end date as a month, a day and a four-digit year.",
       needStart: "Enter the start date too.",
@@ -2050,16 +1985,6 @@ const enDays = {
         "Years, months and days come from the calendar itself, not from dividing the total by 365 or 30. The calculator adds whole years and months to the start date, then counts the days that are left. May 15, 1990 to July 30, 2026 is 36 years and 2 months to July 15, 2026, plus 15 days. That is 13,225 days in all, or 1,889 weeks and 2 days.",
         "Weekdays are the Mondays to Fridays among those days and weekend days are the Saturdays and Sundays. Public holidays differ by country and are not taken off, so for business days subtract the holidays that fall in the range yourself.",
       ],
-    },
-    {
-      id: "add",
-      title: "Add or subtract days from a date",
-      paragraphs: [
-        "The second calculator moves a date forward or back by a number of days and names the weekday it lands on. The date you start from is day 0, so 1 day from today is tomorrow, and 90 days from Tuesday, December 1, 2026 is Monday, March 1, 2027. Counting back 30 days from the same date gives Sunday, November 1, 2026.",
-        `It counts the same way as the days between two dates above: from the starting date to the result is always exactly the number of days you entered. US federal courts count deadlines like this too. Rule 6(a) of the ${a("https://www.law.cornell.edu/rules/frcp/rule_6", "Federal Rules of Civil Procedure")} leaves out the day of the event, counts weekends and holidays, and moves a deadline that ends on a Saturday, Sunday or legal holiday to the next business day. Contracts and other laws can set their own rule, so read the wording when a date matters.`,
-        "The table gives the date for the day counts people look up most, forward from today and back from today.",
-      ],
-      html: offsetTable(),
     },
     {
       id: "age",
@@ -2093,14 +2018,6 @@ const enDays = {
     {
       q: "How many weeks are between two dates?",
       a: "The Weeks row divides the total days by 7 and shows what is left over. November 30, 2026 to January 1, 2027 is 32 days, which is 4 weeks and 4 days.",
-    },
-    {
-      q: "What date is 90 days from today?",
-      a: "Use Add or subtract days: the date starts as today, so type 90 and the result shows the date and its weekday. The table under Add or subtract days from a date lists 7 to 365 days from today and the same number of days back.",
-    },
-    {
-      q: "Is the start date counted when adding days?",
-      a: "No. The start date is day 0, so adding 1 day gives the next day and adding 7 days gives the same weekday a week later. Counting the days between the start date and the result gives back the number you added.",
     },
     {
       q: "Can it count business days?",
@@ -4711,7 +4628,6 @@ trOrtalama.jsonLd = [toolPage("tr", trOrtalama, ortalama), faqLd(trOrtalama.faq)
 const GUN_SRC = {
   tatil: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=2429&MevzuatTur=1&MevzuatTertip=5",
   excel: "https://support.microsoft.com/tr-tr/excel/get-started/calculate-the-difference-between-two-dates",
-  meb: "https://tymm.meb.gov.tr/ilkokul-matematik-dersi/unite/254",
 };
 
 const trGun = {
@@ -4726,7 +4642,7 @@ const trGun = {
   ogTitle: "Gün hesaplama",
   description: "Bir tarihe kaç gün kaldığını bugünden say, iki tarih arasındaki gün ve hafta farkını bul, tarihe gün ekle ya da çıkar. Artık yıllar doğru sayılır.",
   h1: "İki tarih arasında kaç gün var?",
-  lede: "Bir güne kaç gün kaldığını ya da iki tarih arasında kaç gün olduğunu bul. Başlangıç bugün olarak gelir, kalan günü görmek için bitiş tarihini yazman yeter. Aradaki süreyi yıl ve ay cinsinden de görürsün, hafta içi günler ayrıca sayılıyor. İkinci hesaplayıcı bir tarihe gün ekleyip çıkarıyor, üçüncüsü hafta, ay ve yılı güne çeviriyor. Girdiğin tarihler hiçbir yere gönderilmez.",
+  lede: "Bir güne kaç gün kaldığını ya da iki tarih arasında kaç gün olduğunu bul. Başlangıç bugün olarak gelir, kalan günü görmek için bitiş tarihini yazman yeter. Aradaki süreyi yıl ve ay cinsinden de görürsün, hafta içi günler ayrıca sayılıyor. Aşağıdaki ikinci hesaplayıcı bir tarihe gün ekleyip çıkarıyor. Girdiğin tarihler hiçbir yere gönderilmez.",
   ui: {
     toolLabel: "Gün hesaplama",
     start: "Başlangıç tarihi",
@@ -4748,23 +4664,8 @@ const trGun = {
     },
     shift: {
       title: "Tarihe gün ekle ya da çıkar",
-      question: "Örnek: bugünden 90 gün sonra hangi gün?",
+      question: "Örnek: bugünden 90 gün sonra hangi tarih?",
       result: "Sonuç tarihi",
-    },
-    convert: {
-      title: "Hafta, ay ve yılı güne çevir",
-      question: "Örnek: 4 ay 29 gün kaç gün eder?",
-      legend: "Süre",
-      units: [
-        ["y", "Yıl"],
-        ["m", "Ay"],
-        ["w", "Hafta"],
-        ["d", "Gün"],
-      ],
-      hint: "Okuldaki gibi ay 30, yıl 365 gün sayılır. Bir tarihten başlayan gerçek süre için iki tarihi ilk hesaplayıcıya yaz.",
-      result: "Toplam gün",
-      asWeeks: "Hafta olarak",
-      asMonths: "Ay olarak (30 gün)",
     },
     opLabel: "Gün eklensin mi çıkarılsın mı?",
     ops: [
@@ -4796,12 +4697,6 @@ const trGun = {
       formulaWeeks: "{days} gün = {w} hafta {d} gün",
       formulaAdd: "{base} + {n} gün = {out}",
       formulaSub: "{base} - {n} gün = {out}",
-      termY: "{n} yıl × 365",
-      termM: "{n} ay × 30",
-      termW: "{n} hafta × 7",
-      termD: "{n} gün",
-      formulaDur: "{terms} = {total}",
-      badDur: "Kutulara 12 gibi tam sayılar yaz, boş kutu sıfır sayılır.",
       badStart: "Başlangıç tarihini gün, ay ve dört haneli yıl olarak gir, örneğin 15 Mayıs 1990.",
       badEnd: "Bitiş tarihini gün, ay ve dört haneli yıl olarak gir.",
       badBase: "Tarihi gün, ay ve dört haneli yıl olarak gir.",
@@ -4846,22 +4741,11 @@ const trGun = {
     },
     {
       id: "ekle",
-      title: "Kaç gün sonra hangi gün? Tarihe gün ekleme ve çıkarma",
+      title: "Tarihe gün ekleme ve çıkarma",
       paragraphs: [
-        "Bir tarihten belirli gün sonrasını bulmak için Gün ekle'yi seçip gün sayısını yaz, sonucun altında haftanın hangi günü olduğu da çıkar. 2 Aralık 2026'dan 90 gün sonrası 2 Mart 2027'dir. Gün çıkar ile geriye gidersin: aynı tarihten 30 gün öncesi 2 Kasım 2026'dır.",
+        "Bir tarihten belirli gün sonrasını bulmak için Gün ekle'yi seçip gün sayısını yaz. 2 Aralık 2026'dan 90 gün sonrası 2 Mart 2027'dir. Gün çıkar ile geriye gidersin: aynı tarihten 30 gün öncesi 2 Kasım 2026'dır.",
         "Ekleme başlangıç gününü saymaz, bugüne 1 gün eklemek yarını verir. Süre gün olarak değil de ay ya da yıl olarak verilmişse onu güne çevirme: aylar 28 ile 31 gün arasında değiştiği için 3 ay her zaman 90 gün etmez.",
       ],
-    },
-    {
-      id: "cevir",
-      title: "Hafta ve ayı güne çevirme",
-      paragraphs: [
-        "Bir hafta 7 gün. Haftayı güne çevirmek için hafta sayısını 7 ile çarp, kalan günleri üstüne ekle: 2 hafta 3 gün 17, 5 hafta 2 gün 37 gün eder. Ters yönde günü 7'ye bölersin. 28 gün tam 4 hafta, 19 gün de 2 hafta 5 gündür.",
-        `Ay için tek bir sayı yok. Takvimde aylar 28 ile 31 gün arasında çekiyor, okuldaki zaman ölçme sorularında ise ay 30 gün sayılıyor. ${a(GUN_SRC.meb, "MEB'in 3. sınıf matematik programı")} 1 ayı ortalama 4 haftalık ya da 30 günlük süre, 1 yılı da 365 gün olarak anlatıyor. Bu hesapla 4 ay 29 gün 149 gün, 3 ay 28 gün 118 gün, 19 ay da 570 gün tutar. Yukarıdaki üçüncü hesaplayıcı da böyle sayar.`,
-        "\"1 ay, 15 günden kaç gün fazladır?\" gibi sorularda iki süreyi de güne çevirip küçüğü büyükten çıkar. 1 ay 30 gün olduğuna göre cevap 30 - 15 = 15 gün. 3 ay, 35 günden 90 - 35 = 55 gün fazladır; 17 gün de 2 haftadan, yani 14 günden 3 gün fazla.",
-        "Belli bir tarihten başlayan süre sorulduysa çevirme, iki tarihi ilk hesaplayıcıya yaz. 1 Temmuz 2027'den 4 ay 29 gün sonrası 30 Kasım 2027 ve arada 149 değil 152 gün var, çünkü temmuz, ağustos ve ekim 31 çekiyor.",
-      ],
-      note: "MEB'in tanımı 8 Aralık 2026'da tymm.meb.gov.tr'deki 3. sınıf matematik ünite sayfasından (MAT.3.1.13) kontrol edildi.",
     },
     {
       id: "takvim",
@@ -4890,11 +4774,7 @@ const trGun = {
     },
     {
       q: "Hafta ve ay olarak verilen süre kaç gün eder?",
-      a: "Haftayı 7 ile çarpıp kalan günleri ekle: 5 hafta 2 gün 37 gündür, 2 hafta 5 gün de 19. Okul sorularında ay 30 gün sayılır, bu hesapla 4 ay 29 gün 149 gün eder. Takvimde ise ayların uzunluğu değiştiği için 2 ay, başladığı aya göre 59 ile 62 gün arasında tutuyor. Kesin sayı için başlangıç tarihini ve iki ay sonrasını yazıp aradaki günü say.",
-    },
-    {
-      q: "Bir süre başka bir süreden kaç gün fazladır?",
-      a: "İkisini de güne çevir, farkı al. Ay 30 gün sayıldığı için 2 ay, 25 günden 60 - 25 = 35 gün fazladır. 3 hafta da 15 günden 21 - 15 = 6 gün fazla.",
+      a: "Haftayı 7 ile çarpıp kalan günleri ekle: 5 hafta 2 gün 37 gündür, 2 hafta 5 gün de 19. Ay için böyle sabit bir çarpan yok. Aylar 28 ile 31 gün arasında değiştiğinden 2 ay, başladığı aya göre 59 ile 62 gün arasında tutuyor. Kesin sayı için başlangıç tarihini ve iki ay sonrasını yazıp aradaki günü say.",
     },
     {
       q: "İki tarih arasında kaç hafta var?",
@@ -5105,18 +4985,6 @@ const bayramDays = (b) => {
 const y2026 = countBusinessDays({ y: 2026, m: 1, d: 1 }, { y: 2026, m: 12, d: 31 });
 const jan2026 = countBusinessDays({ y: 2026, m: 1, d: 1 }, { y: 2026, m: 1, d: 31 });
 
-const MONTH_YEARS = [2026, 2027];
-const monthCount = (y, m) => countBusinessDays({ y, m, d: 1 }, { y, m, d: new Date(Date.UTC(y, m, 0)).getUTCDate() });
-const may2026 = monthCount(2026, 5);
-const dec2026 = monthCount(2026, 12);
-
-function monthTable() {
-  const rows = AYLAR.map((name, i) => `<tr><th scope="row">${name}</th>${MONTH_YEARS.map((y) => `<td class="n">${formatValue(monthCount(y, i + 1).value)}</td>`).join("")}</tr>`).join("");
-  const head = MONTH_YEARS.map((y) => `<th scope="col" class="n">${y}</th>`).join("");
-  const total = MONTH_YEARS.map((y) => `<td class="n">${formatValue(yearTotal(y))}</td>`).join("");
-  return `<div class="found-wrap hol-table isg-ay"><table class="found"><caption>Ayın iş günü sayısı: cumartesi ve pazar tatil, arefe ve 28 Ekim yarım gün.</caption><thead><tr><th scope="col">Ay</th>${head}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th scope="row">Yıl</th>${total}</tr></tfoot></table></div>`;
-}
-
 const trIsGunu = {
   kind: "tool",
   tool: "isgunu",
@@ -5126,7 +4994,7 @@ const trIsGunu = {
   og: "is-gunu-hesaplama",
   title: "İş günü hesaplama: resmî tatiller ve hafta sonu hariç",
   ogTitle: "İş günü hesaplama",
-  description: "İki tarih arasındaki iş gününü hafta sonu ve resmî tatiller hariç hesapla, tarihe iş günü ekle. 2026 ve 2027 için ay ay iş günü sayısı, arefe yarım gün.",
+  description: "İki tarih arasındaki iş gününü hafta sonu ve resmî tatiller hariç hesapla, tarihe iş günü ekle. Bayramlar Diyanet listesinden, arefe yarım gün.",
   h1: "İki tarih arası iş günü hesaplama",
   lede: `Başlangıç ve bitiş tarihini seç; hafta sonları ve resmî tatiller düşülmüş iş günü sayısı çıksın, aralığa denk gelen tatiller de tek tek listelensin. Alttaki hesaplayıcı bir tarihe iş günü ekler ya da çıkarır. ${SOURCE_YEARS.first}-${SOURCE_YEARS.last} arasındaki Ramazan ve Kurban bayramı tarihleri Diyanet İşleri Başkanlığı'nın resmî tatil listelerinden alındı. Girdiğin tarihler hiçbir yere gönderilmez.`,
   ui: {
@@ -5242,23 +5110,6 @@ const trIsGunu = {
       note: `2429 sayılı Kanun 2 Aralık 2026'da mevzuat.gov.tr'deki güncel metinden, bayram tarihleri aynı gün Diyanet İşleri Başkanlığı'nın ${SOURCE_YEARS.first}-${SOURCE_YEARS.last} resmî tatil listelerinden kontrol edildi.`,
     },
     {
-      id: "aylar",
-      title: "2026 ve 2027'de ay ay iş günü sayısı",
-      paragraphs: [
-        `Bir ayın iş günü sayısı, içindeki hafta sonu günlerine ve hafta içine gelen tatillere göre değişir. Mayıs 2026'da 1 Mayıs, 19 Mayıs ve Kurban Bayramı'nın üç günü hafta içine denk geliyor, arefe de yarım gün; ayda yalnızca ${formatValue(may2026.value)} iş günü kalıyor. Aralık 2026'da hiç tatil yok, hafta sonu da ${dec2026.weekendDays} gün. ${formatValue(dec2026.value)} iş günüyle yılın en uzun ayı bu.`,
-        `Aylık mesaiyi bulmak için ayın iş günü sayısını günlük çalışma saatiyle çarp: Haziran 2026'nın ${formatValue(monthCount(2026, 6).value)} iş günü, günde 8 saatle ${monthCount(2026, 6).value * 8} saat eder. Cumartesi çalışılan ya da arefesi tam gün sayılan bir işyeri için ayı yukarıdaki hesaplayıcıda say.`,
-      ],
-      html: monthTable(),
-    },
-    {
-      id: "sure",
-      title: "İş günüyle verilen süre takvimde kaç gün eder?",
-      paragraphs: [
-        "Kargo ve iade süreleri çoğu zaman iş günüyle verilir. 7 iş günü, hafta sonları ve resmî tatiller sayılmadan geçen yedi gün demek. Araya tatil girmezse hafta içi bir günde başlayan 5 iş günlük süre tam bir hafta sonra, 7. takvim gününde dolar.",
-        "Aynı hesapla 10 iş günü 14, 20 iş günü 28, 30 iş günü 42 takvim günü sürer. 7 iş günü ise başladığı güne bağlı: pazartesiden çarşambaya kadar verilen süre 9, perşembe ya da cuma verilen süre 11 takvim günü sonra dolar, çünkü araya iki hafta sonu girer. Bayram araya girerse süre uzar, kesin tarihi Tarihe iş günü ekle hesaplayıcısında bul.",
-      ],
-    },
-    {
       id: "cumartesi",
       title: "Cumartesi iş günü sayılır mı?",
       paragraphs: [
@@ -5280,10 +5131,6 @@ const trIsGunu = {
     {
       q: "1 haftada kaç iş günü var?",
       a: "Cumartesi ve pazarın tatil olduğu düzende haftada 5, cumartesi de çalışılan düzende 6 iş günü vardır. Haftaya bir tatil denk gelirse sayı düşer: 25-29 Mayıs 2026 haftasında yalnızca pazartesi tam iş günüdür, salı Kurban Bayramı arefesi olduğu için yarım gündür ve toplam 1,5 iş günü eder.",
-    },
-    {
-      q: "7 iş günü ne demek?",
-      a: "Hafta sonları ve resmî tatiller sayılmadan geçen yedi gün demek. Araya tatil girmezse pazartesiden çarşambaya kadar başlayan süre 9, perşembe ya da cuma başlayan süre 11 takvim günü sonra dolar.",
     },
     {
       q: "İş günü cumartesi dahil mi?",
@@ -5329,18 +5176,6 @@ const saat = TOOLS.find((t) => t.id === "saat-hesaplama");
 const SAAT_SRC = { is: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=4857&MevzuatTur=1&MevzuatTertip=5" };
 
 /** Common minutes as decimal hours, worked out by the same function the calculator uses. */
-/** Hours searched as "kaç gün", split into whole days and the hours left over. */
-function hourDayTable() {
-  const rows = [24, 36, 48, 72, 96, 100, 120, 168, 200, 240, 336, 500, 720, 1000]
-    .map((h) => {
-      const d = Math.floor(h / 24);
-      const r = h % 24;
-      return `<tr><th scope="row" class="n">${h.toLocaleString("tr-TR")}</th><td class="n">${d} gün${r ? ` ${r} saat` : ""}</td></tr>`;
-    })
-    .join("");
-  return `<div class="found-wrap hol-table saat-table saat-gun"><table class="found"><caption>Saatin gün karşılığı: tam günler ve artan saat.</caption><thead><tr><th scope="col" class="n">Saat</th><th scope="col" class="n">Gün</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-}
-
 function minuteTable() {
   const rows = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 90]
     .map((m) => `<tr><th scope="row" class="n">${m}</th><td class="n">${isExactHours(m) ? "" : "≈ "}${decimalHours(m)}</td></tr>`)
@@ -5357,7 +5192,7 @@ const trSaat = {
   og: "saat-hesaplama",
   title: "Saat hesaplama: iki saat arası süre ve mesai hesabı",
   ogTitle: "Saat hesaplama",
-  description: "İki saat arasındaki süreyi mola ve gece vardiyası dahil hesapla. Saate süre ekleyip kaç saat sonra saatin kaç olacağını bul, saati güne çevir.",
+  description: "İki saat arasındaki süreyi saat, dakika ve ondalık saat olarak hesapla. Gece vardiyası ve mola dahil; saate süre ekle, haftalık mesaiyi topla.",
   h1: "İki saat arası süre hesaplama",
   lede: "Başlangıç ve bitiş saatini yaz; aradaki süre saat ve dakika, toplam dakika ve ondalık saat olarak çıksın. Bitiş saati başlangıçtan önceyse süre gece yarısını geçip ertesi güne uzanır. Mola verdiysen dakikasını yazman yeterli. Alttaki iki hesaplayıcı bir saate süre ekler ya da çıkarır ve birden çok süreyi toplar. Girdiğin saatler hiçbir yere gönderilmez.",
   ui: {
@@ -5476,15 +5311,6 @@ const trSaat = {
       ],
       html: minuteTable(),
     },
-    {
-      id: "gun",
-      title: "Saati güne çevirme",
-      paragraphs: [
-        "Saati güne çevirmek için 24'e böl. Bölüm tam gün sayısını, kalan da artan saati verir: 510 saat 21 gün 6 saattir, çünkü 21 × 24 = 504 eder ve geriye 6 saat kalır. Günü saate çevirirken 24'le çarparsın: 3 gün 72 saat, 1 hafta 168 saattir.",
-        "Bir saatten 16 ya da 30 saat sonrasını ararken de aynı hesap işine yarar. Saate süre ekle ya da çıkar bölümü bunu kendisi yapar, gece yarısı geçilince sonucun yanına kaç gün sonrası olduğunu yazar. 20:00'ye 16 saat eklersen ertesi gün 12:00'yi, 30 saat eklersen iki gün sonra 02:00'yi bulursun.",
-      ],
-      html: hourDayTable(),
-    },
   ],
   faqTitle: "Sık sorulanlar",
   faq: [
@@ -5503,14 +5329,6 @@ const trSaat = {
     {
       q: "Dakika saate nasıl çevrilir?",
       a: "Dakikayı 60'a böl. 90 dakika 1,5 saat, yani 1 saat 30 dakikadır. 150 dakika 2,5 saat, yani 2 saat 30 dakikadır. Bölme tam çıkmazsa kalan dakikalar saatin yanına yazılır: 100 dakika 1 saat 40 dakikadır.",
-    },
-    {
-      q: "Saat güne nasıl çevrilir?",
-      a: "Saati 24'e böl. 72 saat 3 gün, 100 saat 4 gün 4 saattir. Bölme tam çıkmazsa kalan saat günün yanına yazılır: 510 saat 21 gün 6 saat eder.",
-    },
-    {
-      q: "Kaç saat sonra saat kaç olur?",
-      a: "Saate süre ekle ya da çıkar bölümüne başlangıç saatini ve süreyi yaz. Örneğin 15:00'ten 10 saat sonrası ertesi gün 01:00'dir. Süre 24 saati aşınca hesaplayıcı sonucun kaç gün sonrasına düştüğünü de gösterir.",
     },
     {
       q: "Haftalık çalışma saati nasıl hesaplanır?",
