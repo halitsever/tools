@@ -692,14 +692,12 @@ ${row("milestone", u.milestone)}
 </section>`;
 }
 
-/** Days between two dates on top, a date plus or minus some days below, as on the Turkish twin: "date calculator" searches want both. */
 function datesTool(page) {
   const u = page.ui;
   const row = (id, label, cls = "") => `<div class="calc-row${cls}"><dt>${esc(label)}</dt><dd id="${id}">-</dd></div>`;
-  return `<section class="tool pct" aria-label="${esc(u.toolLabel)}">
-<div class="calc pct-card" id="between">
+  return `<section class="tool" aria-label="${esc(u.toolLabel)}">
+<div class="calc">
 <div class="calc-in">
-<div class="pct-head"><h3>${esc(u.between.title)}</h3><p>${esc(u.between.question)}</p></div>
 ${dateFields("start", u.start, u, { monthFirst: true, today: u.today })}
 ${dateFields("end", u.end, u, { monthFirst: true, today: u.today })}
 <label class="opt"><input type="checkbox" id="include-end"><span>${esc(u.includeEnd)}<small>${esc(u.includeEndHint)}</small></span></label>
@@ -715,19 +713,6 @@ ${row("weekend", u.weekend)}
 </dl>
 <p class="formula" id="formula" aria-label="${esc(u.formula)}"></p>
 <p class="status calc-status" id="status" role="status" aria-live="polite"></p>
-</div>
-</div>
-<div class="calc pct-card" id="shift">
-<div class="calc-in">
-<div class="pct-head"><h3>${esc(u.shift.title)}</h3><p>${esc(u.shift.question)}</p></div>
-${dateFields("base", u.base, u, { monthFirst: true, today: u.today })}
-<div class="seg seg-radio pct-dir" role="radiogroup" aria-label="${esc(u.opLabel)}">${u.ops.map(([v, l], i) => radio("op", v, l, i === 0)).join("")}</div>
-<div class="field"><label for="shift-days">${esc(u.shiftDays)}</label><input id="shift-days" class="input" type="text" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="${esc(u.shiftPh)}"></div>
-</div>
-<div class="calc-out">
-<div class="age-main"><span>${esc(u.shift.result)}</span><strong id="shift-out">-</strong><p id="shift-sub"></p></div>
-<p class="formula" id="shift-formula" aria-label="${esc(u.formula)}"></p>
-<p class="status calc-status" id="shift-status" role="status" aria-live="polite"></p>
 </div>
 </div>
 </section>`;
@@ -843,25 +828,6 @@ ${dateFields("base", u.base, u, { today: u.today })}
 <div class="age-main"><span>${esc(u.shift.result)}</span><strong id="shift-out">-</strong><p id="shift-sub"></p></div>
 <p class="formula" id="shift-formula" aria-label="${esc(u.formula)}"></p>
 <p class="status calc-status" id="shift-status" role="status" aria-live="polite"></p>
-</div>
-</div>
-<div class="calc pct-card" id="convert">
-<div class="calc-in">
-<div class="pct-head"><h3>${esc(u.convert.title)}</h3><p>${esc(u.convert.question)}</p></div>
-<fieldset class="field"><legend>${esc(u.convert.legend)}</legend>
-<div class="date-fields dur-fields">
-${u.convert.units.map(([k, l]) => `<label><span>${esc(l)}</span><input id="dur-${k}" class="input" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="0"></label>`).join("\n")}
-</div></fieldset>
-<p class="dur-note">${esc(u.convert.hint)}</p>
-</div>
-<div class="calc-out">
-<div class="age-main"><span>${esc(u.convert.result)}</span><strong id="dur-out">-</strong></div>
-<dl>
-${row("dur-weeks", u.convert.asWeeks)}
-${row("dur-months", u.convert.asMonths)}
-</dl>
-<p class="formula" id="dur-formula" aria-label="${esc(u.formula)}"></p>
-<p class="status calc-status" id="dur-status" role="status" aria-live="polite"></p>
 </div>
 </div>
 </section>`;
@@ -1292,7 +1258,7 @@ function manifest(lang) {
   };
 }
 
-const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "sure.js", "gun-hesaplama.js", "kalan.js", "kac-gun-kaldi.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "qr.js", "qr-payload.js", "qr-kod-olusturma.js", "sifre.js", "sifre-olusturucu.js", "nav.js"];
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "gun-hesaplama.js", "kalan.js", "kac-gun-kaldi.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "qr.js", "qr-payload.js", "qr-kod-olusturma.js", "sifre.js", "sifre-olusturucu.js", "nav.js"];
 const sha = (...parts) => {
   const h = createHash("sha256");
   for (const p of parts) h.update(p);

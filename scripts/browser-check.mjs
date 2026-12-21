@@ -350,14 +350,6 @@ for (const width of [1440, 390]) {
   await setDate("birth", String(now[0]), String(now[1]), String(now[2] - 30));
   expect((await val("age")) === "30 yıl 0 ay 0 gün" && (await val("age-sub")) === "Doğum günü: 30 yaşını tam dolduruyor.", `${label}: birthday today gave ${await val("age")} ${await val("age-sub")}`);
 
-  const table = await page.evaluate(() => {
-    const t = document.getElementById("yas-tablo");
-    const wrap = t.closest(".found-wrap");
-    return { year: Number(t.dataset.year), y1990: t.querySelector('td[data-born="1990"]').textContent, fits: wrap.scrollWidth <= wrap.clientWidth };
-  });
-  expect(table.year === now[2] && table.y1990 === String(now[2] - 1990), `${label}: age table gave ${JSON.stringify(table)}`);
-  expect(table.fits, `${label}: age table scrolls sideways`);
-
   await setDate("birth", "15", "5", "1990");
   await page.screenshot({ path: `${shots}/tr-yas-${width}.png`, fullPage: true });
   await langMenu(page, label, "tr", { en: "/", tr: YAS }, null);
@@ -420,26 +412,8 @@ for (const width of [1440, 390]) {
   await page.click('[data-today="start"]');
   expect((await page.inputValue("#start-y")) === String(now[2]) && (await val("days")) === "0 days", `${label}: today button gave ${await val("days")}`);
 
-  expect((await page.inputValue("#base-y")) === String(now[2]) && (await page.inputValue("#base-m")) === String(now[0]), `${label}: base date not prefilled with today`);
-  await setDate("base", "12", "1", "2026");
-  await page.fill("#shift-days", "90");
-  expect((await val("shift-out")) === "March 1, 2027" && (await val("shift-sub")) === "Monday", `${label}: add gave ${await val("shift-out")} ${await val("shift-sub")}`);
-  expect((await val("shift-formula")) === "December 1, 2026 + 90 days = March 1, 2027", `${label}: add formula ${await val("shift-formula")}`);
-  await page.locator('label:has(input[name="op"][value="sub"]) span').click();
-  await page.fill("#shift-days", "30");
-  expect((await val("shift-out")) === "November 1, 2026" && (await val("shift-formula")).includes("- 30 days"), `${label}: sub gave ${await val("shift-out")}`);
-  await page.fill("#shift-days", "abc");
-  expect((await val("shift-out")) === "-" && (await val("shift-status")).length > 10, `${label}: bad shift not reported`);
-  await page.reload({ waitUntil: "networkidle" });
-  expect(await page.isChecked('input[name="op"][value="sub"]'), `${label}: op not remembered`);
-  await page.locator('label:has(input[name="op"][value="add"]) span').click();
-  expect((await page.locator("#offsets tr[data-n]").count()) === 10, `${label}: offset table rows missing`);
-  const todayLong = await page.evaluate(() => new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }));
-  expect((await page.textContent("#offsets caption")).includes(todayLong), `${label}: offset table not counted from today (${todayLong})`);
-
   await setDate("start", "5", "15", "1990");
   await setDate("end", "7", "30", "2026");
-  await page.fill("#shift-days", "90");
   await page.screenshot({ path: `${shots}/en-days-${width}.png`, fullPage: true });
   await langMenu(page, label, "en", { en: DAYS, tr: GUN }, null);
   finish(errors, label);
@@ -1170,19 +1144,6 @@ for (const width of [1440, 390]) {
   await page.reload({ waitUntil: "networkidle" });
   expect(await page.isChecked('input[name="op"][value="sub"]'), `${label}: op not remembered`);
 
-  await page.fill("#dur-m", "4");
-  await page.fill("#dur-d", "29");
-  expect((await val("dur-out")) === "149 gün" && (await val("dur-weeks")) === "21 hafta 2 gün" && (await val("dur-months")) === "4 ay 29 gün", `${label}: convert gave ${await val("dur-out")} ${await val("dur-weeks")} ${await val("dur-months")}`);
-  expect((await val("dur-formula")) === "4 ay × 30 + 29 gün = 149 gün", `${label}: convert formula ${await val("dur-formula")}`);
-  await page.fill("#dur-m", "");
-  await page.fill("#dur-d", "");
-  await page.fill("#dur-w", "2");
-  await page.fill("#dur-d", "3");
-  expect((await val("dur-out")) === "17 gün" && (await val("dur-months")) === "17 gün", `${label}: weeks gave ${await val("dur-out")} ${await val("dur-months")}`);
-  await page.fill("#dur-y", "1,5");
-  expect((await val("dur-out")) === "-" && (await val("dur-status")).length > 10, `${label}: bad duration not reported`);
-  await page.fill("#dur-y", "");
-
   await page.locator('label:has(input[name="op"][value="add"]) span').click();
   await setDate("start", 15, 5, 1990);
   await setDate("end", 30, 7, 2026);
@@ -1207,9 +1168,7 @@ for (const width of [1440, 390]) {
   };
   const pick = (name, value) => page.locator(`label:has(input[name="${name}"][value="${value}"]) span`).click();
   expect((await page.inputValue("#start-y")) === String(new Date().getFullYear()), `${label}: start is not today`);
-  expect((await page.locator(".hol-table:not(.isg-ay) tbody tr").count()) === 14, `${label}: bayram table rows`);
-  const ay = page.locator(".isg-ay");
-  expect((await ay.locator("tbody tr").count()) === 12 && (await ay.locator("tbody tr").nth(4).locator("td").first().textContent()) === "15,5" && (await ay.locator("tfoot td").first().textContent()) === "249,5", `${label}: month table`);
+  expect((await page.locator(".hol-table tbody tr").count()) === 14, `${label}: bayram table rows`);
   expect((await page.locator('a[href="/tr/gun-hesaplama/"]').count()) >= 1, `${label}: no link to gün hesaplama`);
 
   await setDate("start", 1, 1, 2026);
@@ -1283,8 +1242,7 @@ for (const width of [1280, 390]) {
   const row = (n, k) => page.locator(".avg-row:not(.avg-head)").nth(n).locator(`[data-k="${k}"]`);
   const pick = (value) => page.locator(`label:has(input[name="op"][value="${value}"]) span`).click();
   expect((await page.locator(`a[href="${ISG}"]`).count()) >= 1 && (await page.locator(`a[href="${GUN}"]`).count()) >= 1, `${label}: no links to the date tools`);
-  expect((await page.locator(".saat-table:not(.saat-gun) tbody tr").count()) === 12, `${label}: minute table rows`);
-  expect((await page.locator(".saat-gun tbody tr").nth(5).locator("td").textContent()) === "4 gün 4 saat", `${label}: 100 hours not 4 gün 4 saat`);
+  expect((await page.locator(".saat-table tbody tr").count()) === 12, `${label}: minute table rows`);
 
   await page.fill("#start", "08:30");
   await page.fill("#end", "17:00");

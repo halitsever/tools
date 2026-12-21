@@ -2057,15 +2057,6 @@ code {
   visibility: hidden;
 }
 
-/* yaş tablosu: eleven columns have to fit a 390 px phone without a sideways scroll */
-@media (max-width: 480px) {
-  .yas-table th,
-  .yas-table td {
-    padding: 8px 3px;
-    font-size: 14px;
-  }
-}
-
 /* saat hesaplama: two short columns read better than a full-width table */
 .saat-table {
   max-width: 22em;
@@ -2074,22 +2065,6 @@ code {
 .saat-table th[scope="row"] {
   color: var(--foreground);
   font-size: 14px;
-}
-
-/* iş günü: month rows read like the saat tables, the year total stands apart */
-.isg-ay {
-  max-width: 22em;
-}
-
-.isg-ay th[scope="row"] {
-  color: var(--foreground);
-  font-size: 14px;
-}
-
-.isg-ay tfoot th,
-.isg-ay tfoot td {
-  border-bottom: 0;
-  font-weight: 600;
 }
 
 /* kura çekme: the result gets screenshotted, so names read large and in drawn order */
@@ -2533,22 +2508,6 @@ ol.kura-nums li::before {
 
 .date-fields select {
   padding-right: 8px;
-}
-
-.dur-fields {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.dur-note {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: 13px;
-}
-
-@media (max-width: 480px) {
-  .dur-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .date-fields.month-first {
