@@ -142,6 +142,8 @@ const [enHome, trHome] = pages.list;
 const [t, cmp, kdv, yas, days, lines, cases, colors, blanks, repeater, reversal, flips, chmods, slugs, specials, counters, frequencies] = TOOLS;
 const yuzde = TOOLS.find((x) => x.id === "yuzde-hesaplama");
 const ortalama = TOOLS.find((x) => x.id === "ortalama-hesaplama");
+const indirim = TOOLS.find((x) => x.id === "indirim-hesaplama");
+const vize = TOOLS.find((x) => x.id === "vize-final-hesaplama");
 const isGunu = TOOLS.find((x) => x.id === "is-gunu-hesaplama");
 const saat = TOOLS.find((x) => x.id === "saat-hesaplama");
 const kura = TOOLS.find((x) => x.id === "kura-cekme");
@@ -175,6 +177,8 @@ const cards = [
   { file: "word-frequency-counter", label: "Tools", title: frequencies.en.name, sub: "Rank every word and phrase by how often it appears.", url: "tools.halit.org/word-frequency-counter", tool: { ...frequencies.en, name: "" } },
   { file: "yuzde-hesaplama", label: "Araçlar", title: yuzde.tr.name, sub: "Yüzde, artış, azalış, indirim ve zam; her sonuç formülüyle.", url: "tools.halit.org/tr/yuzde-hesaplama", tool: { ...yuzde.tr, name: "" } },
   { file: "ortalama-hesaplama", label: "Araçlar", title: ortalama.tr.name, sub: "Aritmetik ve ağırlıklı ortalama, medyan ve açıklık; formülüyle.", url: "tools.halit.org/tr/ortalama-hesaplama", tool: { ...ortalama.tr, name: "" } },
+  { file: "indirim-hesaplama", label: "Araçlar", title: indirim.tr.name, sub: "İndirimli fiyat, 20+10 iskonto, indirim oranı ve eski fiyat.", url: "tools.halit.org/tr/indirim-hesaplama", tool: { ...indirim.tr, name: "" } },
+  { file: "vize-final-hesaplama", label: "Araçlar", title: vize.tr.name, sub: "Ders ortalaman ve geçmek için gereken final notu.", url: "tools.halit.org/tr/vize-final-hesaplama", tool: { ...vize.tr, name: "" } },
   { file: "gun-hesaplama", label: "Araçlar", title: days.tr.name, sub: "İki tarih arası kaç gün, hafta ve ay; tarihe gün ekle ya da çıkar.", url: "tools.halit.org/tr/gun-hesaplama", tool: { ...days.tr, name: "" } },
   { file: "kac-gun-kaldi", label: "Araçlar", title: kalan.tr.name, sub: "Bugünden bir tarihe kalan gün ve saat; tatil ve okul tarihleri hazır.", url: "tools.halit.org/tr/kac-gun-kaldi", tool: { ...kalan.tr, name: "" } },
   { file: "is-gunu-hesaplama", label: "Araçlar", title: isGunu.tr.name, sub: "İki tarih arası iş günü, hafta sonu ve resmî tatiller hariç; tarihe iş günü ekle.", url: "tools.halit.org/tr/is-gunu-hesaplama", tool: { ...isGunu.tr, name: "" } },
