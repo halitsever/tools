@@ -717,6 +717,72 @@ export const TOOLS = [
     },
   },
   {
+    id: "indirim-hesaplama",
+    en: {
+      path: "/tr/indirim-hesaplama/",
+      lang: "tr",
+      name: "Discount calculator (Turkish)",
+      blurb: "Works out a discounted price, chained discounts such as 20+10, the discount rate between two prices and the price before a discount. In Turkish.",
+      about: [
+        "Works out the price after one discount or a chain such as 20+10, the rate between an old and a new price, and the price before a discount.",
+        "Each result shows the formula with your numbers. The page is in Turkish only.",
+      ],
+      demo: "yas",
+      demoBefore: "Price",
+      demoBirth: "1.000 TL",
+      demoAfter: "With 20+10% off",
+      demoAge: "720 TL",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/indirim-hesaplama/",
+      name: "İndirim hesaplama",
+      blurb: "İndirimli fiyatı, 20+10 gibi art arda iskontoları, iki fiyat arasındaki indirim oranını ve indirimden önceki fiyatı hesaplar.",
+      about: [
+        "Tek bir indirimi ya da 20+10 gibi art arda gelen iskontoları uygular, iki fiyat arasındaki indirim oranını ve indirimden önceki fiyatı bulur.",
+        "Her sonucun altında kullanılan formül senin sayılarınla yazılır.",
+      ],
+      demo: "yas",
+      demoBefore: "Fiyat",
+      demoBirth: "1.000 TL",
+      demoAfter: "%20+10 iskontoyla",
+      demoAge: "720 TL",
+    },
+  },
+  {
+    id: "vize-final-hesaplama",
+    en: {
+      path: "/tr/vize-final-hesaplama/",
+      lang: "tr",
+      name: "Midterm and final calculator (Turkish)",
+      blurb: "Works out a course mark from the midterm and the final, and the final mark needed to pass, with the shares your school uses. In Turkish.",
+      about: [
+        "Enter the midterm, its share and the final for the course mark, or enter the pass mark to see what the final has to be.",
+        "The share is yours to set, since each university has its own. The page is in Turkish only.",
+      ],
+      demo: "yas",
+      demoBefore: "Midterm 45 (40%)",
+      demoBirth: "Pass 50",
+      demoAfter: "Final needed",
+      demoAge: "53,33",
+      badge: "Turkish",
+    },
+    tr: {
+      path: "/tr/vize-final-hesaplama/",
+      name: "Vize final hesaplama",
+      blurb: "Vize ve finalden ders ortalamanı, geçmek için finalden en az kaç alman gerektiğini hesaplar. Yüzdeyi kendi okuluna göre yazarsın.",
+      about: [
+        "Vize notunu, vizenin yüzdesini ve finali yaz, ders ortalaman çıksın. Geçme notunu yazarsan finalden en az kaç alman gerektiğini söyler.",
+        "Yüzdeyi sen girersin, çünkü her üniversitenin oranı farklı. Final barajını da hesaba katar.",
+      ],
+      demo: "yas",
+      demoBefore: "Vize 45 (%40)",
+      demoBirth: "Geçme notu 50",
+      demoAfter: "Gereken final",
+      demoAge: "53,33",
+    },
+  },
+  {
     id: "is-gunu-hesaplama",
     en: {
       path: "/tr/is-gunu-hesaplama/",
@@ -4480,7 +4546,7 @@ const trYuzde = {
         "<strong>Bir sayının yüzdesi:</strong> Sayı × Yüzde ÷ 100. 1.250 TL'nin %8'i 1.250 × 8 ÷ 100 = 100 TL eder.",
         "<strong>Bir sayı ötekinin yüzde kaçı:</strong> Sayı ÷ Bütün × 100. 40 soruluk sınavda 34 doğru yapan biri soruların 34 ÷ 40 × 100 = %85'ini bilmiştir.",
         "<strong>Yüzde değişim:</strong> (Yeni - Eski) ÷ Eski × 100. Sonuç artıysa artış, eksiyse azalıştır. Kirası 15.000 TL'den 18.000 TL'ye çıkan bir evde artış (18.000 - 15.000) ÷ 15.000 × 100 = %20'dir.",
-        "<strong>İndirimli ya da zamlı fiyat:</strong> Fiyat × (100 - İndirim) ÷ 100. %25 indirimli 840 TL'lik ayakkabı 840 × 75 ÷ 100 = 630 TL olur. Zamda eksi yerine artı gelir: 630 TL'ye %10 zam, 630 × 110 ÷ 100 = 693 TL.",
+        "<strong>İndirimli ya da zamlı fiyat:</strong> Fiyat × (100 - İndirim) ÷ 100. %25 indirimli 840 TL'lik ayakkabı 840 × 75 ÷ 100 = 630 TL olur. Zamda eksi yerine artı gelir: 630 TL'ye %10 zam, 630 × 110 ÷ 100 = 693 TL. 20+10 gibi üst üste iskontolar için <a href=\"/tr/indirim-hesaplama/\">indirim hesaplama</a> sayfası var.",
         "<strong>İndirimden ya da zamdan önceki fiyat:</strong> Yeni fiyat ÷ (1 - İndirim ÷ 100) ya da Yeni fiyat ÷ (1 + Zam ÷ 100). %20 zamla 1.200 TL olan ürün zamdan önce 1.200 ÷ 1,20 = 1.000 TL'ydi. Zamlı fiyattan %20'yi düşmek (1.200 - 240 = 960) yanlış sonuç verir, çünkü zam 1.200 TL'nin değil 1.000 TL'nin %20'siydi.",
       ],
     },
@@ -4663,7 +4729,7 @@ const trOrtalama = {
       title: "Ağırlıklı ortalama nasıl hesaplanır?",
       paragraphs: [
         "Değerlerin hepsi aynı ölçüde sayılmıyorsa ağırlıklı ortalama kullanılır. Her değeri ağırlığıyla çarp, çarpımları topla ve bu toplamı ağırlıkların toplamına böl.",
-        "Vizenin %40, finalin %60 sayıldığı bir derste vizeden 50, finalden 80 alan öğrencinin ortalaması (50 × 40 + 80 × 60) ÷ (40 + 60) = 68'dir. Aynı notların düz ortalaması 65 olurdu; final daha ağır bastığı için sonuç ona yaklaşır.",
+        "Vizenin %40, finalin %60 sayıldığı bir derste vizeden 50, finalden 80 alan öğrencinin ortalaması (50 × 40 + 80 × 60) ÷ (40 + 60) = 68'dir. Aynı notların düz ortalaması 65 olurdu; final daha ağır bastığı için sonuç ona yaklaşır. Geçmek için finalden kaç alman gerektiğini <a href=\"/tr/vize-final-hesaplama/\">vize final hesaplama</a> sayfası bulur.",
         "Ağırlıkların toplamının 100 ya da 1 olması gerekmez, hesap her zaman ağırlık toplamına bölünür. 40 ve 60 yerine 2 ve 3 yazsan da sonuç 68 çıkar. Ağırlık olarak yüzde, kredi, adet ya da saat gibi aynı birimdeki herhangi bir sayıyı kullanabilirsin; yalnızca eksi olamaz.",
         "Ortalama maliyet de ağırlıklı ortalamadır. 100 adet hisseyi 20 TL'den, 50 adedini 26 TL'den alan birinin ortalama maliyeti (20 × 100 + 26 × 50) ÷ 150 = 22 TL'dir. İki fiyatın düz ortalaması olan 23 TL yanlış olur, çünkü ucuz alımdan iki kat fazla hisse alınmış.",
         "Okul ve üniversite not ortalamaları da ağırlıklı ortalamadır, ama hangi notun ne kadar sayılacağını, harf notlarının karşılığını ve yuvarlamayı her okulun bağlı olduğu yönetmelik belirler. Bu sayfa o kuralları uygulamaz. Ağırlıkları kendi yönetmeliğinden ya da ders bilgi paketinden bakıp girersen hesap doğru çıkar.",
@@ -4707,6 +4773,280 @@ const trOrtalama = {
   ],
 };
 trOrtalama.jsonLd = [toolPage("tr", trOrtalama, ortalama), faqLd(trOrtalama.faq)];
+
+const indirim = TOOLS.find((t) => t.id === "indirim-hesaplama");
+
+const trIndirim = {
+  kind: "tool",
+  tool: "indirim",
+  script: "indirim-hesaplama.js",
+  lang: "tr",
+  path: indirim.tr.path,
+  og: "indirim-hesaplama",
+  title: "İndirim hesaplama: yüzde indirim ve iskonto hesapla",
+  ogTitle: "İndirim hesaplama",
+  description: "Fiyatı ve indirim yüzdesini yaz, indirimli fiyatı gör. 20+10 gibi art arda iskontoyu, indirim oranını ve indirimden önceki fiyatı da hesaplar.",
+  h1: "İndirim nasıl hesaplanır?",
+  lede: "Fiyatı indirim yüzdesiyle çarpıp 100'e bölersen indirim tutarını bulursun, bunu fiyattan çıkarınca indirimli fiyat kalır. 800 TL'lik üründe %25 indirim 200 TL eder, ürünü 600 TL'ye alırsın. Aşağıdaki hesaplayıcı art arda gelen iskontoları, iki fiyat arasındaki indirim oranını ve etiketin eski fiyatını da bulur. Yazdığın fiyatlar hiçbir yere gönderilmez.",
+  ui: {
+    toolLabel: "İndirim hesaplama",
+    barHint: "Sayıları yazdıkça sonuç çıkar. Üst üste indirim varsa 20+10 gibi yaz.",
+    digits: "Ondalık basamak",
+    formula: "Hesap",
+    rowLabels: { amount: "İndirim tutarı", net: "Toplam indirim oranı" },
+    cards: [
+      {
+        id: "fiyat",
+        title: "İndirimli fiyat",
+        question: "Örnek: 1.000 TL'lik üründe %20 indirim, sepette %10 daha",
+        a: { label: "Fiyat", ph: "Örneğin 1.000" },
+        b: { label: "İndirim (%)", ph: "Örneğin 20 ya da 20+10", signed: true },
+        result: "İndirimli fiyat",
+        rows: ["amount", "net"],
+      },
+      {
+        id: "oran",
+        title: "İndirim oranı",
+        question: "Örnek: 800 TL'den 600 TL'ye düşen üründe indirim yüzde kaç?",
+        a: { label: "Eski fiyat", ph: "Örneğin 800" },
+        b: { label: "Yeni fiyat", ph: "Örneğin 600" },
+        result: "İndirim oranı",
+        rows: ["amount"],
+      },
+      {
+        id: "once",
+        title: "İndirimden önceki fiyat",
+        question: "Örnek: %25 indirimle 630 TL olan ürün eskiden kaç TL'ydi?",
+        a: { label: "İndirimli fiyat", ph: "Örneğin 630" },
+        b: { label: "İndirim (%)", ph: "Örneğin 25", signed: true },
+        result: "Eski fiyat",
+        rows: ["amount", "net"],
+      },
+    ],
+    noscript: "Bu hesaplayıcı JavaScript ister. Elle hesaplamak için: indirimli fiyat Fiyat × (100 - İndirim) ÷ 100 (800 × 75 ÷ 100 = 600), indirim oranı (Eski - Yeni) ÷ Eski × 100 (200 ÷ 800 × 100 = 25).",
+    messages: {
+      rules: {
+        fiyat: "İndirimli fiyat = Fiyat × (1 - İndirim ÷ 100)",
+        oran: "İndirim oranı = (Eski fiyat - Yeni fiyat) ÷ Eski fiyat × 100",
+        once: "Eski fiyat = İndirimli fiyat ÷ (1 - İndirim ÷ 100)",
+      },
+      steps: {
+        fiyat: "{a} × {f} {eq} {r}",
+        oran: "({a} - {b}) ÷ {a} × 100 {eq} {r}",
+        once: "{a} ÷ {f} {eq} {r}",
+      },
+      chain: "{n} indirim sırayla uygulandı",
+      rounded: "Sonuç virgülden sonra {n} basamağa yuvarlandı.",
+      roundedInt: "Sonuç tam sayıya yuvarlandı.",
+      errors: {
+        bad: "Fiyatı 1.250,75 gibi yaz: ondalık için virgül, binlik için nokta.",
+        badRate: "İndirimi 20 ya da art arda geliyorsa 20+10 gibi yaz.",
+        negativePrice: "Fiyat eksi olamaz.",
+        negativeRate: "İndirimi eksi işareti koymadan yaz.",
+        over100: "İndirim %100'den büyük olamaz.",
+        zeroPrice: "Eski fiyat 0 olunca oran hesaplanamaz.",
+        raised: "Yeni fiyat eskisinden yüksek, yani indirim değil zam var. Zam oranı için yüzde hesaplama sayfasındaki artış kutusunu kullan.",
+        full: "%100 indirimle fiyat 0 olur, 0 TL'den eski fiyat bulunamaz.",
+      },
+    },
+  },
+  sections: [
+    {
+      id: "formul",
+      title: "Yüzde indirim formülü",
+      paragraphs: [
+        "İki yol var, ikisi de aynı yere çıkar. İlkinde önce indirim tutarını bulursun: 1.450 TL'lik ayakkabıda %30 indirim 1.450 × 30 ÷ 100 = 435 TL'dir, geriye 1.015 TL kalır.",
+        "İkincisi tek adımda biter: 100'den indirimi çıkar, kalan yüzdeyi al. %30 indirimde fiyatın %70'ini ödersin, 1.450 × 0,70 = 1.015 TL. Hesap makinesinde tek çarpma yettiği için mağazada bu yol daha kolay.",
+        "Etikette iki fiyat yazıp oran yazmıyorsa farkı eski fiyata böl. 899 TL'den 629 TL'ye inen üründe 270 ÷ 899 × 100 ≈ %30 indirim var. Farkı yeni fiyata bölmek sık yapılan bir hatadır, oranı olduğundan yüksek gösterir.",
+      ],
+    },
+    {
+      id: "art-arda",
+      title: "Art arda iskonto: 20+10 neden %30 etmez?",
+      paragraphs: [
+        "Toptancının \"20+10 iskonto\" demesiyle mağazanın \"%20 indirim, sepette %10 daha\" demesi aynı hesaptır. İkinci indirim ilk fiyattan değil, ilk indirimden sonra kalan fiyattan düşülür. 1.000 TL önce 800 TL olur, sonra 800 TL'nin %10'u olan 80 TL düşer ve 720 TL kalır. Toplam indirim %28'dir.",
+        "Sıranın önemi yok: 10+20 de 720 TL verir, çünkü 0,80 × 0,90 ile 0,90 × 0,80 aynı sayıdır. 50+50 bedava demek değildir, fiyatın dörtte birini ödersin.",
+        "Hesaplayıcının indirim kutusuna 20+10+5 gibi istediğin kadar oran yazabilirsin. Toplam indirim oranı satırı, bütün zincirin tek bir indirim olarak kaça denk geldiğini gösterir. İki tedarikçinin teklifini karşılaştırırken bakılacak sayı budur: 15+15 (%27,75), düz %28'den az farkla da olsa daha küçük bir indirimdir.",
+      ],
+    },
+    {
+      id: "kampanyalar",
+      title: "3 al 2 öde ve ikinci ürüne %50 kaç indirim eder?",
+      paragraphs: [
+        "Kampanyanın gerçek oranını bulmak için ödediğin tutarı, indirim olmasa ödeyeceğin tutara oranla. Aynı fiyatlı ürünlerde \"3 al 2 öde\" 1 ÷ 3 ≈ %33,33 indirimdir. \"İkinci ürüne %50\" ise iki üründe toplam %25 eder: 400 TL'lik iki tişörte 800 yerine 600 TL ödersin.",
+        "Ürünlerin fiyatı farklıysa indirim genelde ucuz olana uygulanır ve oran düşer. 600 TL'lik pantolonla 200 TL'lik tişörtte ikinci ürüne %50, yalnızca 100 TL indirim demektir. 800 TL'lik alışverişte bu %12,5'tir.",
+      ],
+    },
+    {
+      id: "iskonto",
+      title: "İskonto nedir, KDV'den önce mi sonra mı düşülür?",
+      paragraphs: [
+        "İskonto, indirimin ticaretteki adıdır; hesabı aynıdır. Toptan satışta, faturada ve cari hesapta daha çok bu sözcük kullanılır.",
+        `Faturada gösterilen iskonto KDV'den önce düşülür. ${a(KDV_SRC.kanun, "KDV Kanunu'nun 25. maddesi")}, faturada gösterilen ve ticari teamüllere uygun olan iskontoları matrahın dışında bırakır. KDV hariç 10.000 TL'lik malda %15 iskonto varsa matrah 8.500 TL, %20 KDV 1.700 TL, toplam 10.200 TL olur.`,
+        "Raf fiyatı gibi KDV'nin zaten içinde olduğu tutarlarda sırayı düşünmene gerek yok, indirimi doğrudan etiketten düşebilirsin. KDV'yi eklemek ya da ayırmak için <a href=\"/tr/kdv-hesaplama/\">KDV hesaplama</a>, zam ve öteki yüzde soruları için <a href=\"/tr/yuzde-hesaplama/\">yüzde hesaplama</a> sayfasını kullan.",
+        "Bankanın çek ya da senet kırarken uyguladığı iskonto başka bir şeydir. Orada vadeye kalan güne göre faiz hesaplanır, bu sayfa onu yapmaz.",
+      ],
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Yüzde 20 indirim nasıl hesaplanır?",
+      a: "Fiyatı 0,80 ile çarp. 750 TL'lik ürün 750 × 0,80 = 600 TL olur. İndirim tutarını merak ediyorsan fiyatı 5'e böl, çünkü %20 beşte birdir: 150 TL.",
+    },
+    {
+      q: "İndirim oranı nasıl bulunur?",
+      a: "Eski fiyattan yenisini çıkar, farkı eski fiyata böl, 100 ile çarp. 1.200 TL'den 900 TL'ye inen üründe 300 ÷ 1.200 × 100 = %25 indirim var.",
+    },
+    {
+      q: "20+10 iskonto yüzde kaç eder?",
+      a: "%28. İkinci iskonto kalan tutardan düşüldüğü için oranlar toplanmaz: 100 TL önce 80 TL, sonra 72 TL olur.",
+    },
+    {
+      q: "İndirimli fiyattan eski fiyat nasıl bulunur?",
+      a: "İndirimli fiyatı 1 eksi indirim oranına böl. %25 indirimle 630 TL olan ürün 630 ÷ 0,75 = 840 TL'ydi. 630 TL'ye %25 eklemek 787,50 TL verir ve yanlıştır.",
+    },
+    {
+      q: "Excel'de iskonto nasıl düşülür?",
+      a: "Fiyat A2'de, yüzde biçimindeki iskonto B2'deyse =A2*(1-B2) yaz. İkinci bir iskonto C2'deyse =A2*(1-B2)*(1-C2) olur.",
+    },
+    {
+      q: "Yazdığım fiyatlar bir yere kaydediliyor mu?",
+      a: "Hayır. Hesap bu sekmedeki JavaScript ile yapılır, fiyatlar gönderilmez ve saklanmaz. Sayfa yalnızca ondalık basamak seçimini bu tarayıcıda hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, yazdığın sayıları görmez.",
+    },
+  ],
+};
+trIndirim.jsonLd = [toolPage("tr", trIndirim, indirim), faqLd(trIndirim.faq)];
+
+const vize = TOOLS.find((t) => t.id === "vize-final-hesaplama");
+
+const trVize = {
+  kind: "tool",
+  tool: "vize",
+  script: "vize-final-hesaplama.js",
+  lang: "tr",
+  path: vize.tr.path,
+  og: "vize-final-hesaplama",
+  title: "Vize final hesaplama: ortalama ve gereken final notu",
+  ogTitle: "Vize final hesaplama",
+  description: "Vize ve final notundan ders ortalamanı hesapla, geçmek için finalden en az kaç alman gerektiğini gör. Vize yüzdesini ve final barajını sen yazarsın.",
+  h1: "Vize final ortalaması nasıl hesaplanır?",
+  lede: "Vizeyi kendi yüzdesiyle, finali kalan yüzdeyle çarpar, ikisini toplarsın. Vizenin %40 sayıldığı derste 50 vize ve 80 final 50 × 0,40 + 80 × 0,60 = 68 eder. İkinci hesaplayıcı tersinden gider: vizeni ve geçme notunu yaz, finalden en az kaç alman gerektiğini söylesin. Notların hiçbir yere gönderilmez.",
+  ui: {
+    toolLabel: "Vize final hesaplama",
+    barHint: "Vize yüzdesini okuluna göre değiştir, final yüzdesi kendiliğinden kalanı alır.",
+    digits: "Ondalık basamak",
+    formula: "Hesap",
+    rowLabels: { vize: "Vizeden gelen puan", final: "Finalden gelen puan", share: "Final yüzdesi" },
+    cards: [
+      {
+        id: "ortalama",
+        title: "Ders ortalaması",
+        question: "Örnek: vize 50 (%40), final 80",
+        fields: ["a", "b", "c"],
+        a: { label: "Vize notu", ph: "Örneğin 50" },
+        b: { label: "Vize yüzdesi (%)", ph: "Örneğin 40", value: "40" },
+        c: { label: "Final ya da büt notu", ph: "Örneğin 80" },
+        result: "Ortalama",
+        rows: ["vize", "final"],
+      },
+      {
+        id: "gereken",
+        title: "Finalden kaç almam lazım?",
+        question: "Örnek: vize 45 (%40), geçme notu 50",
+        fields: ["a", "b", "c", "d"],
+        a: { label: "Vize notu", ph: "Örneğin 45" },
+        b: { label: "Vize yüzdesi (%)", ph: "Örneğin 40", value: "40" },
+        c: { label: "Geçme notu", ph: "Örneğin 50" },
+        d: { label: "Final barajı (varsa)", ph: "Örneğin 50" },
+        result: "Gereken final notu",
+        rows: ["vize", "share"],
+      },
+    ],
+    noscript: "Bu hesaplayıcı JavaScript ister. Elle hesaplamak için: ortalama Vize × Vize yüzdesi + Final × Final yüzdesi (50 × 0,40 + 80 × 0,60 = 68), gereken final (Geçme notu - Vize × Vize yüzdesi) ÷ Final yüzdesi ((50 - 45 × 0,40) ÷ 0,60 ≈ 53,33).",
+    messages: {
+      rules: {
+        ortalama: "Ortalama = (Vize × Vize yüzdesi + Final × Final yüzdesi) ÷ 100",
+        gereken: "Gereken final = (Geçme notu - Vizeden gelen puan) × 100 ÷ Final yüzdesi",
+      },
+      steps: {
+        ortalama: "({a} × {b} + {c} × {d}) ÷ 100 {eq} {r}",
+        gereken: "({c} - {m}) × 100 ÷ {d} {eq} {r}",
+      },
+      whole: "Notlar tam sayıysa en az {n} alman gerekir.",
+      byFloor: "Ortalamaya daha azı yeter ama final barajının altına inemezsin.",
+      already: "Vize puanın geçme notuna tek başına yetiyor.",
+      rounded: "Sonuç virgülden sonra {n} basamağa yuvarlandı.",
+      roundedInt: "Sonuç tam sayıya yuvarlandı.",
+      errors: {
+        bad: "Notu 65 ya da 72,5 gibi yaz.",
+        mark: "Notlar 0 ile 100 arasında olmalı.",
+        share: "Vize yüzdesi 0 ile 100 arasında olmalı.",
+        noFinal: "Vize %100 sayılıyorsa finalin payı kalmaz, gereken not hesaplanamaz.",
+        outOfReach: "Finalden 100 alsan ortalaman {best} oluyor, {pass} geçme notuna yetişmiyor.",
+      },
+    },
+  },
+  sections: [
+    {
+      id: "gereken-final",
+      title: "Finalden kaç almam lazım, elle nasıl bulunur?",
+      paragraphs: [
+        "Önce vizenin sana kaç puan kazandırdığını bul. Vizen 45, vize %40 ise 45 × 0,40 = 18 puanın var. Geçme notu 50 ise finalden 32 puan daha gerekiyor. Final %60 sayıldığı için 32 ÷ 0,60 ≈ 53,33 çıkar, yani tam sayıyla verilen notlarda en az 54.",
+        "Finalin payı büyüdükçe vizedeki kötü not daha kolay kapanır. Aynı 45 vize, vizenin %30 sayıldığı derste finalden 52,14, %50 sayıldığı derste 55 ister.",
+        "Final barajı ayrı bir şarttır. Bazı okullar ortalaman yetse bile finalden belli bir notun altını kabul etmez. Vizen 80, geçme notu 50 olan bir derste ortalama için finalden 30 yeter, ama baraj 50 ise 50 alman gerekir. Barajı kutuya yazarsan sonuç buna göre çıkar.",
+      ],
+    },
+    {
+      id: "yuzdeler",
+      title: "Vize ve final yüzde kaç sayılır?",
+      paragraphs: [
+        "Bütün üniversitelerde geçerli tek bir oran yok. Vize ve finalin payını, geçme notunu ve final barajını üniversitenin eğitim-öğretim ve sınav yönetmeliği, bazen de dersin hocası belirler. Kutuda hazır gelen 40 bir başlangıç değeridir, kendi dersinin oranını yaz.",
+        "Oranı bulmak için dersin bilgi paketine ya da dönem başında dağıtılan izlenceye bak. Orada genelde ara sınav, ödev, proje ve yarıyıl sonu sınavının katkısı ayrı ayrı yazar.",
+        "Derste iki vize, quiz ya da ödev varsa bu sayfa yetmez. Onların hepsini <a href=\"/tr/ortalama-hesaplama/\">ağırlıklı ortalama</a> hesaplayıcısına not ve yüzde olarak satır satır girebilirsin.",
+      ],
+    },
+    {
+      id: "butunleme",
+      title: "Büte kalınca hesap nasıl değişir?",
+      paragraphs: [
+        "Bütünlemede final kutusuna büt notunu yaz. Büt notu çoğu okulda finalin yerine geçer ve vize aynen kalır, ama seninkinde farklı bir kural olup olmadığına yönetmelikten bak.",
+        "Vizen 40 (%40), finalin 50 ise ortalaman 46'dır. Geçme notu 50 ise bütten (50 - 16) ÷ 0,60 ≈ 56,67 gerekir, tam sayıyla 57.",
+      ],
+    },
+    {
+      id: "harf",
+      title: "Harf notu bu sayfada neden yok?",
+      paragraphs: [
+        "68'in BB mi CB mi olduğunu okulun not tablosu belirler, çan eğrisi (bağıl değerlendirme) kullanılan derslerde sınıfın ortalaması da işin içine girer. Bu yüzden sayfa yalnızca 100 üzerinden ortalamayı verir. Harf karşılığını kendi üniversitenin tablosundan bul.",
+      ],
+    },
+  ],
+  faqTitle: "Sık sorulanlar",
+  faq: [
+    {
+      q: "Vizenin %40'ı, finalin %60'ı nasıl hesaplanır?",
+      a: "Vizeyi 0,40 ile, finali 0,60 ile çarp ve topla. Vize 60, final 70 ise 24 + 42 = 66 eder.",
+    },
+    {
+      q: "Vize 35, geçmek için final kaç olmalı?",
+      a: "Vize %40 ve geçme notu 50 ise (50 - 14) ÷ 0,60 = 60 alman gerekir. Vize %30 sayılıyorsa (50 - 10,5) ÷ 0,70 ≈ 56,43 yeter.",
+    },
+    {
+      q: "Vizeye girmedim, finalle geçebilir miyim?",
+      a: "Yalnızca hesaba bakarsan vize 0 ve payı %40 iken finalden (50 - 0) ÷ 0,60 ≈ 83,33 gerekir. Girmediğin vizenin 0 mı sayılacağını ve finale girme hakkını ise okulunun yönetmeliği söyler.",
+    },
+    {
+      q: "AÖF'te vize final ortalaması bu sayfayla bulunur mu?",
+      a: "Ara sınavın ve dönem sonu sınavının yüzdesini kendi açıköğretim fakültenin yönetmeliğinden alıp kutuya yazarsan evet. Anadolu, Atatürk ve İstanbul Üniversitesinin kuralları birbirinden farklı olabilir.",
+    },
+    {
+      q: "Notlarım kaydediliyor mu?",
+      a: "Hayır. Notların bu sekmeden çıkmaz ve sayfayı kapatınca gider. Sayfa yalnızca vize yüzdesini ve ondalık basamak seçimini bu tarayıcıda hatırlar. Sayfa görüntülemeleri Cloudflare Web Analytics ile sayılır, yazdığın notları görmez.",
+    },
+  ],
+};
+trVize.jsonLd = [toolPage("tr", trVize, vize), faqLd(trVize.faq)];
 
 const GUN_SRC = {
   tatil: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=2429&MevzuatTur=1&MevzuatTertip=5",
@@ -6051,7 +6391,7 @@ const trSifre = {
 trSifre.jsonLd = [toolPage("tr", trSifre, sifreTool), faqLd(trSifre.faq)];
 
 export const pages = {
-  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trOrtalama, trGun, trKalan, trIsGunu, trSaat, trKura, trQr, trSifre],
+  list: [enHome, trHome, enTool, trTool, enCompare, trCompare, trKdv, trYas, enDays, enLines, enCase, trCase, enHex, enInvisible, trInvisible, enRepeat, enReverse, enFlip, trFlip, enChmod, enSlug, enSpecial, trSpecial, trCounter, enFrequency, trYuzde, trIndirim, trOrtalama, trVize, trGun, trKalan, trIsGunu, trSaat, trKura, trQr, trSifre],
   notFound: {
     title: "Page not found: Halit Sever's tools",
     description: "This page does not exist on tools.halit.org. The list of small browser tools by Halit Sever is one click away, in English and in Turkish.",

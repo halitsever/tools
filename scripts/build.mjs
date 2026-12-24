@@ -733,12 +733,12 @@ ${dateFields("base", u.base, u, { monthFirst: true, today: u.today })}
 </section>`;
 }
 
-/** Five small calculators stacked in one panel: searchers phrase the same percentage question many ways, and each card answers one. */
+/** Small calculators stacked in one panel: searchers phrase the same question many ways, and each card answers one. */
 function pctTool(page) {
   const u = page.ui;
   const field = (card, key) => {
     const f = card[key];
-    return `<div class="field"><label for="${card.id}-${key}">${esc(f.label)}</label><input id="${card.id}-${key}" class="input" type="text" inputmode="${f.signed ? "text" : "decimal"}" autocomplete="off" spellcheck="false" placeholder="${esc(f.ph)}"></div>`;
+    return `<div class="field"><label for="${card.id}-${key}">${esc(f.label)}</label><input id="${card.id}-${key}" class="input" type="text" inputmode="${f.signed ? "text" : "decimal"}" autocomplete="off" spellcheck="false" placeholder="${esc(f.ph)}"${f.value ? ` value="${esc(f.value)}"` : ""}></div>`;
   };
   const cards = u.cards
     .map((c) => {
@@ -748,7 +748,7 @@ function pctTool(page) {
 <div class="calc-in">
 <div class="pct-head"><h3>${esc(c.title)}</h3><p>${esc(c.question)}</p></div>
 ${dir}
-<div class="pct-fields">${field(c, "a")}${field(c, "b")}</div>
+<div class="pct-fields">${(c.fields ?? ["a", "b"]).map((k) => field(c, k)).join("")}</div>
 </div>
 <div class="calc-out">
 <div class="age-main"><span id="${c.id}-label">${esc(c.result)}</span><strong id="${c.id}-out">-</strong><p id="${c.id}-sub"></p></div>
@@ -1121,7 +1121,7 @@ ${row("time", u.time, u.timeNote)}
 </section>`;
 }
 
-const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, ortalama: avgTool, gun: gunTool, kalan: kalanTool, isgunu: isgunuTool, saat: saatTool, kura: kuraTool, qr: qrTool, sifre: sifreTool };
+const TOOL_BODY = { paste: pasteTool, linebreaks: lineBreaksTool, case: caseTool, color: colorTool, invisible: invisibleTool, repeater: repeaterTool, chmod: chmodTool, slug: slugTool, special: specialTool, counter: counterTool, frequency: frequencyTool, reverse: caseTool, flip: pasteTool, compare: compareTool, kdv: kdvTool, yas: yasTool, dates: datesTool, yuzde: pctTool, indirim: pctTool, vize: pctTool, ortalama: avgTool, gun: gunTool, kalan: kalanTool, isgunu: isgunuTool, saat: saatTool, kura: kuraTool, qr: qrTool, sifre: sifreTool };
 
 /** Prose, a list of titled rows with sources, and a dated note; the paste and compare pages build theirs from why and shortcuts. */
 function infoSection(page, sec) {
@@ -1292,7 +1292,7 @@ function manifest(lang) {
   };
 }
 
-const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "sure.js", "gun-hesaplama.js", "kalan.js", "kac-gun-kaldi.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "qr.js", "qr-payload.js", "qr-kod-olusturma.js", "sifre.js", "sifre-olusturucu.js", "nav.js"];
+const SCRIPTS = ["clean.js", "plain-text.js", "diff.js", "text-compare.js", "kdv.js", "kdv-hesaplama.js", "yas.js", "yas-hesaplama.js", "date-diff.js", "days-between-dates.js", "line-breaks.js", "remove-line-breaks.js", "case.js", "case-converter.js", "color.js", "hex-to-rgb.js", "invisible.js", "invisible-character.js", "repeat.js", "text-repeater.js", "reverse.js", "reverse-text.js", "flip.js", "upside-down-text.js", "chmod.js", "chmod-calculator.js", "slug.js", "slug-generator.js", "special.js", "remove-special-characters.js", "count.js", "karakter-sayaci.js", "frequency.js", "word-frequency-counter.js", "sayi.js", "yuzde.js", "yuzde-hesaplama.js", "indirim.js", "indirim-hesaplama.js", "vize.js", "vize-final-hesaplama.js", "ortalama.js", "ortalama-hesaplama.js", "sure.js", "gun-hesaplama.js", "kalan.js", "kac-gun-kaldi.js", "is-gunu.js", "is-gunu-hesaplama.js", "saat.js", "saat-hesaplama.js", "kura.js", "kura-cekme.js", "qr.js", "qr-payload.js", "qr-kod-olusturma.js", "sifre.js", "sifre-olusturucu.js", "nav.js"];
 const sha = (...parts) => {
   const h = createHash("sha256");
   for (const p of parts) h.update(p);

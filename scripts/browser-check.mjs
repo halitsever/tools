@@ -51,6 +51,8 @@ const KDV = "/tr/kdv-hesaplama/";
 const YAS = "/tr/yas-hesaplama/";
 const YUZDE = "/tr/yuzde-hesaplama/";
 const ORTALAMA = "/tr/ortalama-hesaplama/";
+const INDIRIM = "/tr/indirim-hesaplama/";
+const VIZE = "/tr/vize-final-hesaplama/";
 const GUN = "/tr/gun-hesaplama/";
 const ISG = "/tr/is-gunu-hesaplama/";
 const KALAN = "/tr/kac-gun-kaldi/";
@@ -1080,6 +1082,69 @@ for (const width of [1440, 390]) {
 }
 
 for (const width of [1440, 390]) {
+  const label = `indirim ${width}`;
+  const { context, page, errors } = await open(width, INDIRIM, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+
+  await page.fill("#fiyat-a", "1.000");
+  await page.fill("#fiyat-b", "20+x");
+  expect((await val("fiyat-out")) === "-" && (await val("fiyat-status")).includes("20+10"), `${label}: bad rate not reported`);
+  await page.fill("#fiyat-b", "20+10");
+  expect((await val("fiyat-out")) === "720" && (await val("fiyat-amount")) === "280" && (await val("fiyat-net")) === "%28", `${label}: chain gave ${await val("fiyat-out")}`);
+  expect((await val("fiyat-formula")).includes("1.000 × 0,8 × 0,9 = 720"), `${label}: chain formula ${await val("fiyat-formula")}`);
+  await page.fill("#oran-a", "800");
+  await page.fill("#oran-b", "900");
+  expect((await val("oran-out")) === "-" && (await val("oran-status")).includes("zam"), `${label}: raised price not reported`);
+  await page.fill("#oran-b", "600");
+  expect((await val("oran-out")) === "%25" && (await val("oran-amount")) === "200", `${label}: rate gave ${await val("oran-out")}`);
+  await page.fill("#once-a", "630");
+  await page.fill("#once-b", "%25");
+  expect((await val("once-out")) === "840" && (await val("once-amount")) === "210", `${label}: before gave ${await val("once-out")}`);
+  await page.screenshot({ path: `${shots}/tr-indirim-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: "/", tr: INDIRIM }, null);
+  finish(errors, label);
+  await context.close();
+}
+
+for (const width of [1440, 390]) {
+  const label = `vize ${width}`;
+  const { context, page, errors } = await open(width, VIZE, label);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle" });
+  const val = (id) => page.textContent(`#${id}`);
+
+  await page.fill("#ortalama-a", "50");
+  await page.fill("#ortalama-c", "80");
+  expect((await val("ortalama-out")) === "68" && (await val("ortalama-final")) === "48", `${label}: mark gave ${await val("ortalama-out")}`);
+  await page.fill("#gereken-a", "45");
+  await page.fill("#gereken-c", "50");
+  expect((await val("gereken-out")) === "53,33" && (await val("gereken-sub")).includes("54") && (await val("gereken-formula")).includes("(50 - 18) × 100 ÷ 60 ≈ 53,33"), `${label}: needed gave ${await val("gereken-out")}`);
+  await page.fill("#gereken-d", "60");
+  expect((await val("gereken-out")) === "60" && (await val("gereken-sub")).includes("baraj"), `${label}: floor gave ${await val("gereken-out")}`);
+  await page.fill("#gereken-d", "");
+  await page.fill("#gereken-b", "50");
+  expect((await page.inputValue("#ortalama-b")) === "50" && (await val("ortalama-out")) === "65" && (await val("gereken-out")) === "55", `${label}: share is not shared`);
+  await page.fill("#gereken-a", "0");
+  await page.fill("#gereken-c", "60");
+  expect((await val("gereken-out")) === "-" && (await val("gereken-status")).includes("ortalaman 50"), `${label}: out of reach not reported`);
+  await page.fill("#ortalama-a", "101");
+  expect((await val("ortalama-out")) === "-" && (await val("ortalama-status")).length > 10, `${label}: mark above 100 not reported`);
+  await page.reload({ waitUntil: "networkidle" });
+  expect((await page.inputValue("#gereken-b")) === "50" && (await page.inputValue("#ortalama-a")) === "", `${label}: share not remembered or mark kept`);
+  await page.fill("#gereken-b", "40");
+  await page.fill("#ortalama-a", "50");
+  await page.fill("#ortalama-c", "80");
+  await page.fill("#gereken-a", "45");
+  await page.fill("#gereken-c", "50");
+  await page.screenshot({ path: `${shots}/tr-vize-${width}.png`, fullPage: true });
+  await langMenu(page, label, "tr", { en: "/", tr: VIZE }, null);
+  finish(errors, label);
+  await context.close();
+}
+
+for (const width of [1440, 390]) {
   const label = `ortalama ${width}`;
   const { context, page, errors } = await open(width, ORTALAMA, label);
   await page.evaluate(() => localStorage.clear());
@@ -1753,7 +1818,7 @@ for (const path of OTHER) {
     const label = `${path} ${width}`;
     const { context, page, errors } = await open(width, path, label);
     await page.screenshot({ path: `${shots}/page${path.replace(/\//g, "_")}-${width}.png`, fullPage: true });
-    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 25, `${label}: index does not list every tool`);
+    if (path !== "/missing-page") expect((await page.locator(".tool-card").count()) === 27, `${label}: index does not list every tool`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/kdv-hesaplama/"]').count()) === 1, `${label}: index does not link KDV`);
     if (path !== "/missing-page") expect((await page.locator('.tool-card a[href="/tr/yas-hesaplama/"]').count()) === 1, `${label}: index does not link yaş hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${path === "/tr/" ? GUN : DAYS}"]`).count()) === 1, `${label}: index does not link days between dates`);
@@ -1772,6 +1837,7 @@ for (const path of OTHER) {
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${ISG}"]`).count()) === 1, `${label}: index does not link iş günü hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SAAT}"]`).count()) === 1, `${label}: index does not link saat hesaplama`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${KALAN}"]`).count()) === 1, `${label}: index does not link kaç gün kaldı`);
+    if (path !== "/missing-page") for (const p of [INDIRIM, VIZE]) expect((await page.locator(`.tool-card a[href="${p}"]`).count()) === 1, `${label}: index does not link ${p}`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${KURA}"]`).count()) === 1, `${label}: index does not link kura çekme`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${QR}"]`).count()) === 1 && (await page.locator(".tool-card .demo-qr svg path").count()) === 1, `${label}: index does not link QR kod oluşturma`);
     if (path !== "/missing-page") expect((await page.locator(`.tool-card a[href="${SIFRE}"]`).count()) === 1, `${label}: index does not link şifre oluşturucu`);
