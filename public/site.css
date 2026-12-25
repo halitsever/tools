@@ -3079,3 +3079,10 @@ ol.kura-nums li::before {
     font-weight: 400;
   }
 }
+
+.kod-table small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
