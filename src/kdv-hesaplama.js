@@ -1,5 +1,5 @@
 /** Wires the KDV hesaplama page. Amounts stay in this tab: no network call, and only the chosen options are stored. */
-import { parseAmount, parseRate, calculate, formatAmount } from "./kdv.js";
+import { parseAmount, parseRate, calculate, formatAmount, underFloor } from "./kdv.js";
 
 const $ = (id) => document.getElementById(id);
 const t = JSON.parse($("strings").textContent);
@@ -68,7 +68,7 @@ function render() {
   show("withheld", tl(r.withheld));
   show("to-seller", tl(r.vatToSeller));
   show("payable", tl(r.payable));
-  status.textContent = "";
+  status.textContent = underFloor(r.gross, share) ? t.underLimit : "";
 
   const factor = (10000 + rateBp) / 10000;
   const lines = [

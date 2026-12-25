@@ -1707,6 +1707,39 @@ const KDV_SRC = {
   kanun: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=3065&MevzuatTur=1&MevzuatTertip=5",
   teblig: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=19631&MevzuatTur=9&MevzuatTertip=5",
 };
+const VUK_588 = "https://www.resmigazete.gov.tr/eskiler/2025/12/20251231M5-31.pdf";
+const GIB_KOD = "https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/UBLTR_1.2.1_Kilavuzlar.zip";
+/** Code, transaction, share in tenths and who withholds: "ab" VAT payers and designated buyers, "b" designated buyers only. */
+const TEVKIFAT_KODLARI = [
+  [601, "Yapım işleri ve bu işlerle birlikte verilen mühendislik, mimarlık, etüt-proje hizmetleri", 4, "Belirlenmiş alıcılar; KDV dahil bedel 5 milyon TL ve üzerindeyse KDV mükellefleri de"],
+  [602, "Etüt, plan-proje, danışmanlık, denetim ve benzeri hizmetler", 9, "b"],
+  [603, "Makine, teçhizat, demirbaş ve taşıtların tadil, bakım ve onarımı", 7, "b"],
+  [604, "Yemek servisi", 5, "b"],
+  [605, "Organizasyon hizmeti", 5, "b"],
+  [606, "İşgücü temini (işçilik)", 9, "ab"],
+  [607, "Özel güvenlik", 9, "ab"],
+  [608, "Yapı denetimi", 9, "ab"],
+  [609, "Fason tekstil, konfeksiyon, çanta ve ayakkabı dikimi ile aracılık hizmetleri", 7, "ab"],
+  [610, "Turistik mağazalara müşteri bulma ve götürme", 9, "KDV mükellefleri"],
+  [611, "Spor kulüplerinin yayın, reklam ve isim hakkı gelirleri", 9, "ab"],
+  [612, "Temizlik", 9, "ab"],
+  [613, "Çevre ve bahçe bakımı", 9, "ab"],
+  [614, "Servis taşımacılığı", 5, "ab"],
+  [615, "Baskı ve basım", 7, "b"],
+  [616, "Tebliğde ayrıca sayılmayan diğer hizmetler", 5, "Kamu kurumları, KİT'ler, bankalar ve sigorta şirketleri gibi I/C-2.1.3.2.13'te sayılan alıcılar"],
+  [617, "Hurda metalden elde edilen külçe teslimi", 7, "ab"],
+  [618, "Diğer bakır, çinko, demir-çelik, alüminyum ve kurşun külçe teslimi", 7, "ab"],
+  [619, "Bakır, çinko, alüminyum ve kurşun ürünleri", 7, "ab"],
+  [620, "İstisnadan vazgeçenlerin hurda ve atık teslimi", 7, "ab"],
+  [621, "Hurda ve atıktan elde edilen hammadde", 9, "ab"],
+  [622, "Pamuk, tiftik, yün, yapağı, ham post ve deri", 9, "ab"],
+  [623, "Ağaç ve orman ürünleri", 5, "ab"],
+  [624, "Karayoluyla yük taşımacılığı (nakliye)", 2, "ab"],
+  [625, "Ticari reklam", 3, "ab"],
+  [626, "Diğer teslimler", 2, "Devlet Malzeme Ofisi"],
+  [627, "Demir-çelik ürünleri", 5, "ab"],
+];
+const TEVKIFAT_ALICI = { ab: "KDV mükellefleri ve belirlenmiş alıcılar", b: "Yalnızca belirlenmiş alıcılar" };
 const tebligLink = ["KDV Genel Uygulama Tebliği", KDV_SRC.teblig];
 
 const trKdv = {
@@ -1716,9 +1749,9 @@ const trKdv = {
   lang: "tr",
   path: kdv.tr.path,
   og: "kdv-hesaplama",
-  title: "KDV hesaplama: KDV dahil ve hariç tutar hesapla",
+  title: "KDV hesaplama ve tevkifat hesaplama: 2026 sınırı, kodlar",
   ogTitle: "KDV hesaplama",
-  description: "KDV dahil ya da hariç tutarı yaz, %20, %10 veya %1 oranla KDV'yi, matrahı ve toplamı gör. Tevkifat oranı da seçilebilir. Oranlar Resmî Gazete'den alındı.",
+  description: "KDV dahil ya da hariç tutardan KDV'yi, matrahı ve tevkifatı hesapla. 2026 tevkifat sınırı 12.000 TL; oranlar ve 601-627 kodları tek tabloda.",
   h1: "KDV dahil, KDV hariç ve tevkifat hesaplama",
   lede: "Tutarı yaz, KDV dahil mi hariç mi olduğunu ve oranı seç; matrah, KDV ve toplam hemen çıkar. Tevkifatlı faturada alıcının beyan edeceği KDV'yi de gösterir. Hesap bu sekmede yapılır, yazdığın tutar hiçbir yere gönderilmez.",
   ui: {
@@ -1754,6 +1787,7 @@ const trKdv = {
       },
       badAmount: "Tutarı 1.250,50 gibi yaz: binlikler için nokta, kuruş için virgül.",
       badRate: "Oranı 0 ile 100 arasında bir sayı olarak yaz, örneğin 18 ya da 0,5.",
+      underLimit: "KDV dahil tutar 12.000 TL'yi aşmıyor. 2026 sınırına göre bu işlemde kısmi tevkifat yapılmaz; aynı işin başka faturaları varsa toplamlarına bak.",
       zeroRate: "Oran 0 iken KDV tutarından matrah bulunamaz.",
       formula: {
         exclusive: "{amount} × {fraction} = {vat} KDV, {amount} + {vat} = {gross}",
@@ -1808,34 +1842,36 @@ const trKdv = {
     },
     {
       id: "tevkifat",
-      title: "KDV tevkifatı nasıl hesaplanır?",
+      title: "Tevkifat nedir, nasıl hesaplanır?",
       paragraphs: [
-        `Tevkifatta faturadaki KDV'nin bir kısmını satıcı yerine alıcı beyan edip öder. Hangi işlemde, hangi alıcının, hangi oranda tevkifat yapacağı ${a(KDV_SRC.teblig, "KDV Genel Uygulama Tebliği")}'nin (I/C-2.1.3) bölümünde tek tek sayılır. Orada sayılmayan bir işlemde kısmi tevkifat yapılmaz.`,
-        "Örnek: KDV mükellefi bir şirket 10.000 TL + %20 KDV'ye temizlik hizmeti alıyor. Tebliğe göre bu hizmette tevkifat oranı 9/10. KDV 2.000 TL; bunun 2.000 × 9/10 = 1.800 TL'sini alıcı 2 No.lu KDV beyannamesiyle beyan edip öder. Satıcıya kalan 200 TL KDV ile birlikte 10.200 TL ödenir.",
-        "İşlemin KDV dahil bedeli, o yıl için Vergi Usul Kanunu'nun 232. maddesine göre belirlenen fatura düzenleme sınırını aşmıyorsa tevkifat uygulanmaz. Sınır aşılırsa tevkifat bedelin tamamı üzerinden yapılır ve bedel sınırın altında kalsın diye parçalara bölünemez.",
-        "Aşağıdaki özet Tebliğdeki oranları gösterir. Bazı işlemlerde tevkifatı yalnızca kamu kurumları gibi belirlenmiş alıcılar yapar, bazılarında KDV mükellefleri de yapar. Bunu ve kapsamın ayrıntısını Tebliğin ilgili bölümünden kontrol et.",
+        `Tevkifat, verginin bir kısmını satıcı yerine alıcının beyan edip ödemesidir. KDV tevkifatında faturadaki KDV ikiye bölünür: tevkif edilen kısmı alıcı 2 No.lu KDV beyannamesiyle vergi dairesine öder, kalanını satıcıya verir. Kısmi tevkifata giren işlemleri ${a(KDV_SRC.teblig, "KDV Genel Uygulama Tebliği")}'nin I/C-2.1.3 bölümü tek tek sayar; orada olmayan bir işlemde kısmi tevkifat yapılmaz.`,
+        "Hesap iki adımdır: önce KDV'yi bul, sonra tevkifat oranıyla çarp.",
+        "Temizlik örneği (9/10): bir şirket 20.000 TL + %20 KDV'ye temizlik hizmeti alıyor. KDV 4.000 TL, alıcının beyan edeceği kısım 4.000 × 9/10 = 3.600 TL. Satıcıya 20.000 TL ile kalan 400 TL KDV, toplam 20.400 TL ödenir.",
+        "Nakliye örneği (2/10): 15.000 TL + %20 KDV'lik bir yük taşımasında KDV 3.000 TL. Alıcı 600 TL'yi beyan eder, taşımacıya 15.000 + 2.400 = 17.400 TL öder.",
       ],
-      rows: [
-        { app: "2/10", lines: ["Karayoluyla yük taşımacılığı hizmeti (I/C-2.1.3.2.11), Devlet Malzeme Ofisine yapılan diğer teslimler (I/C-2.1.3.3.7)"], sources: [tebligLink] },
-        { app: "3/10", lines: ["Ticari reklam hizmetleri (I/C-2.1.3.2.15)"], sources: [tebligLink] },
-        { app: "4/10", lines: ["Yapım işleri ile bu işlerle birlikte ifa edilen mühendislik-mimarlık ve etüt-proje hizmetleri (I/C-2.1.3.2.1)"], sources: [tebligLink] },
-        {
-          app: "5/10",
-          lines: ["Yemek servis ve organizasyon hizmetleri (I/C-2.1.3.2.4), servis taşımacılığı (I/C-2.1.3.2.11), Tebliğde ayrıca sayılmayan ve kamu kurumları, bankalar, sigorta şirketleri gibi alıcılara verilen diğer hizmetler (I/C-2.1.3.2.13), ağaç ve orman ürünleri (I/C-2.1.3.3.6), demir-çelik ürünleri (I/C-2.1.3.3.8)"],
-          sources: [tebligLink],
-        },
-        {
-          app: "7/10",
-          lines: ["Makine, teçhizat, demirbaş ve taşıtların tadil, bakım ve onarımı (I/C-2.1.3.2.3), fason tekstil, konfeksiyon, çanta ve ayakkabı dikimi (I/C-2.1.3.2.7), baskı ve basım hizmetleri (I/C-2.1.3.2.12), külçe metal (I/C-2.1.3.3.1), bakır, çinko, alüminyum ve kurşun ürünleri (I/C-2.1.3.3.2), istisnadan vazgeçilerek yapılan hurda ve atık teslimi (I/C-2.1.3.3.3)"],
-          sources: [tebligLink],
-        },
-        {
-          app: "9/10",
-          lines: ["Etüt, plan-proje, danışmanlık, denetim ve benzeri hizmetler (I/C-2.1.3.2.2), işgücü temini (I/C-2.1.3.2.5), yapı denetimi (I/C-2.1.3.2.6), turistik mağazalara müşteri bulma ve götürme (I/C-2.1.3.2.8), spor kulüplerinin yayın, reklam ve isim hakkı gelirleri (I/C-2.1.3.2.9), temizlik, çevre ve bahçe bakımı (I/C-2.1.3.2.10), hurda ve atıktan elde edilen hammadde (I/C-2.1.3.3.4), pamuk, tiftik, yün, yapağı, ham post ve deri (I/C-2.1.3.3.5)"],
-          sources: [tebligLink],
-        },
+    },
+    {
+      id: "tevkifat-siniri",
+      title: "2026 tevkifat sınırı ne kadar?",
+      paragraphs: [
+        `2026'da KDV tevkifat sınırı KDV dahil 12.000 TL. Tebliğ bu sınırı Vergi Usul Kanunu'nun 232. maddesindeki fatura düzenleme sınırına bağlar; ${a(VUK_588, "588 sıra no.lu Vergi Usul Kanunu Genel Tebliği")} bu tutarı 1 Ocak 2026'dan itibaren 12.000 TL olarak belirledi.`,
+        "KDV dahil bedel 12.000 TL'yi aşmıyorsa kısmi tevkifat yapılmaz. Aşıyorsa tevkifat yalnızca aşan kısımdan değil, tutarın tamamından hesaplanır. %20 KDV'li bir işte 10.000 TL matrah tam 12.000 TL eder, sınırı aşmadığı için tevkifat yapılmaz; matrah 10.001 TL olunca yapılır.",
+        "Sınırın altında kalmak için işi birden fazla faturaya bölmek işe yaramaz: Tebliğ aynı işleme ait bedellerin toplamına bakar.",
+        "Nakliye için ayrı bir sınır yok, yük taşımacılığında da 12.000 TL geçerli. Yapım işlerinde ise alıcı KDV mükellefi bir şirketse işin KDV dahil bedelinin 5 milyon TL ve üzerinde olması da aranır. Kamu kurumları ve bankalar gibi belirlenmiş alıcılarda 5 milyon TL şartı yoktur.",
       ],
-      note: "Tevkifat oranları 30 Kasım 2026'da Tebliğin mevzuat.gov.tr'deki güncel metninden alındı. Metindeki son değişiklik 16 Haziran 2026 tarihli Resmî Gazete'de yayımlandı (Seri No: 58).",
+      note: "Tutar 25 Aralık 2026'da Resmî Gazete'deki listeden kontrol edildi. Sınır her yıl yeniden belirlenir, 2027 tutarı 1 Ocak 2027'den sonraki işlemler için geçerli olacak.",
+    },
+    {
+      id: "tevkifat-oranlari",
+      title: "Tevkifat oranları ve kodları tablosu",
+      paragraphs: [
+        `Tevkifatlı e-faturada işlemin kodu da seçilir. Aşağıdaki kodlar ve oranlar ${a(GIB_KOD, "GİB'in UBL-TR Kod Listeleri 1.44 sürümünden (zip)")}, tevkifatı kimin yapacağı ${a(KDV_SRC.teblig, "Tebliğden")} alındı.`,
+        "Belirlenmiş alıcılar Tebliğin I/C-2.1.3.1/b ayrımında sayılır: kamu kurumları, bankalar, sigorta şirketleri, organize sanayi bölgeleri, payları Borsa İstanbul'da işlem gören şirketler ve benzerleri. Belirlenmiş alıcılar birbirlerine satış yaparken tevkifat uygulanmaz, profesyonel spor kulüplerinin satışları bunun dışındadır.",
+      ],
+      html: `<div class="found-wrap"><table class="found kod-table"><thead><tr><th scope="col">Kod</th><th scope="col">İşlem ve tevkifatı yapan alıcı</th><th scope="col" class="n">Oran</th></tr></thead><tbody>${TEVKIFAT_KODLARI.map(
+        ([kod, is, pay, kim]) => `<tr><td class="mono">${kod}</td><td>${is}<small>${TEVKIFAT_ALICI[kim] ?? kim}</small></td><td class="n">${pay}/10</td></tr>`,
+      ).join("")}</tbody></table></div>`,
+      note: "Kodlar 25 Aralık 2026'da GİB'in 23 Aralık 2026'da yayımladığı listeden kontrol edildi. Aynı listede 801-825 arası kodlar, KDV'nin tamamının alıcı tarafından beyan edildiği 10/10 tevkifat içindir.",
     },
   ],
   faqTitle: "Sık sorulanlar",
@@ -1851,6 +1887,10 @@ const trKdv = {
     {
       q: "Eski faturalarda neden %18 ve %8 yazıyor?",
       a: "10 Temmuz 2023'ten önce genel oran %18, indirimli oranlardan biri %8'di. O tarihten önceki bir faturayı kontrol ediyorsan oran olarak Diğer'i seç ve 18 ya da 8 yaz.",
+    },
+    {
+      q: "Tevkifat sınırı KDV dahil mi hesaplanır?",
+      a: "Evet. 2026'daki 12.000 TL sınırı için matraha değil, işlemin KDV dahil bedeline bakılır. %20 KDV'li işlemlerde bu 10.000 TL, %10 KDV'lilerde yaklaşık 10.909 TL matraha denk gelir.",
     },
     {
       q: "Tevkifatlı faturada alıcı satıcıya ne kadar öder?",

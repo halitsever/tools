@@ -280,6 +280,12 @@ for (const width of [1440, 390]) {
   expect(await page.isVisible(".kdv-withheld"), `${label}: withholding rows hidden`);
   expect((await val("withheld")) === "1.800,00 TL" && (await val("to-seller")) === "200,00 TL" && (await val("payable")) === "10.200,00 TL", `${label}: tevkifat gave ${await val("withheld")} ${await val("payable")}`);
   expect((await page.textContent("#formula")).includes("9/10"), `${label}: formula missing tevkifat`);
+  expect((await page.textContent("#status")).includes("12.000 TL"), `${label}: no notice at the withholding floor`);
+  await page.screenshot({ path: `${shots}/tr-kdv-sinir-${width}.png` });
+  await page.fill("#amount", "20.000");
+  expect((await page.textContent("#status")) === "" && (await val("withheld")) === "3.600,00 TL", `${label}: notice stays above the floor`);
+  expect((await page.locator(".kod-table tbody tr").count()) === 27, `${label}: code table incomplete`);
+  await page.fill("#amount", "10.000");
 
   await pick("rate", "other");
   expect(await page.isVisible("#rate"), `${label}: custom rate hidden`);

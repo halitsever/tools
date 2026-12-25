@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseAmount, parseRate, calculate, formatAmount, RATES } from "../src/kdv.js";
+import { parseAmount, parseRate, calculate, formatAmount, RATES, underFloor } from "../src/kdv.js";
 
 test("current rates are 20, 10 and 1", () => {
   assert.deepEqual(RATES, [20, 10, 1]);
@@ -89,4 +89,11 @@ test("KDV'den matrah: 200 TL KDV at 20% means 1.000 TL net", () => {
   const r = calculate({ amount: 20000n, rateBp: 2000, mode: "vat" });
   assert.deepEqual([r.net, r.vat, r.gross], [100000n, 20000n, 120000n]);
   assert.equal(calculate({ amount: 20000n, rateBp: 0, mode: "vat" }), null);
+});
+
+test("partial withholding starts above 12.000 TL with KDV included", () => {
+  assert.equal(underFloor(1200000n, 9), true);
+  assert.equal(underFloor(1200001n, 9), false);
+  assert.equal(underFloor(100n, 0), false);
+  assert.equal(underFloor(100n, 10), false);
 });
