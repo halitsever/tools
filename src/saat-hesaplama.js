@@ -1,6 +1,6 @@
 /** Wires the saat hesaplama page. Times stay in this tab: no network call, and only the add or subtract choice is stored. */
-import { parseTime, isPartialTime, parseCount, span, shiftTime, sumDurations, formatClock, formatHM, formatDuration, decimalHours, isExactHours, DAY } from "./saat.js";
-import { formatNumber } from "./yas.js";
+import { parseTime, isPartialTime, parseCount, span, shiftTime, sumDurations, formatClock, formatHM, formatDuration, decimalHours, isExactHours, elapsed, DAY } from "./saat.js";
+import { parseDate, parseDateText, formatDate, formatNumber } from "./yas.js";
 
 const $ = (id) => document.getElementById(id);
 const t = JSON.parse($("strings").textContent);
@@ -105,6 +105,48 @@ function renderShift() {
   $("shift-status").textContent = "";
 }
 
+const dateFields = (p) => ({ d: $(`${p}-d`), m: $(`${p}-m`), y: $(`${p}-y`), time: $(`${p}-time`) });
+const F = { from: dateFields("from"), to: dateFields("to") };
+const emptyDate = (f) => !f.d.value.trim() && !f.m.value && !f.y.value.trim();
+const completeDate = (f) => f.d.value.trim() && f.m.value && f.y.value.trim().length === 4;
+
+function now() {
+  const n = new Date();
+  return { date: { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }, time: n.getHours() * 60 + n.getMinutes() };
+}
+
+function setDate(f, date) {
+  f.d.value = String(date.d);
+  f.m.value = String(date.m);
+  f.y.value = String(date.y);
+}
+
+/** An empty second moment means now, so a counted relationship or a countdown keeps moving while the page is open. */
+function renderElapsed() {
+  const start = readTime(F.from.time);
+  const end = readTime(F.to.time);
+  if (emptyDate(F.from)) return clear("el", "");
+  const from = parseDate(F.from.d.value, F.from.m.value, F.from.y.value);
+  if (!from) return clear("el", completeDate(F.from) ? t.badFrom : "");
+  if (start === false || end === false) return clear("el", t.badClock);
+  const open = emptyDate(F.to);
+  if (open && end !== "") return clear("el", t.needTo);
+  const to = open ? now().date : parseDate(F.to.d.value, F.to.m.value, F.to.y.value);
+  if (!to) return clear("el", completeDate(F.to) ? t.badTo : "");
+  const a = start === "" ? 0 : start;
+  const b = open ? now().time : end === "" ? 0 : end;
+  const r = elapsed(from, a, to, b);
+  const main = [r.days ? `${formatNumber(r.days)} gün` : "", r.rest || !r.days ? formatDuration(r.rest) : ""].filter(Boolean).join(" ");
+  const at = (date, time) => `${formatDate(date)} ${formatClock(time)}`;
+  $("el-out").textContent = main;
+  $("el-sub").textContent = fill(open ? (r.past ? t.elPast : t.elLeft) : t.elBetween, { from: at(from, a), to: at(to, b) });
+  $("el-ymd").textContent = fill(t.elYmd, { y: r.years, m: r.months, d: r.monthDays });
+  $("el-hours").textContent = r.total % 60 ? formatDuration(r.total) : fill(t.hours, { n: formatNumber(r.hours) });
+  $("el-min").textContent = minutes(r.total);
+  $("el-formula").textContent = fill(t.formulaEl, { d: formatNumber(r.days), rest: formatDuration(r.rest), h: formatDuration(r.total) });
+  $("el-status").textContent = !open && !r.past ? t.elSwapped : "";
+}
+
 const rowEls = () => [...rowsBox.querySelectorAll(".avg-row:not(.avg-head)")];
 
 function renderSum() {
@@ -172,9 +214,30 @@ rowsBox.addEventListener("click", (e) => {
   renderSum();
 });
 $("add-row").addEventListener("click", addRow);
+for (const f of Object.values(F)) {
+  /** A whole date pasted into the day field is spread over the three fields. */
+  f.d.addEventListener("input", () => {
+    const date = parseDateText(f.d.value);
+    if (date) setDate(f, date);
+    renderElapsed();
+  });
+  f.m.addEventListener("change", renderElapsed);
+  f.y.addEventListener("input", renderElapsed);
+  f.time.addEventListener("input", renderElapsed);
+}
+for (const b of document.querySelectorAll("[data-today]"))
+  b.addEventListener("click", () => {
+    setDate(F[b.dataset.today], now().date);
+    renderElapsed();
+  });
+setInterval(() => {
+  if (!document.hidden && emptyDate(F.to)) renderElapsed();
+}, 10000);
+document.addEventListener("visibilitychange", renderElapsed);
 
 load();
 relabel();
+renderElapsed();
 renderSpan();
 renderShift();
 renderSum();

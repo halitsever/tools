@@ -1371,6 +1371,29 @@ for (const width of [1280, 390]) {
   await page.fill("#end", "8:");
   expect((await val("span-status")) === "", `${label}: half typed time reported`);
 
+  await page.fill("#from-d", "14.02.2024");
+  expect((await page.inputValue("#from-m")) === "2" && (await page.inputValue("#from-y")) === "2024", `${label}: pasted date not spread`);
+  expect((await val("el-out")).includes("gün") && (await val("el-sub")).includes("geçti"), `${label}: elapsed to now gave ${await val("el-out")}`);
+  await page.fill("#from-time", "20:00");
+  await page.fill("#to-d", "25.12.2026");
+  await page.fill("#to-time", "09:00");
+  expect((await val("el-out")) === "1.044 gün 13 saat" && (await val("el-hours")) === "25.069 saat" && (await val("el-ymd")) === "2 yıl 10 ay 10 gün", `${label}: elapsed gave ${await val("el-out")} ${await val("el-hours")} ${await val("el-ymd")}`);
+  await page.fill("#to-d", "1.1.2020");
+  expect((await val("el-status")).includes("önce"), `${label}: swapped dates not reported`);
+  await page.fill("#to-d", "");
+  expect((await val("el-out")) === "-", `${label}: half a date still gave a result`);
+  await page.fill("#to-y", "");
+  await page.selectOption("#to-m", "");
+  expect((await val("el-status")).includes("bitiş tarihini"), `${label}: end time without a date not reported`);
+  await page.fill("#to-time", "");
+  await page.fill("#from-d", "1.1.2999");
+  expect((await val("el-sub")).includes("kaldı"), `${label}: future date not a countdown`);
+  await page.click('[data-today="to"]');
+  expect((await page.inputValue("#to-y")).length === 4, `${label}: today button did nothing`);
+  await page.fill("#to-d", "25.12.2026");
+  await page.fill("#to-time", "09:00");
+  await page.fill("#from-d", "14.02.2024");
+
   await page.fill("#base", "22:00");
   await page.fill("#shift-h", "3");
   await page.fill("#shift-m", "30");
@@ -1402,6 +1425,10 @@ for (const width of [1280, 390]) {
   await page.locator(".avg-row:not(.avg-head)").nth(2).locator(".avg-del").click();
   expect((await page.locator(".avg-row:not(.avg-head)").count()) === 3 && (await val("sum-out")) === "17 saat 45 dakika", `${label}: row not removed`);
 
+  await page.fill("#from-d", "14.02.2024");
+  await page.fill("#from-time", "20:00");
+  await page.fill("#to-d", "25.12.2026");
+  await page.fill("#to-time", "09:00");
   await page.fill("#start", "08:30");
   await page.fill("#end", "17:00");
   await page.fill("#break", "60");

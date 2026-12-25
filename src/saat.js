@@ -1,5 +1,5 @@
 /** Clock arithmetic for the saat hesaplama page. Times and durations are whole minutes; a time of day runs from 0 (00:00) to 1440 (24:00). */
-import { formatNumber } from "./yas.js";
+import { formatNumber, isValidDate, dayNumber, addDays, age } from "./yas.js";
 
 export const DAY = 1440;
 const MAX_DIGITS = 7;
@@ -49,6 +49,25 @@ export function shiftTime(time, delta) {
 
 /** Durations given as hours and minutes; minutes over 59 carry into hours. */
 export const sumDurations = (rows) => rows.reduce((sum, r) => sum + r.h * 60 + r.m, 0);
+
+/**
+ * The wall-clock time between two moments, each a date plus minutes after midnight; clock changes are not counted. `past` is false
+ * when the first moment is the later one, and the lengths stay positive. Years, months and days count full calendar units.
+ */
+export function elapsed(date, time, toDate, toTime) {
+  if (!isValidDate(date) || !isValidDate(toDate)) return null;
+  if (![time, toTime].every((n) => Number.isInteger(n) && n >= 0 && n <= DAY)) return null;
+  const a = { date, at: dayNumber(date) * DAY + time };
+  const b = { date: toDate, at: dayNumber(toDate) * DAY + toTime };
+  const past = a.at <= b.at;
+  const [from, to] = past ? [a, b] : [b, a];
+  const total = to.at - from.at;
+  const clock = (at) => ((at % DAY) + DAY) % DAY;
+  const day = (m) => (m.at === dayNumber(m.date) * DAY + DAY ? addDays(m.date, 1) : m.date);
+  const last = clock(to.at) < clock(from.at) ? addDays(day(to), -1) : day(to);
+  const { years, months, days } = age(day(from), last);
+  return { past, total, days: Math.floor(total / DAY), rest: total % DAY, hours: Math.floor(total / 60), years, months, monthDays: days };
+}
 
 /** "08:30"; 1440 is written "24:00". */
 export const formatClock = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseTime, isPartialTime, parseCount, span, shiftTime, sumDurations, formatClock, formatHM, formatDuration, decimalHours, isExactHours, DAY } from "../src/saat.js";
+import { parseTime, isPartialTime, parseCount, span, shiftTime, sumDurations, formatClock, formatHM, formatDuration, decimalHours, isExactHours, elapsed, DAY } from "../src/saat.js";
 
 test("times are read with a colon, dot or comma, or as three or four digits", () => {
   assert.equal(parseTime("8:30"), 510);
@@ -100,4 +100,25 @@ test("decimal hours round half up to two places with a comma", () => {
   assert.equal(decimalHours(9, 1), "0,2");
   assert.ok(isExactHours(45));
   assert.ok(!isExactHours(20));
+});
+
+test("the time between two moments counts whole days first", () => {
+  const r = elapsed({ y: 2024, m: 2, d: 14 }, 1200, { y: 2026, m: 12, d: 25 }, 540);
+  assert.equal(r.past, true);
+  assert.deepEqual([r.days, r.rest, r.hours], [1044, 780, 25069]);
+  assert.deepEqual([r.years, r.months, r.monthDays], [2, 10, 10]);
+});
+
+test("a later first moment is time left, with the same length", () => {
+  const a = elapsed({ y: 2027, m: 1, d: 1 }, 0, { y: 2026, m: 12, d: 31 }, 1380);
+  assert.equal(a.past, false);
+  assert.deepEqual([a.days, a.rest, a.total], [0, 60, 60]);
+  assert.deepEqual([a.years, a.months, a.monthDays], [0, 0, 0]);
+});
+
+test("24:00 is the start of the next day, and bad input gives null", () => {
+  const r = elapsed({ y: 2026, m: 2, d: 28 }, DAY, { y: 2026, m: 3, d: 1 }, 0);
+  assert.deepEqual([r.total, r.days, r.monthDays], [0, 0, 0]);
+  assert.equal(elapsed({ y: 2026, m: 2, d: 30 }, 0, { y: 2026, m: 3, d: 1 }, 0), null);
+  assert.equal(elapsed({ y: 2026, m: 2, d: 3 }, -1, { y: 2026, m: 3, d: 1 }, 0), null);
 });

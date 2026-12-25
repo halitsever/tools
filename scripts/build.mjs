@@ -986,6 +986,20 @@ ${out("span", u.span.result, [
   ["dec", u.rows.decimal],
 ])}
 </div>
+<div class="calc pct-card" id="el">
+<div class="calc-in">
+<div class="pct-head"><h3>${esc(u.el.title)}</h3><p>${esc(u.el.question)}</p></div>
+${dateFields("from", u.el.from, u, { today: u.today })}
+${field("from-time", u.el.fromTime)}
+${dateFields("to", u.el.to, u, { today: u.today })}
+${field("to-time", u.el.toTime)}
+</div>
+${out("el", u.el.result, [
+  ["ymd", u.rows.ymd],
+  ["hours", u.rows.hours],
+  ["min", u.rows.minutes],
+])}
+</div>
 <div class="calc pct-card" id="shift">
 <div class="calc-in">
 <div class="pct-head"><h3>${esc(u.shift.title)}</h3><p>${esc(u.shift.question)}</p></div>
