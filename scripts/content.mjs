@@ -3,7 +3,7 @@ import { flipText, FLIP_TABLE } from "../src/flip.js";
 import { toSymbolic } from "../src/chmod.js";
 import { STOPWORDS } from "../src/frequency.js";
 import { BAYRAMS, BAYRAM_NAMES, SOURCE_YEARS, countBusinessDays, yearTotal, formatValue } from "../src/is-gunu.js";
-import { picksHtml, upcomingHtml, monthsHtml } from "../src/kalan.js";
+import { picksHtml, upcomingHtml, monthsHtml, ramazanText } from "../src/kalan.js";
 import { MONTHS as AYLAR, WEEKDAYS as GUNLER, addDays, weekday, formatDate as tarih } from "../src/yas.js";
 import { decimalHours, isExactHours } from "../src/saat.js";
 import { offsetRows, formatLong as enLong } from "../src/date-diff.js";
@@ -5304,6 +5304,7 @@ const kalan = TOOLS.find((t) => t.id === "kac-gun-kaldi");
 const KALAN_SRC = {
   meb: "https://www.meb.gov.tr/2026-2027-egitim-ogretim-yili-takvimi-aciklandi/haber/41057/tr",
   diyanet: "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=159",
+  gunler: "https://vakithesaplama.diyanet.gov.tr/dini_gunler.php",
 };
 
 /** The deploy's day in Turkey; the page script recounts everything on the visitor's own day. */
@@ -5320,9 +5321,9 @@ const trKalan = {
   lang: "tr",
   path: kalan.tr.path,
   og: "kac-gun-kaldi",
-  title: "Kaç gün kaldı hesaplama: bugünden tarihe geri sayım",
+  title: "Kaç gün kaldı? Ramazan, bayram, tatil ve her tarih",
   ogTitle: "Kaç gün kaldı",
-  description: "Bir tarihe bugünden kaç gün ve kaç saat kaldığını hesapla. Yılbaşı, bayram ve okul tarihleri hazır; dört aylık takvimde her güne kalan gün sayısı yazıyor.",
+  description: "Ramazan'a, bayrama, karneye ya da seçtiğin güne kaç gün kaldı? Sayı her gün güncelleniyor, saat de geri sayıyor. Tarihler Diyanet ve MEB takviminden.",
   h1: "Bir tarihe kaç gün kaldı?",
   lede: "Tarihi yaz ya da hazır günlerden birini seç, bugünden o güne kaç gün kaldığını gör. Kalan süre hafta ve ay olarak da yazıyor, saat satırı o günün başına kadar saniye saniye geri sayıyor. Tatillere ve okul tarihlerine kalan günler aşağıdaki tabloda, önümüzdeki dört ayın her günü de takvimde. Seçtiğin tarih hiçbir yere gönderilmez.",
   ui: {
@@ -5365,10 +5366,20 @@ const trKalan = {
   },
   sections: [
     {
+      id: "ramazan",
+      title: "Ramazan'a kaç gün kaldı?",
+      paragraphs: [
+        `<strong id="ramazan-left">${ramazanText(buildDay)}</strong> ${a(KALAN_SRC.gunler, "Diyanet'in dini günler listesine")} göre 2027'de Ramazan 8 Şubat Pazartesi günü başlıyor. İlk oruç o gün tutuluyor, ilk sahura 7 Şubat'ı 8 Şubat'a bağlayan gece kalkılıyor.`,
+        "Son oruç arefe günü, 8 Mart Pazartesi. Yani bu yıl 29 gün oruç var. Kadir Gecesi 5 Mart Cuma, bayramın ilk günü 9 Mart Salı.",
+        "Ramazan'ın ilk günü okulların ikinci döneminin açıldığı güne denk geliyor. Saat saat geri sayım için yukarıdaki hazır tarihlerden Ramazan'ı seç.",
+      ],
+      note: "Ramazan'ın başlangıcı ve Kadir Gecesi 28 Aralık 2026'da Diyanet'in listesinden kontrol edildi.",
+    },
+    {
       id: "yaklasan",
       title: "Yaklaşan tatillere ve okul tarihlerine kaç gün kaldı?",
       paragraphs: [
-        "Tablo resmî tatilleri, sıradaki iki bayramı ve bu eğitim yılının okul tarihlerini en yakından başlayarak sıralıyor. Sayılar her gün kendiliğinden güncelleniyor, geçen tarih listeden düşüyor ve yerine bir sonraki yılınki geliyor.",
+        "Tablo resmî tatilleri, Ramazan'ın ilk gününü, sıradaki iki bayramı ve bu eğitim yılının okul tarihlerini en yakından başlayarak sıralıyor. Sayılar her gün kendiliğinden güncelleniyor, geçen tarih listeden düşüyor ve yerine bir sonraki yılınki geliyor.",
       ],
       html: `<div class="found-wrap hol-table kalan-list"><table class="found"><caption>Kalan gün sayısı, bugün sayılmadan.</caption><thead><tr><th scope="col">Gün</th><th scope="col" class="kalan-when">Tarih</th><th scope="col" class="n">Kalan</th></tr></thead><tbody id="upcoming-body">${upcomingHtml(buildDay)}</tbody></table></div>`,
       note: "Bayram tarihleri Diyanet'in resmî tatil listelerinden, okul tarihleri MEB'in 2026-2027 çalışma takviminden 10 Aralık 2026'da kontrol edildi.",
@@ -5410,6 +5421,14 @@ const trKalan = {
   ],
   faqTitle: "Sık sorulanlar",
   faq: [
+    {
+      q: "2027'de Ramazan ne zaman başlıyor?",
+      a: "8 Şubat 2027 Pazartesi. 28 Aralık 2026'dan o güne 42 gün var. Ramazan 29 gün sürüyor, bayram 9 Mart Salı günü başlıyor.",
+    },
+    {
+      q: "Ramazan her yıl neden farklı tarihte?",
+      a: "Ay takvimi güneş takviminden yaklaşık 11 gün kısa. Bu yüzden Ramazan her yıl 10-11 gün öne geliyor.",
+    },
     {
       q: "Yılbaşına kaç gün kaldı?",
       a: "Hazır tarihlerden Yılbaşı'nı seç, sayım 1 Ocak'a geçer. 10 Aralık 2026'dan 1 Ocak 2027'ye 22 gün var. Yılbaşı gecesi, yani 31 Aralık için bu sayıdan 1 çıkar.",
