@@ -1,6 +1,6 @@
 /** Wires the kaç gün kaldı page. The date stays in this tab and in the address bar hash; nothing is sent or stored. */
 import { parseDate, parseDateText, daysInMonth, formatDate, formatNumber, weekday, MONTHS, WEEKDAYS } from "./yas.js";
-import { daysLeft, upcoming, iso, fromIso, picksHtml, upcomingHtml, monthsHtml } from "./kalan.js";
+import { daysLeft, upcoming, iso, fromIso, picksHtml, upcomingHtml, monthsHtml, ramazanText } from "./kalan.js";
 
 const $ = (id) => document.getElementById(id);
 const t = JSON.parse($("strings").textContent);
@@ -81,6 +81,7 @@ function redraw() {
   $("picks").innerHTML = picksHtml(now, 8);
   $("upcoming-body").innerHTML = upcomingHtml(now);
   $("months").innerHTML = monthsHtml(now, 4);
+  $("ramazan-left").textContent = ramazanText(now);
   $("today-text").textContent = fill(t.todayIs, { date: formatDate(now), day: WEEKDAYS[weekday(now)] });
 }
 

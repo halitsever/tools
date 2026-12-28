@@ -14,6 +14,14 @@ export const SCHOOL = Object.freeze(
   ].map(([name, short, y, m, d]) => Object.freeze({ name, short, kind: "okul", date: Object.freeze({ y, m, d }) })),
 );
 
+/** First day of Ramazan and Kadir Gecesi from Diyanet's list of religious days, read 2026-12-28. Add the next year once these have passed. */
+export const RAMAZAN = Object.freeze(
+  [
+    ["Ramazan'ın ilk günü", "Ramazan", 2027, 2, 8],
+    ["Kadir Gecesi", "Kadir Gecesi", 2027, 3, 5],
+  ].map(([name, short, y, m, d]) => Object.freeze({ name, short, kind: "ramazan", date: Object.freeze({ y, m, d }) })),
+);
+
 /** Whole days from `today` to `target`, the target day itself not counted. Negative when the date has passed. */
 export function daysLeft(today, target) {
   if (!isValidDate(today) || !isValidDate(target)) return null;
@@ -29,7 +37,7 @@ export function nextOccurrence(today, m, d) {
   return compare(date, today) < 0 ? { y: today.y + 1, m, d } : date;
 }
 
-/** The general holidays of Law 2429 (without the 28 Ekim half day), the next two bayrams and the school dates still ahead, soonest first. */
+/** The general holidays of Law 2429 (without the 28 Ekim half day), the next two bayrams, Ramazan and the school dates still ahead, soonest first. */
 export function upcoming(today) {
   const fixed = FIXED.filter(([, , , half]) => !half).map(([m, d, name]) => ({ name, short: m === 1 ? name : `${d} ${MONTHS[m - 1]}`, kind: "tatil", date: nextOccurrence(today, m, d) }));
   const bayrams = BAYRAMS.map((b) => {
@@ -38,8 +46,8 @@ export function upcoming(today) {
   })
     .filter((b) => compare(b.date, today) >= 0)
     .slice(0, 2);
-  const school = SCHOOL.filter((s) => compare(s.date, today) >= 0);
-  return [...fixed, ...bayrams, ...school]
+  const ahead = [...RAMAZAN, ...SCHOOL].filter((s) => compare(s.date, today) >= 0);
+  return [...fixed, ...bayrams, ...ahead]
     .map((e) => ({ ...e, days: compare(e.date, today) }))
     .sort((a, b) => a.days - b.days);
 }
@@ -71,6 +79,16 @@ export function fromIso(text) {
 }
 
 const left = (n) => (n === 0 ? "Bugün" : `${formatNumber(n)} gün`);
+/** "42 gün kaldı", "bugün başlıyor" or what is left of the month; the build and the page script both write it. */
+export function ramazanText(today) {
+  const [first] = RAMAZAN;
+  const n = compare(first.date, today);
+  if (n > 0) return `Ramazan'a ${formatNumber(n)} gün kaldı.`;
+  if (n === 0) return "Ramazan bugün başladı.";
+  const bayram = upcoming(today).find((e) => e.name === "Ramazan Bayramı");
+  return bayram ? `Ramazan Bayramı'na ${formatNumber(bayram.days)} gün kaldı.` : "";
+}
+
 const long = (date) => `${formatDate(date)} ${WEEKDAYS[weekday(date)]}`;
 const SHORT = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 
