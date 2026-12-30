@@ -32,5 +32,5 @@ npm test && npm run check
 - No emoji. Icons are inline SVG, never text glyphs.
 - Code comments are one short line that explains why. No em dashes in copy or comments.
 - Turkish pages are written in Turkish, not translated line by line.
-- The README follows the owner's template. Every image served from `halitsever-api.vercel.app` stays byte-for-byte.
+- The README follows the owner's template. Every image served from `halitsever-api.vercel.app` stays byte-for-byte. `assets/readme-banner.webp` replaces the template's icon and `api/repo-title` image, so don't add them back.
 - Work on a branch and open a PR. The owner merges.
