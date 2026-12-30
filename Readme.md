@@ -1,7 +1,5 @@
 <p align="center" class="logo-section">
-<img src="public/logo.svg" height="80" width="80" alt="hs monogram, the handwritten initials of Halit Sever"/>
-<br/>
-<img src="https://halitsever-api.vercel.app/api/repo-title?title=tools">
+<img src="assets/readme-banner.webp" width="100%" alt="tools.halit.org: free online tools that run in your browser"/>
 
 <p align="center">
 Small tools Halit Sever uses himself, at tools.halit.org. They run in your browser, need no account, and nothing you paste leaves your device.<br>
