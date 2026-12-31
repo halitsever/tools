@@ -1707,6 +1707,7 @@ const KDV_SRC = {
   kanun: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=3065&MevzuatTur=1&MevzuatTertip=5",
   teblig: "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=19631&MevzuatTur=9&MevzuatTertip=5",
 };
+const VUK_602 = "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231M5-22.pdf";
 const VUK_588 = "https://www.resmigazete.gov.tr/eskiler/2025/12/20251231M5-31.pdf";
 const GIB_KOD = "https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/UBLTR_1.2.1_Kilavuzlar.zip";
 /** Code, transaction, share in tenths and who withholds: "ab" VAT payers and designated buyers, "b" designated buyers only. */
@@ -1749,11 +1750,11 @@ const trKdv = {
   lang: "tr",
   path: kdv.tr.path,
   og: "kdv-hesaplama",
-  title: "KDV hesaplama ve tevkifat hesaplama: 2026 sınırı, kodlar",
+  title: "Tevkifat sınırı 2027: 15.000 TL. KDV ve tevkifat hesaplama",
   ogTitle: "KDV hesaplama",
-  description: "KDV dahil ya da hariç tutardan KDV'yi, matrahı ve tevkifatı hesapla. 2026 tevkifat sınırı 12.000 TL; oranlar ve 601-627 kodları tek tabloda.",
+  description: "2027 tevkifat sınırı KDV dahil 15.000 TL. Tutarı yaz, tevkifat yapılıp yapılmayacağını, KDV'yi ve matrahı gör; oranlar ve 601-627 kodları aynı sayfada.",
   h1: "KDV dahil, KDV hariç ve tevkifat hesaplama",
-  lede: "Tutarı yaz, KDV dahil mi hariç mi olduğunu ve oranı seç; matrah, KDV ve toplam hemen çıkar. Tevkifatlı faturada alıcının beyan edeceği KDV'yi de gösterir. Hesap bu sekmede yapılır, yazdığın tutar hiçbir yere gönderilmez.",
+  lede: "Tutarı yaz, KDV dahil mi hariç mi olduğunu ve oranı seç; matrah, KDV ve toplam hemen çıkar. Tevkifatlı faturada alıcının beyan edeceği KDV'yi de gösterir, tutar 2027 sınırı olan 15.000 TL'yi aşmıyorsa uyarır. Hesap bu sekmede yapılır, yazdığın tutar hiçbir yere gönderilmez.",
   ui: {
     toolLabel: "KDV hesaplama",
     mode: "Elindeki tutar",
@@ -1787,7 +1788,10 @@ const trKdv = {
       },
       badAmount: "Tutarı 1.250,50 gibi yaz: binlikler için nokta, kuruş için virgül.",
       badRate: "Oranı 0 ile 100 arasında bir sayı olarak yaz, örneğin 18 ya da 0,5.",
-      underLimit: "KDV dahil tutar 12.000 TL'yi aşmıyor. 2026 sınırına göre bu işlemde kısmi tevkifat yapılmaz; aynı işin başka faturaları varsa toplamlarına bak.",
+      floor: {
+        under: "KDV dahil tutar 12.000 TL'yi aşmıyor, 2026'da da 2027'de de bu işlemde kısmi tevkifat yapılmaz. Aynı işin başka faturaları varsa toplamlarına bak.",
+        lastYear: "KDV dahil tutar 2027 sınırı olan 15.000 TL'yi aşmıyor, 2027'de yapılan işte kısmi tevkifat yapılmaz. İş 2026'da yapıldıysa sınır 12.000 TL, yani tevkifat yapılır.",
+      },
       zeroRate: "Oran 0 iken KDV tutarından matrah bulunamaz.",
       formula: {
         exclusive: "{amount} × {fraction} = {vat} KDV, {amount} + {vat} = {gross}",
@@ -1799,6 +1803,26 @@ const trKdv = {
   },
   sourceLabel: "Kaynak",
   sections: [
+    {
+      id: "tevkifat-siniri",
+      title: "2027 tevkifat sınırı ne kadar?",
+      paragraphs: [
+        `2027'de KDV tevkifat sınırı KDV dahil 15.000 TL. 2026'da 12.000 TL'ydi. Yeni tutar 31 Aralık 2026'da Resmî Gazete'nin 5. mükerrer sayısında, ${a(VUK_602, "602 sıra no.lu Vergi Usul Kanunu Genel Tebliği")}'nin ekindeki listede yayımlandı ve 1 Ocak 2027'de yürürlüğe girdi. Yıl bitmeden yazılan sayfalarda gördüğün 15.339 TL ise tahmindi, resmî tutar değil.`,
+        "KDV dahil bedel 15.000 TL'yi aşmıyorsa kısmi tevkifat yapılmaz. Aşıyorsa tevkifat yalnızca aşan kısımdan değil, KDV'nin tamamı üzerinden hesaplanır. %20 KDV'li bir işte 12.500 TL matrah tam 15.000 TL eder, sınırı aşmadığı için tevkifat yapılmaz; matrah 12.501 TL olunca yapılır.",
+        `Hangi yılın sınırına bakacağını faturanın değil, işin tarihi belirler: ${a(KDV_SRC.teblig, "Tebliğ")} "işlemin yapıldığı yıla ilişkin" sınırı esas alır. Aralık 2026'da bitirilen 14.000 TL'lik bir işin faturası ocakta kesilse de 12.000 TL sınırına bakılır ve tevkifat yapılır.`,
+        "Sınırın altında kalmak için işi birden fazla faturaya bölmek işe yaramaz: Tebliğ aynı işleme ait bedellerin toplamına bakar.",
+        "Nakliye, temizlik ya da fason iş için ayrı bir sınır yok, hepsinde 15.000 TL geçerli. Yapım işlerinde ise alıcı KDV mükellefi bir şirketse işin KDV dahil bedelinin 5 milyon TL ve üzerinde olması da aranır. Kamu kurumları ve bankalar gibi belirlenmiş alıcılarda 5 milyon TL şartı yoktur.",
+      ],
+      html: `<div class="found-wrap"><table class="found"><caption>Yıllara göre tevkifat sınırı, KDV dahil</caption><thead><tr><th scope="col">İşin yapıldığı yıl</th><th scope="col">%20 KDV'de matrah</th><th scope="col" class="n">Sınır</th></tr></thead><tbody>${[
+        ["2027", "12.500 TL", "15.000 TL"],
+        ["2026", "10.000 TL", "12.000 TL"],
+        ["2025", "8.250 TL", "9.900 TL"],
+        ["2024 (1 Mart'tan itibaren)", "5.750 TL", "6.900 TL"],
+      ]
+        .map(([yil, matrah, sinir]) => `<tr><td>${yil}</td><td>${matrah}</td><td class="n">${sinir}</td></tr>`)
+        .join("")}</tbody></table></div>`,
+      note: "Tutarlar 1 Ocak 2027'de Resmî Gazete'deki listelerden kontrol edildi. Sınır 1 Mart 2024'te fatura düzenleme sınırına bağlandı, tablo daha eski işlemler için geçerli değil.",
+    },
     {
       id: "oranlar",
       title: "Güncel KDV oranları",
@@ -1851,17 +1875,6 @@ const trKdv = {
       ],
     },
     {
-      id: "tevkifat-siniri",
-      title: "2026 tevkifat sınırı ne kadar?",
-      paragraphs: [
-        `2026'da KDV tevkifat sınırı KDV dahil 12.000 TL. Tebliğ bu sınırı Vergi Usul Kanunu'nun 232. maddesindeki fatura düzenleme sınırına bağlar; ${a(VUK_588, "588 sıra no.lu Vergi Usul Kanunu Genel Tebliği")} bu tutarı 1 Ocak 2026'dan itibaren 12.000 TL olarak belirledi.`,
-        "KDV dahil bedel 12.000 TL'yi aşmıyorsa kısmi tevkifat yapılmaz. Aşıyorsa tevkifat yalnızca aşan kısımdan değil, tutarın tamamından hesaplanır. %20 KDV'li bir işte 10.000 TL matrah tam 12.000 TL eder, sınırı aşmadığı için tevkifat yapılmaz; matrah 10.001 TL olunca yapılır.",
-        "Sınırın altında kalmak için işi birden fazla faturaya bölmek işe yaramaz: Tebliğ aynı işleme ait bedellerin toplamına bakar.",
-        "Nakliye için ayrı bir sınır yok, yük taşımacılığında da 12.000 TL geçerli. Yapım işlerinde ise alıcı KDV mükellefi bir şirketse işin KDV dahil bedelinin 5 milyon TL ve üzerinde olması da aranır. Kamu kurumları ve bankalar gibi belirlenmiş alıcılarda 5 milyon TL şartı yoktur.",
-      ],
-      note: "Tutar 25 Aralık 2026'da Resmî Gazete'deki listeden kontrol edildi. Sınır her yıl yeniden belirlenir, 2027 tutarı 1 Ocak 2027'den sonraki işlemler için geçerli olacak.",
-    },
-    {
       id: "tevkifat-oranlari",
       title: "Tevkifat oranları ve kodları tablosu",
       paragraphs: [
@@ -1890,7 +1903,11 @@ const trKdv = {
     },
     {
       q: "Tevkifat sınırı KDV dahil mi hesaplanır?",
-      a: "Evet. 2026'daki 12.000 TL sınırı için matraha değil, işlemin KDV dahil bedeline bakılır. %20 KDV'li işlemlerde bu 10.000 TL, %10 KDV'lilerde yaklaşık 10.909 TL matraha denk gelir.",
+      a: "Evet. 2027'deki 15.000 TL sınırı için matraha değil, işlemin KDV dahil bedeline bakılır. %20 KDV'li işlemlerde bu 12.500 TL, %10 KDV'lilerde yaklaşık 13.636 TL matraha denk gelir.",
+    },
+    {
+      q: "Fatura kesme sınırı 2027'de kaç TL?",
+      a: `15.000 TL. Vergi Usul Kanunu'nun 232. maddesindeki tutar 2026'da 12.000 TL'ydi. Nihai tüketiciye yapılan satışta bedel bu tutarı geçince ya da müşteri isteyince fatura kesmek zorunlu. Tevkifat sınırı da aynı tutara bağlı olduğu için ikisi birlikte değişir (${a(VUK_602, "602 sıra no.lu Tebliğ")}).`,
     },
     {
       q: "Tevkifatlı faturada alıcı satıcıya ne kadar öder?",
