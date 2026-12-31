@@ -300,7 +300,7 @@ function textPanes(u) {
 <textarea id="src" spellcheck="false" autocomplete="off" placeholder="${esc(u.placeholder)}"></textarea>
 </div>
 <div class="pane out">
-<div class="pane-head"><label for="out">${esc(u.output)}</label><button type="button" class="btn btn-primary" id="copy"><span class="idle">${esc(u.copy)}</span><span class="done">${CHECK}${esc(u.copied)}</span></button></div>
+<div class="pane-head"><label for="out">${esc(u.output)}</label>${u.picture ? `<div class="pane-actions"><button type="button" class="btn btn-outline" id="picture">${esc(u.picture)}</button>` : ""}<button type="button" class="btn btn-primary" id="copy"><span class="idle">${esc(u.copy)}</span><span class="done">${CHECK}${esc(u.copied)}</span></button>${u.picture ? "</div>" : ""}</div>
 <textarea id="out" readonly spellcheck="false" placeholder="${esc(u.outPlaceholder)}"></textarea>
 </div>
 </div>

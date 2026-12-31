@@ -3334,6 +3334,9 @@ enReverse.jsonLd = [toolPage("en", enReverse, reversal), faqLd(enReverse.faq)];
 
 const flips = TOOLS[11];
 const FLIP_SRC = {
+  excel: "https://learn.microsoft.com/en-us/office/vba/api/excel.range.orientation",
+  docs: "https://support.google.com/docs/answer/179740?hl=en",
+  css: "https://developer.mozilla.org/en-US/docs/Web/CSS/rotate",
   namesList: "https://www.unicode.org/Public/UCD/latest/ucd/NamesList.txt",
   ipa: "https://www.unicode.org/charts/PDF/U0250.pdf",
   letterlike: "https://www.unicode.org/charts/PDF/U2100.pdf",
@@ -3342,9 +3345,11 @@ const FLIP_SRC = {
   word: { en: "https://support.microsoft.com/en-us/office/graphics-visuals/rotate-or-flip-a-text-box-shape-wordart-or-picture", tr: "https://support.microsoft.com/tr-tr/office/graphics-visuals/rotate-or-flip-a-text-box-shape-wordart-or-picture" },
 };
 
+const escHtml = (c) => c.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
 /** The full replacement table, built from the same data the converter uses. */
-function flipTable(head) {
-  const rows = FLIP_TABLE.map(([from, to, name]) => `<tr><td class="mono">${from === "<" ? "&lt;" : from === ">" ? "&gt;" : from === "&" ? "&amp;" : from === '"' ? "&quot;" : from}</td><td class="mono flip-to">${to === "<" ? "&lt;" : to === ">" ? "&gt;" : to}</td><td>U+${to.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")} ${name}</td></tr>`).join("");
+function flipTable(head, copyLabel) {
+  const rows = FLIP_TABLE.map(([from, to, name]) => `<tr><td class="mono">${escHtml(from)}</td><td class="mono flip-to"><button type="button" class="flip-char" data-char="${escHtml(to)}" aria-label="${escHtml(copyLabel(from))}">${escHtml(to)}</button></td><td>U+${to.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")} ${name}</td></tr>`).join("");
   return `<div class="found-wrap flip-table"><table class="found"><thead><tr><th scope="col">${head[0]}</th><th scope="col">${head[1]}</th><th scope="col">${head[2]}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -3360,6 +3365,8 @@ const flipMessages = {
     cleared: "Cleared.",
     nothingToCopy: "Nothing to copy yet. Type some text first.",
     copied: "Upside down text copied.",
+    charCopied: "Copied:",
+    saved: "Picture saved.",
     copyFailed: "Copying failed. Select the text and press Ctrl+C (Command+C on a Mac).",
   },
   tr: {
@@ -3373,6 +3380,8 @@ const flipMessages = {
     cleared: "Temizlendi.",
     nothingToCopy: "Kopyalanacak metin yok. Önce bir şey yaz.",
     copied: "Ters yazı kopyalandı.",
+    charCopied: "Kopyalandı:",
+    saved: "Resim kaydedildi.",
     copyFailed: "Kopyalanamadı. Metni seçip Ctrl+C'ye bas (Mac'te Command+C).",
   },
 };
@@ -3404,6 +3413,7 @@ const enFlip = {
     options: "Options",
     reset: "Reset options",
     noscript: "This tool needs JavaScript. The table further down lists every replacement letter, so you can build the text by hand.",
+    picture: "Save as picture",
     messages: flipMessages.en,
   },
   options: [{ key: "reverse", label: "Reverse the order", hint: "On: reads right when the screen is turned around. Off: each letter flips in place.", default: true }],
@@ -3424,14 +3434,33 @@ const enFlip = {
       paragraphs: [
         "Because the result is ordinary text, it pastes anywhere text goes: chat apps, social media bios and posts, comments, game names and documents. Whether each character shows depends on the fonts of the device reading it. Most phones and computers have fonts for the IPA letters used for most lowercase letters. The rarer characters, such as the turned digits ↊ and ↋ or the Lisu capitals, may show as an empty box on older systems.",
         "Some sites limit names to plain Latin letters, so a username field may reject the result even where a message accepts it.",
-        `To rotate text visually in a document instead, put it in a text box and rotate the box: in ${a(FLIP_SRC.word.en, "Word, PowerPoint and Excel")}, drag its rotation handle or enter 180 in the Rotation box under More Rotation Options. Reversed letters without turning them over are on <a href="/reverse-text/">Reverse text</a>.`,
+        "If a letter shows as an empty box, or an app refuses the text, click Save as picture. It saves what you typed as a PNG with dark letters on a transparent background, turned a full 180 degrees.",
+      ],
+    },
+    {
+      id: "documents",
+      title: "Turn text upside down in Word, Google Docs and Excel",
+      paragraphs: [
+        "In a document you can turn the text box instead of the letters. The text keeps its font and you can still edit it.",
+        `Word and PowerPoint: put the text in a text box and select it. Drag its rotation handle, or open ${a(FLIP_SRC.word.en, "More Rotation Options")} and enter 180 in the Rotation box.`,
+        `Google Docs: click Insert, Drawing, New and add a text box or Word Art. Drag ${a(FLIP_SRC.docs, "the blue dot outside the shape")} until it is upside down. Hold Shift to turn it in steps of 15 degrees.`,
+        `Excel: a cell cannot do it, because ${a(FLIP_SRC.excel, "cell text only turns from -90 to 90 degrees")}. Rotate a text box, or paste the text from this page into the cell.`,
+        `On a web page: use the CSS line <code>rotate: 180deg</code> (${a(FLIP_SRC.css, "MDN")}). An inline element such as a span also needs <code>display: inline-block</code>.`,
+      ],
+    },
+    {
+      id: "backwards",
+      title: "Upside down, backwards or mirrored?",
+      paragraphs: [
+        `Upside down text reads normally when you turn the screen around. That needs turned letters and a reversed order, so leave Reverse the order on. With it off, "hello" comes out as ${flipText("hello", { reverse: false })}: every letter is turned but stays in its place.`,
+        `Backwards text keeps the letters upright and only changes their order. <a href="/reverse-text/">Reverse text</a> does that. Mirrored text is what you see in a mirror, and this page does not make it.`,
       ],
     },
     {
       id: "table",
-      title: "Every letter and its upside down form",
-      paragraphs: ["The converter uses this table. The third column names the Unicode character it puts in."],
-      html: flipTable(["Letter", "Upside down", "Unicode character"]),
+      title: "Rotated letters: every letter upside down",
+      paragraphs: ["Need a single rotated letter, such as an upside down A or e? Click it to copy it. The last column names the Unicode character."],
+      html: flipTable(["Letter", "Upside down", "Unicode character"], (c) => `Copy the upside down ${c}`),
     },
   ],
   faqTitle: "Questions",
@@ -3487,6 +3516,7 @@ const trFlip = {
     options: "Seçenekler",
     reset: "Varsayılanlara dön",
     noscript: "Bu araç JavaScript ister. Aşağıdaki tabloda her harfin ters karşılığı var; metni elle de oluşturabilirsin.",
+    picture: "Resim olarak kaydet",
     messages: flipMessages.tr,
   },
   options: [{ key: "reverse", label: "Sırayı da ters çevir", hint: "Açıkken ekran döndürülünce doğru okunur. Kapalıyken her harf yerinde döner.", default: true }],
@@ -3506,15 +3536,15 @@ const trFlip = {
       title: "Nerede düzgün görünür?",
       paragraphs: [
         "Sonuç sıradan bir metin olduğu için yazı yapıştırılabilen her yere yapışır: WhatsApp, Instagram biyografisi, yorumlar, oyun isimleri, belgeler. Her karakterin görünüp görünmemesi, metni okuyan cihazın yazı tiplerine bağlı. Çoğu telefon ve bilgisayarda, küçük harflerin çoğunda kullanılan IPA harfleri için yazı tipi bulunur. Dönük rakamlar ↊ ve ↋ ya da Lisu büyük harfleri gibi daha nadir karakterler eski sistemlerde boş kutu olarak görünebilir.",
-        "Bazı siteler kullanıcı adlarında yalnızca düz Latin harflerine izin verir; mesaj kutusunun kabul ettiği ters yazıyı kullanıcı adı alanı reddedebilir.",
+        "Bazı siteler kullanıcı adlarında yalnızca düz Latin harflerine izin verir; mesaj kutusunun kabul ettiği ters yazıyı kullanıcı adı alanı reddedebilir. Öyle bir durumda Resim olarak kaydet düğmesi, yazdığını 180 derece dönmüş bir PNG olarak indirir.",
         `Bir belgedeki yazıyı görsel olarak döndürmek istiyorsan yazıyı bir metin kutusuna koyup kutuyu döndür: ${a(FLIP_SRC.word.tr, "Word, PowerPoint ve Excel")}'de döndürme tutamacını sürükleyebilir ya da Diğer Döndürme Seçenekleri'nde açıyı 180 yapabilirsin.`,
       ],
     },
     {
       id: "table",
       title: "Her harf ve ters hâli",
-      paragraphs: ["Araç bu tabloyu kullanır. Üçüncü sütunda yerine konan Unicode karakterinin adı yazar."],
-      html: flipTable(["Harf", "Ters hâli", "Unicode karakteri"]),
+      paragraphs: ["Tek bir ters harf lazımsa üstüne tıkla, kopyalansın. Üçüncü sütunda Unicode karakterinin adı yazar."],
+      html: flipTable(["Harf", "Ters hâli", "Unicode karakteri"], (c) => `Ters ${c} karakterini kopyala`),
     },
   ],
   faqTitle: "Sorular",
