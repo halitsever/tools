@@ -752,6 +752,13 @@ for (const lang of ["en", "tr"]) {
     await page.click("#reset");
     expect(await page.isChecked('input[data-option="reverse"]'), `${label}: reset`);
     expect((await page.locator(".flip-table tbody tr").count()) === 80, `${label}: table rows ${await page.locator(".flip-table tbody tr").count()}`);
+    await page.click('.flip-char[data-char="\u0250"]');
+    await page.waitForTimeout(150);
+    expect((await page.evaluate(() => navigator.clipboard.readText())) === "\u0250", `${label}: letter copy`);
+    await page.fill("#src", "Lamp\nsecond line");
+    const [picture] = await Promise.all([page.waitForEvent("download"), page.click("#picture")]);
+    expect(picture.suggestedFilename() === "upside-down-text.png", `${label}: picture name`);
+    await picture.saveAs(`${shots}/${lang}-flip-picture-${width}.png`);
     await page.fill("#src", "upside down");
     await page.click("#copy");
     await page.waitForTimeout(150);

@@ -625,6 +625,23 @@ ol {
   font-size: 17px;
 }
 
+.flip-char {
+  min-width: 40px;
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.flip-char:hover,
+.flip-char[data-state="copied"] {
+  border-color: var(--foreground);
+  background: var(--muted);
+}
+
 /* special character remover: the keep list sits under the switches */
 .keep-row {
   max-width: 30em;
