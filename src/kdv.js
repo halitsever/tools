@@ -6,11 +6,20 @@ export const RATES = Object.freeze([20, 10, 1]);
 /** Partial withholding shares used in the KDV Genel Uygulama Tebliği (I/C-2.1.3), plus full withholding. */
 export const WITHHOLDING = Object.freeze([2, 3, 4, 5, 7, 9, 10]);
 
-/** 2026 floor for partial withholding, KDV included, in kuruş (VUK Genel Tebliği 588, madde 232). Set again every January. */
-export const WITHHOLDING_FLOOR = 1200000n;
+/**
+ * Floors for partial withholding by year of the transaction, KDV included, in kuruş. Since March 2024 the KDV Tebliği
+ * (I/C-2.1.3.4.1) points to the invoice limit in VUK article 232. Add the new year every January.
+ */
+export const WITHHOLDING_FLOORS = Object.freeze({ 2024: 690000n, 2025: 990000n, 2026: 1200000n, 2027: 1500000n });
 
-/** Partial withholding applies only when the KDV-inclusive price is above the floor; full withholding has no floor here. */
-export const underFloor = (gross, withholding) => withholding > 0 && withholding < 10 && BigInt(gross) <= WITHHOLDING_FLOOR;
+/**
+ * What the floor says about an amount: "under" when neither this year nor last year withholds, "lastYear" when only a
+ * transaction made last year does, "" when the floor is passed. Full withholding has no floor here.
+ */
+export function floorNote(gross, withholding, year = 2027) {
+  if (!(withholding > 0 && withholding < 10) || BigInt(gross) > WITHHOLDING_FLOORS[year]) return "";
+  return BigInt(gross) > WITHHOLDING_FLOORS[year - 1] ? "lastYear" : "under";
+}
 
 /**
  * Reads an amount typed the Turkish way ("1.234,56") or the English way ("1,234.56") and returns kuruş as BigInt.
